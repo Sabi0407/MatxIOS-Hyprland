@@ -47,9 +47,25 @@ Ma config Hyprland sur Arch Linux. Le fond d'écran choisit les couleurs : la ba
 | verrouillage | ![verrouillage](screenshots/material/verrouillage.webp) | ![verrouillage](screenshots/liquide/verrouillage.webp) |
 | vue-ensemble | ![vue-ensemble](screenshots/material/vue-ensemble.webp) | ![vue-ensemble](screenshots/liquide/vue-ensemble.webp) |
 
+## Paquets à installer
+
+Pour Arch Linux, avec `yay` pour les paquets AUR. Dépôts officiels :
+
+```
+sudo pacman -S hyprland hypridle hyprlock hyprsunset hyprpicker hyprpolkitagent xdg-desktop-portal-hyprland xdg-desktop-portal-gtk quickshell matugen kitty thunar thunar-volman tumbler gvfs gvfs-smb ffmpegthumbnailer mpv mpv-mpris zathura zathura-pdf-mupdf imv yazi fastfetch micro bat btop grim slurp satty wl-clipboard cliphist wtype tesseract tesseract-data-fra tesseract-data-eng imagemagick ffmpeg gpu-screen-recorder jq rsync inotify-tools libnotify qpdf ghostscript zenity pipewire pipewire-pulse wireplumber playerctl brightnessctl ddcutil networkmanager bluez bluez-utils upower power-profiles-daemon udiskie numlockx qt5ct qt6ct kvantum adw-gtk-theme papirus-icon-theme qt5-wayland qt6-wayland ttf-jetbrains-mono-nerd ttf-firacode-nerd ttf-nerd-fonts-symbols noto-fonts noto-fonts-emoji python-pillow python-numpy python-cryptography python-fido2 python-gobject python-colorthief
+```
+
+AUR :
+
+```
+yay -S python-pywal16 python-haishoku papirus-folders-git python-segno
+```
+
+Facultatifs : `walcord` (thème Discord) et `python-pywalfox` (thème Firefox), aussi dans l'AUR.
+
 ## Installation
 
-1. Installe Hyprland, Quickshell, matugen, pywal, kitty, Thunar, mpv, zathura, imv et Papirus.
+1. Installe les paquets de la section précédente.
 2. Copie les dossiers dans `~/.config` (sauvegarde le tien d'abord) :
 
 ```
