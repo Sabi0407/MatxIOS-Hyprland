@@ -1,0 +1,7 @@
+# Vérifie une fois par jour que les disques ne sont pas pleins.
+[Unit]
+Description=Alerte d'espace disque
+
+[Service]
+Type=oneshot
+ExecStart=%h/.config/Scripts/system/outils/alerte-disque.sh

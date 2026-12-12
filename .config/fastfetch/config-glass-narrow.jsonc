@@ -1,0 +1,14 @@
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+  // Style verre, terminal ÉTROIT (moins de 62 colonnes) : sans logo, icônes seules — choisi par ~/.zshrc selon la taille du terminal (colonnes × lignes) ; accent de l'île passé en arguments.
+  "logo": { "type": "none" },
+  "display": { "showErrors": false, "separator": " ", "key": { "width": 3 } },
+  "modules": [
+    { "type": "title", "format": "{user-name}@{host-name}" },
+    { "type": "os",       "key": " ", "format": "{2}" },
+    { "type": "kernel",   "key": " " },
+    { "type": "packages", "key": "󰏖 ", "combined": true },
+    { "type": "wm",       "key": " ", "format": "{1}" },
+    { "type": "colors", "symbol": "circle", "paddingLeft": 0 }
+  ]
+}

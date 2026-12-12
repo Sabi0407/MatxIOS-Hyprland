@@ -1,0 +1,6 @@
+[Unit]
+Description=Efface l'historique du presse-papier de plus de 7 jours
+
+[Service]
+Type=oneshot
+ExecStart=%h/.config/Scripts/system/ile/clip-expire.sh

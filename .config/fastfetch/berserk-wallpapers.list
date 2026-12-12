@@ -1,0 +1,8 @@
+# One entry per line. Supports glob patterns.
+# If the line contains a '/', it is matched against the full path.
+# Otherwise, it is matched against the wallpaper basename.
+
+berserk-guts-colored-5k-1920x1080-13633.jpg
+guts-berserk-dark.jpg
+guts-drawing-1920x1080-13853.jpg
+skull-knight-1920x1080-13628.jpg

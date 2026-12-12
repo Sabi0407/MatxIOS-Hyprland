@@ -1,0 +1,14 @@
+[Unit]
+Description=YubiKey lock watcher (Hyprland)
+After=graphical-session.target
+Wants=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=%h/.config/Scripts/system/verrouillage/yubikey-lock-watch.sh
+Restart=always
+RestartSec=2
+Environment=YUBI_CONFIG_FILE=%h/.config/Scripts/system/verrouillage/yubikey-lock-watch.conf
+
+[Install]
+WantedBy=default.target

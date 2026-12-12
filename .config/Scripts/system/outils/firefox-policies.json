@@ -1,0 +1,57 @@
+{
+  "policies": {
+    "SearchEngines": {
+      "Add": [
+        {
+          "Name": "Brave Search",
+          "Description": "Moteur de recherche de Brave",
+          "Method": "GET",
+          "URLTemplate": "https://search.brave.com/search?q={searchTerms}",
+          "SuggestURLTemplate": "https://search.brave.com/api/suggest?q={searchTerms}",
+          "IconURL": "https://cdn.search.brave.com/serp/v2/_app/immutable/assets/favicon.2bd4a4a3.ico",
+          "Alias": "b"
+        }
+      ],
+      "Default": "Brave Search",
+      "PreventInstalls": false
+    },
+    "DisableTelemetry": true,
+    "DisableFirefoxStudies": true,
+    "DisablePocket": true,
+    "HttpsOnlyMode": "force_enabled",
+    "SSLVersionMin": "tls1.2",
+    "NetworkPrediction": false,
+    "OfferToSaveLogins": false,
+    "AutofillCreditCardEnabled": false,
+    "AutofillAddressEnabled": false,
+    "EnableTrackingProtection": {
+      "Value": true,
+      "Cryptomining": true,
+      "Fingerprinting": true,
+      "EmailTracking": true
+    },
+    "FirefoxSuggest": {
+      "WebSuggestions": false,
+      "SponsoredSuggestions": false,
+      "ImproveSuggest": false
+    },
+    "UserMessaging": {
+      "ExtensionRecommendations": false,
+      "FeatureRecommendations": false,
+      "UrlbarInterventions": false,
+      "SkipOnboarding": true,
+      "MoreFromMozilla": false
+    },
+    "Permissions": {
+      "Location": {
+        "BlockNewRequests": true
+      },
+      "Notifications": {
+        "BlockNewRequests": true
+      },
+      "Autoplay": {
+        "Default": "block-audio"
+      }
+    }
+  }
+}

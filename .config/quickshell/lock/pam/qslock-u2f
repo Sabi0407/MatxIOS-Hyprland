@@ -1,0 +1,4 @@
+#%PAM-1.0
+# Écran de verrouillage Quickshell — contexte « clé » : lancé dès le verrouillage,
+# ne demande aucun mot de passe, attend seulement que la YubiKey soit touchée.
+auth       required     pam_u2f.so cue authfile=/etc/Yubico/u2f_keys

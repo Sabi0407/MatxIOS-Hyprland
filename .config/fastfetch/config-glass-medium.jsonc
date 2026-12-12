@@ -1,0 +1,29 @@
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+
+  // Variante MOYENNE (72 à 83 colonnes) : logo réduit. Style « verre » Material : logo conservé, rangées espacées, icônes et titre à l'accent de l'île
+  // (--color-keys / --color-title passés par ~/.zshrc). Pas de résolution ni d'écran.
+  "logo": {
+    "type": "kitty",
+    "source": "/home/your-user/.config/fastfetch/logo/akatsuki_translucent.png",
+    "height": 5,
+    "padding": { "top": 0, "left": 1, "right": 3 }
+  },
+
+  "display": {
+    "showErrors": false,
+    "separator": "  ",
+    "key": { "width": 15 }
+  },
+
+  "modules": [
+    { "type": "title", "format": "{user-name}@{host-name}" },
+    "break",
+    { "type": "os",       "key": "  Système",  "format": "{2}" },
+    { "type": "kernel",   "key": "  Noyau" },
+    { "type": "packages", "key": "󰏖  Paquets", "combined": true },
+    { "type": "wm",       "key": "  Bureau", "format": "{1} {version}" },
+    "break",
+    { "type": "colors", "symbol": "circle", "paddingLeft": 0 }
+  ]
+}

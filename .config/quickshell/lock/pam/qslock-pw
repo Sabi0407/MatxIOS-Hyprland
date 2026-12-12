@@ -1,0 +1,5 @@
+#%PAM-1.0
+# Écran de verrouillage Quickshell — contexte « mot de passe » (indépendant de la clé).
+# Même pile que l'ancien /etc/pam.d/hyprlock (login → system-auth, avec pam_faillock).
+auth       include      /etc/pam.d/system-auth
+account    include      /etc/pam.d/system-auth

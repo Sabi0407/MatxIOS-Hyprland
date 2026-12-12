@@ -1,0 +1,254 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<actions>
+<action>
+	<icon>edit-copy</icon>
+	<name>Copier le chemin</name>
+	<submenu>Outils</submenu>
+	<unique-id>1760916221159090-3</unique-id>
+	<command>/home/your-user/.config/Scripts/system/fichiers/thunar-copy-path.sh %d %F</command>
+	<description>Copier le(s) chemin(s) sélectionné(s) dans le presse-papier</description>
+	<range></range>
+	<patterns>*</patterns>
+	<startup-notify/>
+	<directories/>
+	<other-files/>
+</action>
+<action>
+	<icon>utilities-terminal</icon>
+	<name>Ouvrir Terminal Ici</name>
+	<submenu>Outils</submenu>
+	<unique-id>1760916221159090-2</unique-id>
+	<command>sh -c 'exec kitty --working-directory \"$1\"' _ %d</command>
+	<description>Ouvrir Kitty dans ce dossier</description>
+	<range></range>
+	<patterns>*</patterns>
+	<startup-notify/>
+	<directories/>
+</action>
+<action>
+	<icon>gksu-root-terminal</icon>
+	<name>Ouvrir en root</name>
+	<submenu></submenu>
+	<unique-id>1791500000000000-1</unique-id>
+	<command>thunar admin://%f</command>
+	<description>Ouvrir ce dossier avec les droits root (gvfs admin://, mot de passe demandé par l'île), comme nautilus-admin</description>
+	<range>*</range>
+	<patterns>*</patterns>
+	<directories/>
+</action>
+<action>
+	<icon>gksu-root-terminal</icon>
+	<name>Modifier en root</name>
+	<submenu></submenu>
+	<unique-id>1791500000000000-2</unique-id>
+	<command>kitty --title "Édition root" -e env SUDO_EDITOR=micro sudoedit %F</command>
+	<description>Modifier le fichier avec sudoedit (micro, mot de passe sudo dans le terminal)</description>
+	<range>*</range>
+	<patterns>*</patterns>
+	<text-files/>
+</action>
+<action>
+	<icon>application-pdf</icon>
+	<name>Fusionner les PDF</name>
+	<submenu>PDF</submenu>
+	<unique-id>1791400000000000-1</unique-id>
+	<command>/home/your-user/.config/Scripts/system/fichiers/thunar-pdf.sh merge %F</command>
+	<description>Fusionner les PDF sélectionnés (ordre alphabétique) avec qpdf</description>
+	<range>2-*</range>
+	<patterns>*.pdf;*.PDF</patterns>
+	<other-files/>
+</action>
+<action>
+	<icon>application-pdf</icon>
+	<name>Compresser le PDF</name>
+	<submenu>PDF</submenu>
+	<unique-id>1791400000000000-2</unique-id>
+	<command>/home/your-user/.config/Scripts/system/fichiers/thunar-pdf.sh compress %F</command>
+	<description>Réduire la taille des PDF avec ghostscript</description>
+	<range></range>
+	<patterns>*.pdf;*.PDF</patterns>
+	<other-files/>
+</action>
+<action>
+	<icon>emblem-checked</icon>
+	<name>Marquer comme vu</name>
+	<submenu>Marque vidéo</submenu>
+	<unique-id>1791741686228635-1</unique-id>
+	<command>sh -c 'for f; do python3 /home/your-user/.config/Scripts/system/outils/video-marks.py mark "$f" vu --force; done' _ %F</command>
+	<description>Marque ✓ (gardée même si le fichier est déplacé)</description>
+	<range></range>
+	<patterns>*.mkv;*.mp4;*.avi;*.m4v;*.webm;*.mov;*.ts;*.wmv;*.mpg;*.mpeg;*.MKV;*.MP4</patterns>
+	<video-files/>
+</action>
+<action>
+	<icon>emblem-pause</icon>
+	<name>Marquer comme en cours</name>
+	<submenu>Marque vidéo</submenu>
+	<unique-id>1791741686228644-2</unique-id>
+	<command>sh -c 'for f; do python3 /home/your-user/.config/Scripts/system/outils/video-marks.py mark "$f" encours --force; done' _ %F</command>
+	<description>Marque ⏸</description>
+	<range></range>
+	<patterns>*.mkv;*.mp4;*.avi;*.m4v;*.webm;*.mov;*.ts;*.wmv;*.mpg;*.mpeg;*.MKV;*.MP4</patterns>
+	<video-files/>
+</action>
+<action>
+	<icon>edit-clear</icon>
+	<name>Retirer la marque</name>
+	<submenu>Marque vidéo</submenu>
+	<unique-id>1791741686228650-3</unique-id>
+	<command>sh -c 'for f; do python3 /home/your-user/.config/Scripts/system/outils/video-marks.py mark "$f" aucune --force; done' _ %F</command>
+	<description>Enlève la marque vu / en cours</description>
+	<range></range>
+	<patterns>*.mkv;*.mp4;*.avi;*.m4v;*.webm;*.mov;*.ts;*.wmv;*.mpg;*.mpeg;*.MKV;*.MP4</patterns>
+	<video-files/>
+</action>
+<action>
+	<icon>view-grid</icon>
+	<name>Fusionner les vidéos</name>
+	<submenu>Vidéo</submenu>
+	<unique-id>1791800000000002-2</unique-id>
+	<command>/home/your-user/.config/Scripts/system/fichiers/thunar-ile.sh fusion %F</command>
+	<description>Ajoute les vidéos à Fusion vidéo de l'île (ordre modifiable)</description>
+	<range>2-*</range>
+	<patterns>*.mkv;*.mp4;*.avi;*.m4v;*.webm;*.mov;*.ts;*.wmv;*.mpg;*.mpeg;*.MKV;*.MP4</patterns>
+	<video-files/>
+</action>
+<action>
+	<icon>package-x-generic</icon>
+	<name>Archiver…</name>
+	<submenu>Archive</submenu>
+	<unique-id>1760916221159090-20</unique-id>
+	<command>/home/your-user/.config/Scripts/system/fichiers/thunar-archiver.sh %F</command>
+	<description>Ouvrir la sélection dans la fenêtre Archiver de l'île (tar, zip, 7z…)</description>
+	<range></range>
+	<patterns>*</patterns>
+	<directories/>
+	<audio-files/>
+	<image-files/>
+	<other-files/>
+	<text-files/>
+	<video-files/>
+</action>
+<action>
+	<icon>edit-find</icon>
+	<name>Chercher les doublons</name>
+	<submenu>Outils</submenu>
+	<unique-id>1760916221159090-21</unique-id>
+	<command>/home/your-user/.config/Scripts/system/fichiers/thunar-doublons.sh %F %d</command>
+	<description>Chercher les fichiers en double (contenu identique) dans un terminal ; le plus ancien est gardé, les autres vont à la corbeille après confirmation</description>
+	<range></range>
+	<patterns>*</patterns>
+	<directories/>
+</action>
+<action>
+	<icon>extract-archive</icon>
+	<name>Extraire ici</name>
+	<submenu>Archive</submenu>
+	<unique-id>1791500000000000-3</unique-id>
+	<command>/home/your-user/.config/Scripts/system/fichiers/thunar-extract.sh %F</command>
+	<description>Extraire à côté de l'archive (tar, tar.zst, zip, 7z, rar…), sans dossier en double</description>
+	<range>*</range>
+	<patterns>*.zip;*.tar;*.tar.gz;*.tgz;*.tar.xz;*.txz;*.tar.zst;*.tzst;*.tar.bz2;*.tbz2;*.7z;*.rar;*.gz;*.xz;*.zst;*.bz2;*.cbz;*.cbr;*.ZIP;*.TAR;*.TAR.GZ;*.TGZ;*.TAR.XZ;*.TXZ;*.TAR.ZST;*.TZST;*.TAR.BZ2;*.TBZ2;*.7Z;*.RAR;*.GZ;*.XZ;*.ZST;*.BZ2;*.CBZ;*.CBR</patterns>
+	<other-files/>
+</action>
+<action>
+	<icon>extract-archive</icon>
+	<name>Extraire vers…</name>
+	<submenu>Archive</submenu>
+	<unique-id>1791500000000000-4</unique-id>
+	<command>/home/your-user/.config/Scripts/system/fichiers/thunar-archiver.sh %F</command>
+	<description>Ouvrir dans la fenêtre Extraire de l'île : destination, mot de passe, progression</description>
+	<range>*</range>
+	<patterns>*.zip;*.tar;*.tar.gz;*.tgz;*.tar.xz;*.txz;*.tar.zst;*.tzst;*.tar.bz2;*.tbz2;*.7z;*.rar;*.gz;*.xz;*.zst;*.bz2;*.cbz;*.cbr;*.ZIP;*.TAR;*.TAR.GZ;*.TGZ;*.TAR.XZ;*.TXZ;*.TAR.ZST;*.TZST;*.TAR.BZ2;*.TBZ2;*.7Z;*.RAR;*.GZ;*.XZ;*.ZST;*.BZ2;*.CBZ;*.CBR</patterns>
+	<other-files/>
+</action>
+<action>
+	<icon>video-x-generic</icon>
+	<name>Renommer la série</name>
+	<submenu>Outils</submenu>
+	<unique-id>1762890000000000-1</unique-id>
+	<command>/home/your-user/.config/Scripts/media/renommer-serie.sh %F</command>
+	<description>Renommer les épisodes et saisons (Nom SxxExx) du dossier sélectionné</description>
+	<range>*</range>
+	<patterns>*</patterns>
+	<directories/>
+</action>
+<action>
+	<icon>network-server</icon>
+	<name>Envoyer vers Jellyfin…</name>
+	<submenu>Envoyer</submenu>
+	<unique-id>1791800000000001-1</unique-id>
+	<command>/home/your-user/.config/Scripts/system/fichiers/thunar-ile.sh jellyfin %F</command>
+	<description>Propose l'envoi vers Jellyfin (X, Films ou Séries) dans l'île</description>
+	<range>*</range>
+	<patterns>*</patterns>
+	<directories/>
+	<video-files/>
+</action>
+<action>
+	<icon>video-x-generic</icon>
+	<name>Compresser (H.264)</name>
+	<submenu>Vidéo</submenu>
+	<unique-id>1791800000000003-3</unique-id>
+	<command>/home/your-user/.config/Scripts/system/fichiers/thunar-convertir.sh vid-h264 %F</command>
+	<description>Réencode en MP4 H.264 (CRF 23) à côté de l'original</description>
+	<range>*</range>
+	<patterns>*.mkv;*.mp4;*.avi;*.m4v;*.webm;*.mov;*.ts;*.wmv;*.mpg;*.mpeg;*.MKV;*.MP4</patterns>
+	<video-files/>
+</action>
+<action>
+	<icon>audio-x-generic</icon>
+	<name>Extraire l'audio (MP3)</name>
+	<submenu>Vidéo</submenu>
+	<unique-id>1791800000000004-4</unique-id>
+	<command>/home/your-user/.config/Scripts/system/fichiers/thunar-convertir.sh vid-mp3 %F</command>
+	<description>Extrait la piste audio en MP3 192 kb/s</description>
+	<range>*</range>
+	<patterns>*.mkv;*.mp4;*.avi;*.m4v;*.webm;*.mov;*.ts;*.wmv;*.mpg;*.mpeg;*.MKV;*.MP4</patterns>
+	<video-files/>
+</action>
+<action>
+	<icon>image-x-generic</icon>
+	<name>Convertir en WebP</name>
+	<submenu>Image</submenu>
+	<unique-id>1791800000000005-5</unique-id>
+	<command>/home/your-user/.config/Scripts/system/fichiers/thunar-convertir.sh img-webp %F</command>
+	<description>Convertit en WebP (qualité 85)</description>
+	<range>*</range>
+	<patterns>*.png;*.jpg;*.jpeg;*.webp;*.bmp;*.tif;*.tiff;*.gif;*.PNG;*.JPG;*.JPEG;*.WEBP</patterns>
+	<image-files/>
+</action>
+<action>
+	<icon>image-x-generic</icon>
+	<name>Convertir en JPG</name>
+	<submenu>Image</submenu>
+	<unique-id>1791800000000006-6</unique-id>
+	<command>/home/your-user/.config/Scripts/system/fichiers/thunar-convertir.sh img-jpg %F</command>
+	<description>Convertit en JPEG (qualité 90, fond blanc)</description>
+	<range>*</range>
+	<patterns>*.png;*.jpg;*.jpeg;*.webp;*.bmp;*.tif;*.tiff;*.gif;*.PNG;*.JPG;*.JPEG;*.WEBP</patterns>
+	<image-files/>
+</action>
+<action>
+	<icon>image-x-generic</icon>
+	<name>Convertir en PNG</name>
+	<submenu>Image</submenu>
+	<unique-id>1791800000000007-7</unique-id>
+	<command>/home/your-user/.config/Scripts/system/fichiers/thunar-convertir.sh img-png %F</command>
+	<description>Convertit en PNG</description>
+	<range>*</range>
+	<patterns>*.png;*.jpg;*.jpeg;*.webp;*.bmp;*.tif;*.tiff;*.gif;*.PNG;*.JPG;*.JPEG;*.WEBP</patterns>
+	<image-files/>
+</action>
+<action>
+	<icon>zoom-fit-best</icon>
+	<name>Réduire à 1920 px</name>
+	<submenu>Image</submenu>
+	<unique-id>1791800000000008-8</unique-id>
+	<command>/home/your-user/.config/Scripts/system/fichiers/thunar-convertir.sh img-1920 %F</command>
+	<description>Réduit à 1920 px maximum (ne grossit jamais)</description>
+	<range>*</range>
+	<patterns>*.png;*.jpg;*.jpeg;*.webp;*.bmp;*.tif;*.tiff;*.gif;*.PNG;*.JPG;*.JPEG;*.WEBP</patterns>
+	<image-files/>
+</action>
+</actions>

@@ -1,0 +1,9 @@
+[Unit]
+Description=Rappel du matin : paquets Arch à mettre à jour, tous les 3 jours (île Quickshell)
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.config/Scripts/system/ile/island-update.sh remind
+# La notification attend un éventuel clic sur « Voir » (10 min max).
+TimeoutStartSec=25min

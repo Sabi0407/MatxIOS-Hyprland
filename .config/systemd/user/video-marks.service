@@ -1,0 +1,13 @@
+[Unit]
+Description=Restaure les marques vu / en cours des vidéos (Thunar) après déplacement ou copie
+After=graphical-session.target
+
+[Service]
+ExecStart=%h/.config/Scripts/system/outils/video-marks.py watch
+Restart=on-failure
+RestartSec=10
+Nice=10
+IOSchedulingClass=idle
+
+[Install]
+WantedBy=default.target

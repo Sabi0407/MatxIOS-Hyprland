@@ -1,0 +1,21 @@
+{
+    "Alt-/": "lua:comment.comment",
+    "Ctrl-1": "command:tab 1",
+    "Ctrl-2": "command:tab 2",
+    "Ctrl-3": "command:tab 3",
+    "Ctrl-4": "command:tab 4",
+    "Ctrl-5": "command:tab 5",
+    "Ctrl-6": "command:tab 6",
+    "Ctrl-7": "command:tab 7",
+    "Ctrl-8": "command:tab 8",
+    "Ctrl-9": "command:tab 9",
+    "Ctrl-Shift-Tab": "PreviousTab",
+    "Ctrl-Shift-t": "command:tabopen",
+    "Ctrl-Tab": "NextTab",
+    "Ctrl-d": "DuplicateLine",
+    "Ctrl-l": "JumpLine",
+    "Ctrl-t": "command:tabnew",
+    "Ctrl-w": "command:tabclose",
+    "CtrlUnderscore": "lua:comment.comment",
+    "F5": "command:reload"
+}

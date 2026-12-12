@@ -1,0 +1,62 @@
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+
+  "logo": {
+    "type": "kitty",
+    "source": "/home/your-user/.config/fastfetch/logo/akatsuki_translucent.png",
+    "height": 6,
+    "padding": {
+      "left": 1,
+      "right": 2
+    }
+  },
+  "display": {
+    "showErrors": false
+  },
+
+  "modules": [
+    {
+      "type": "custom",
+      "format": "*──────────────"
+    },
+
+    {
+      "type": "os",
+      "key": "  ",
+      "format": "{2}"
+    },
+    {
+      "type": "kernel",
+      "key": "  "
+    },
+    {
+      "type": "packages",
+      "key": "󰏖  ",
+      "combined": true
+    },
+    {
+      "type": "shell",
+      "key": "  "
+    },
+    {
+      "type": "wm",
+      "key": "  ",
+      "format": "{1} {version}"
+    },
+    {
+      "type": "memory",
+      "key": "󰍛  ",
+      "format": "{1} / {2} ({3})"
+    },
+    {
+      "type": "command",
+      "key": "󰄉  ",
+      "format": "{result}",
+      "text": "python3 - <<'PY'\nfrom datetime import datetime\nfrom pathlib import Path\nimport gzip\nimport lzma\nimport re\nimport shutil\nimport subprocess\n\nDATE_RE = re.compile(r'^\\[(\\d{4}-\\d{2}-\\d{2})')\n\n\ndef iter_lines(path: Path):\n    if path.suffix == '.gz':\n        f = gzip.open(path, 'rt', errors='ignore')\n        with f:\n            yield from f\n        return\n    if path.suffix == '.xz':\n        f = lzma.open(path, 'rt', errors='ignore')\n        with f:\n            yield from f\n        return\n    if path.suffix == '.zst':\n        zstd = shutil.which('zstdcat') or shutil.which('zstd')\n        if not zstd:\n            return\n        if Path(zstd).name == 'zstd':\n            cmd = [zstd, '-dc', str(path)]\n        else:\n            cmd = [zstd, str(path)]\n        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, text=True, errors='ignore')\n        try:\n            if proc.stdout:\n                yield from proc.stdout\n        finally:\n            if proc.stdout:\n                proc.stdout.close()\n            proc.wait()\n        return\n\n    with path.open(errors='ignore') as f:\n        yield from f\n\n\ndef first_date_in_file(path: Path):\n    for line in iter_lines(path):\n        match = DATE_RE.match(line)\n        if match:\n            try:\n                return datetime.strptime(match.group(1), '%Y-%m-%d')\n            except ValueError:\n                continue\n    return None\n\n\ndef root_birth_date():\n    try:\n        out = subprocess.check_output(['stat', '-c', '%W', '/'], text=True).strip()\n        ts = int(out)\n        if ts > 0:\n            return datetime.fromtimestamp(ts)\n    except Exception:\n        return None\n    return None\n\n\ndates = []\nfor log in Path('/var/log').glob('pacman.log*'):\n    dt = first_date_in_file(log)\n    if dt is not None:\n        dates.append(dt)\n\nroot_date = root_birth_date()\nif root_date is not None:\n    dates.append(root_date)\n\nif not dates:\n    print('indisponible', end='')\nelse:\n    install_date = min(dates)\n    delta = datetime.now() - install_date\n    days = max(delta.days, 0)\n    years, rem_days = divmod(days, 365)\n    months, rem_days = divmod(rem_days, 30)\n    parts = []\n    if years:\n        suffix = 's' if years > 1 else ''\n        parts.append(f'{years} an{suffix}')\n    if months:\n        parts.append(f'{months} mois')\n    if rem_days or not parts:\n        if rem_days == 0 and not parts:\n            parts.append('moins d\\'un jour')\n        elif rem_days:\n            suffix = 's' if rem_days > 1 else ''\n            parts.append(f'{rem_days} jour{suffix}')\n    print(', '.join(parts), end='')\nPY\n"
+    },
+    {
+      "type": "custom",
+      "format": "──────────────"
+    }
+  ]
+}

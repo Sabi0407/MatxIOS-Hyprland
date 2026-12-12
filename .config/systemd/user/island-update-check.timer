@@ -1,0 +1,10 @@
+[Unit]
+Description=Vérification des mises à jour toutes les 3 h (île Quickshell)
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=3h
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

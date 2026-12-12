@@ -1,0 +1,10 @@
+[Unit]
+Description=Limite de charge batterie (valeur dans /etc/battery-charge-limit, réglable depuis l'île)
+After=multi-user.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'f=/sys/class/power_supply/BAT0/charge_control_end_threshold; v=$(cat /etc/battery-charge-limit 2>/dev/null || echo 85); echo "$v" > "$f"; chgrp wheel "$f"; chmod 664 "$f"'
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,45 @@
+# Zathura — réglages de confort (22/11/2026). Les couleurs viennent de la palette de l'île (colors, généré).
+
+# Lecture
+set adjust-open               best-fit
+set scroll-page-aware         true
+set scroll-full-overlap       0.01
+set scroll-step               80
+set pages-per-row             2
+set first-page-column         1:1
+set zoom-step                 15
+set zoom-min                  10
+
+# Confort
+set selection-clipboard       clipboard
+set incremental-search        true
+set recolor-keephue           true
+set double-click-follow       false
+set window-title-basename     true
+set window-title-home-tilde   true
+
+# Barre d'état et interface
+set guioptions                s
+set statusbar-basename        true
+set statusbar-home-tilde      true
+set statusbar-page-percent    true
+set statusbar-h-padding       12
+set statusbar-v-padding       6
+set font                      "Adwaita Sans 11"
+set page-v-padding            8
+set page-h-padding            8
+
+# Position et historique (page, zoom, signets : ~/.local/share/zathura)
+set database                  sqlite
+set continuous-hist-save      true
+set show-signature-information true
+
+# Raccourcis
+map J navigate next
+map K navigate previous
+map <C-d> scroll half-down
+map <C-u> scroll half-up
+map <C-b> toggle_statusbar
+map <C-w> quit
+
+include colors

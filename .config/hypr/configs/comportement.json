@@ -1,0 +1,35 @@
+{
+  "back_and_forth": false,
+  "swallow": true,
+  "rules": [
+    {
+      "match": "class",
+      "pattern": "^(discord|vesktop)$",
+      "workspace": "3",
+      "silent": true
+    }
+  ],
+  "float_rules": [],
+  "snap": false,
+  "snap_window_gap": 10,
+  "snap_monitor_gap": 10,
+  "grab_area": 15,
+  "gaps_workspaces": 0,
+  "smart_gaps": false,
+  "focus_on_activate": false,
+  "fullscreen_takeover": 2,
+  "fullscreen_opacity": 1.0,
+  "animate_resize": false,
+  "animate_drag": false,
+  "cursor_hide_typing": false,
+  "cursor_timeout": 0.0,
+  "cursor_no_warps": false,
+  "group_auto": true,
+  "group_after_current": true,
+  "group_merge": true,
+  "groupbar": true,
+  "groupbar_height": 14,
+  "groupbar_font": 8,
+  "groupbar_gradients": false,
+  "shader": ""
+}

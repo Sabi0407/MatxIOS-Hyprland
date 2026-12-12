@@ -1,0 +1,10 @@
+# Déclenche l'alerte d'espace disque à midi.
+[Unit]
+Description=Alerte d'espace disque (quotidienne)
+
+[Timer]
+OnCalendar=*-*-* 12:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

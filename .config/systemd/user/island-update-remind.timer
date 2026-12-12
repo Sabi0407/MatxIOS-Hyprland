@@ -1,0 +1,10 @@
+[Unit]
+Description=Rappel des mises à jour Arch : le matin à 9 h, une notification tous les 3 jours (le script décide)
+
+[Timer]
+OnCalendar=*-*-* 09:00:00
+# Rattrape un PC éteint à 9 h ; le script ignore tout rattrapage après 13 h.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

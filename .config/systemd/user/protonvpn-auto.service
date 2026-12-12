@@ -1,0 +1,16 @@
+[Unit]
+Description=Connexion ProtonVPN à l'ouverture de session (sans kill switch)
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# Laisse l'île et la session finir de démarrer avant de chercher le serveur le plus rapide (26 s de réseau + CPU).
+ExecStartPre=/usr/bin/sleep 8
+Nice=10
+ExecStart=%h/.config/Scripts/system/vpn/protonvpn-auto.sh
+TimeoutStartSec=300
+
+[Install]
+WantedBy=graphical-session.target

@@ -1,0 +1,7 @@
+#%PAM-1.0
+# Demandes polkit (pkexec : MAJ système, Home VPN…) dans l'île Quickshell : mot de passe seulement (YubiKey retirée le 27/11/2026).
+# Le blocage après échecs (pam_faillock) vient de system-auth.
+auth       include      system-auth
+account    include      system-auth
+password   include      system-auth
+session    include      system-auth

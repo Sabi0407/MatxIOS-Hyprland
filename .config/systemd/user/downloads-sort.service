@@ -1,0 +1,13 @@
+[Unit]
+Description=Range automatiquement certains téléchargements (South Park...) dans leur dossier
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=%h/.config/Scripts/system/fichiers/downloads-sort.sh
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=graphical-session.target

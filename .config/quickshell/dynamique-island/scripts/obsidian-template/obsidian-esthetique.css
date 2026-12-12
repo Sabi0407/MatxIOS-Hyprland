@@ -1,0 +1,421 @@
+/* ==========================================================================
+   Esthétique Obsidian — typographie, titres, callouts, tableaux, interface.
+   Source : ~/.config/quickshell/dynamique-island/scripts/obsidian-template/
+   (copié dans chaque vault par wallcolors.py). Les couleurs viennent de
+   matugen-obsidian.css (généré) via les variables --mat-*.
+   ========================================================================== */
+
+body {
+  /* --- Lecture ---------------------------------------------------------- */
+  --font-text-theme: "Inter", "Noto Sans", system-ui, sans-serif;
+  --font-interface-theme: "Inter", "Noto Sans", system-ui, sans-serif;
+  --font-monospace-theme: "JetBrainsMono Nerd Font", "JetBrains Mono", ui-monospace, monospace;
+  --line-height-normal: 1.65;
+  --file-line-width: 760px;
+  --p-spacing: 0.9em;
+
+  /* --- Titres ----------------------------------------------------------- */
+  --h1-size: 2em;   --h1-weight: 750; --h1-color: var(--mat-text-bright);
+  --h2-size: 1.5em; --h2-weight: 700; --h2-color: var(--mat-text-bright);
+  --h3-size: 1.25em; --h3-weight: 650; --h3-color: var(--mat-text);
+  --h4-size: 1.1em;  --h4-weight: 650; --h4-color: var(--mat-text);
+  --h5-size: 1em;    --h5-weight: 650; --h5-color: var(--mat-text-muted);
+  --h6-size: 0.95em; --h6-weight: 650; --h6-color: var(--mat-text-muted);
+  --heading-spacing: 1.6em;
+
+  /* --- Formes ----------------------------------------------------------- */
+  --radius-s: 6px;
+  --radius-m: 10px;
+  --radius-l: 14px;
+}
+
+/* Titres : texte clair, point d'accent après le H1, simple filet sous le H2 (même langage que la page de garde) */
+.markdown-preview-view h1, .markdown-source-view.mod-cm6 .HyperMD-header-1,
+.cm-s-obsidian .HyperMD-header-1 {
+  letter-spacing: -0.03em;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+.markdown-preview-view h1::after { content: "."; color: var(--mat-primary); }
+.markdown-preview-view h2, .markdown-source-view.mod-cm6 .HyperMD-header-2 {
+  letter-spacing: -0.01em;
+  padding: 0 0 0.25em;
+  border: none;
+  border-bottom: 1px solid var(--mat-outline-variant);
+  border-radius: 0;
+}
+.markdown-preview-view h3::before { content: none; }
+
+/* Corps de texte */
+.markdown-rendered strong { color: var(--mat-text-bright); font-weight: 700; }
+.markdown-rendered em { color: var(--mat-text-muted); }
+.markdown-rendered hr { border-color: var(--mat-outline-variant); margin: 2em 0; }
+.markdown-rendered blockquote {
+  border-left: 3px solid var(--mat-primary);
+  background: color-mix(in srgb, var(--mat-primary) 7%, transparent);
+  border-radius: 0 var(--radius-m) var(--radius-m) 0;
+  padding: 0.5em 1em;
+}
+.markdown-rendered mark, .cm-highlight {
+  background: color-mix(in srgb, var(--mat-primary) 28%, transparent);
+  color: var(--mat-text-bright);
+  border-radius: 4px;
+  padding: 0 0.15em;
+}
+.tag, a.tag {
+  background: color-mix(in srgb, var(--mat-primary) 14%, transparent);
+  color: var(--mat-primary);
+  border: none;
+  border-radius: 999px;
+  padding: 0.05em 0.65em;
+  font-size: 0.85em;
+}
+a.internal-link, .cm-hmd-internal-link .cm-underline { text-decoration-thickness: 1px; text-underline-offset: 3px; }
+
+/* Listes : puces et cases à cocher aux couleurs de l'accent */
+.markdown-rendered ul > li::marker, .markdown-rendered ol > li::marker { color: var(--mat-primary); }
+input[type="checkbox"]:checked { background-color: var(--mat-primary); border-color: var(--mat-primary); }
+input[type="checkbox"]:checked::after { background-color: var(--mat-surface); }
+
+/* --- Code -------------------------------------------------------------- */
+.markdown-rendered code, .cm-s-obsidian span.cm-inline-code {
+  background: var(--mat-surface-high);
+  border-radius: 6px;
+  padding: 0.1em 0.4em;
+  font-size: 0.88em;
+}
+.markdown-rendered pre {
+  background: var(--mat-surface-container);
+  border: 1px solid var(--mat-outline-variant);
+  border-radius: var(--radius-m);
+  padding: 0.2em 0.4em;
+}
+.markdown-rendered pre code { background: transparent; padding: 0; }
+
+/* --- Tableaux : filets seulement, en-têtes en petites capitales mono --------- */
+.markdown-rendered table { border-collapse: collapse; border: none; border-radius: 0; overflow: visible; }
+.markdown-rendered th, .markdown-rendered td {
+  border: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--mat-outline-variant) 70%, transparent);
+  padding: 0.6em 0.8em;
+}
+.markdown-rendered thead th {
+  background: transparent;
+  border-bottom: 1px solid var(--mat-outline-variant);
+  color: var(--mat-text-dim);
+  font-family: var(--font-monospace);
+  font-size: 0.72em; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase;
+  text-align: left;
+}
+.markdown-rendered tbody tr:last-child td { border-bottom: none; }
+.markdown-rendered tbody tr:hover td { background: color-mix(in srgb, var(--mat-primary) 6%, transparent); }
+
+/* --- Callouts : plats, filet fin teinté, titre en mono ------------------------ */
+.callout {
+  --callout-radius: var(--radius-m);
+  --callout-border-width: 0px;
+  --callout-padding: 0;
+  margin: 1.1em 0;
+  border: 1px solid color-mix(in srgb, rgb(var(--callout-color)) 22%, var(--mat-outline-variant));
+  border-left: 3px solid rgb(var(--callout-color));
+  background: color-mix(in srgb, rgb(var(--callout-color)) 5%, var(--mat-surface));
+  box-shadow: none;
+  overflow: hidden;
+}
+.callout-title {
+  gap: 0.6em;
+  padding: 0.55em 1em;
+  background: transparent;
+  border-bottom: none;
+  color: rgb(var(--callout-color));
+  font-family: var(--font-monospace);
+  font-size: 0.82em; font-weight: 600; letter-spacing: 0.06em;
+}
+.callout-title-inner { color: inherit; }
+.callout-content { padding: 0 1.1em 0.8em; color: var(--mat-text); }
+.callout-content > :first-child { margin-top: 0; }
+.callout-content > :last-child { margin-bottom: 0; }
+.callout .callout { margin: 0.8em 0; }          /* callouts imbriqués */
+.callout-fold { color: rgb(var(--callout-color)); }
+
+/* Icône : pictogramme Lucide d'Obsidian, aux couleurs du type (pas d'emoji) */
+.callout-icon { color: rgb(var(--callout-color)); }
+.callout-icon svg { width: 1.1em; height: 1.1em; stroke-width: 2.2px; }
+/* Un seul pictogramme (triangle d'avertissement), trois niveaux de couleur : rouge = danger, orange = warning, vert = tip. Pas de flamme. */
+.callout[data-callout="danger"], .callout[data-callout="error"], .callout[data-callout="warning"],
+.callout[data-callout="tip"], .callout[data-callout="hint"], .callout[data-callout="important"], .callout[data-callout="success"] { --callout-icon: lucide-alert-triangle; }
+
+/* Couleurs sémantiques harmonisées avec l'accent (--mat-*-rgb générés) */
+.callout[data-callout="note"], .callout[data-callout="abstract"], .callout[data-callout="summary"],
+.callout[data-callout="tldr"], .callout[data-callout="info"], .callout[data-callout="todo"]
+  { --callout-color: var(--mat-info-rgb); }
+.callout[data-callout="tip"], .callout[data-callout="hint"], .callout[data-callout="important"],
+.callout[data-callout="success"], .callout[data-callout="check"], .callout[data-callout="done"]
+  { --callout-color: var(--mat-success-rgb); }
+.callout[data-callout="warning"], .callout[data-callout="caution"], .callout[data-callout="attention"],
+.callout[data-callout="question"], .callout[data-callout="help"], .callout[data-callout="faq"]
+  { --callout-color: var(--mat-warning-rgb); }
+.callout[data-callout="danger"], .callout[data-callout="error"], .callout[data-callout="failure"],
+.callout[data-callout="fail"], .callout[data-callout="missing"], .callout[data-callout="bug"]
+  { --callout-color: var(--mat-danger-rgb); }
+.callout[data-callout="quote"], .callout[data-callout="cite"], .callout[data-callout="example"]
+  { --callout-color: var(--mat-primary-rgb); }
+
+/* --- Interface : plate, discrète, arrondie ------------------------------ */
+.workspace-tab-header-container, .mod-root .workspace-tab-header-container,
+.titlebar, .workspace-ribbon { background: var(--mat-surface); border-bottom: none; }
+body { --indentation-guide-color: var(--mat-outline-variant); --indentation-guide-color-active: color-mix(in srgb, var(--mat-primary) 45%, transparent); --tab-radius: 0px; --tab-radius-active: 0px; --tab-outline-width: 0px; --tab-background-active: transparent; }
+.workspace-tab-header { border-radius: 0; border-bottom: 2px solid transparent; }
+.workspace-tab-header-inner-title { font-size: 0.84em; font-weight: 500; color: var(--mat-text-dim); }
+.workspace-tab-header.is-active { background: transparent; border-radius: 0; border-bottom-color: var(--mat-primary); }
+.workspace-tab-header.is-active .workspace-tab-header-inner { background: transparent; box-shadow: none; }
+.workspace-tab-header.is-active .workspace-tab-header-inner-title { color: var(--mat-text-bright); font-weight: 600; }
+.workspace-tab-header:not(.is-active):hover { background: color-mix(in srgb, var(--mat-primary) 8%, transparent); }
+.view-header { border-bottom: none; background: var(--mat-surface); }
+.view-header-title { font-family: var(--font-monospace); font-size: 0.8em; font-weight: 500; letter-spacing: 0.04em; color: var(--mat-text-muted); }
+.inline-title { color: var(--mat-text-bright); font-weight: 780; letter-spacing: -0.03em; }
+.workspace-split.mod-vertical > .workspace-leaf-resize-handle,
+.workspace-split.mod-horizontal > .workspace-leaf-resize-handle { --divider-width: 0px; }
+.nav-file-title, .nav-folder-title { border-radius: var(--radius-s); }
+.nav-folder-title { color: var(--mat-text-muted); font-weight: 600; }
+.nav-file-title { color: var(--mat-text); }
+.nav-file-title.is-active, .nav-file-title.is-active:hover {
+  background: color-mix(in srgb, var(--mat-primary) 10%, transparent);
+  box-shadow: inset 2px 0 0 var(--mat-primary);
+  border-radius: 0 var(--radius-s) var(--radius-s) 0;
+  color: var(--mat-text-bright);
+  font-weight: 600;
+}
+.tree-item-self:hover { background: color-mix(in srgb, var(--mat-primary) 8%, transparent); }
+.status-bar { background: transparent; border: none; color: var(--mat-text-faint); font-family: var(--font-monospace); font-size: 0.72em; letter-spacing: 0.04em; }
+.modal, .menu, .suggestion-container, .prompt, .tooltip {
+  border: 1px solid var(--mat-outline-variant);
+  border-radius: var(--radius-l);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5);
+}
+button.mod-cta { background: var(--mat-primary); color: var(--mat-surface); border-radius: var(--radius-m); font-weight: 600; }
+input[type="text"], input[type="search"], textarea, select, .dropdown {
+  border-radius: var(--radius-m);
+}
+
+/* Barres de défilement fines */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--mat-text-muted) 28%, transparent);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--mat-primary) 55%, transparent); background-clip: padding-box; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+
+/* --- Page de garde (note avec « cssclasses: accueil ») : minimale ----------
+   Grand titre net, étiquettes en capitales (même mono que l'île), liens en
+   lignes fines avec flèche (div.cartes > a.carte.internal-link ; la ligne de
+   description .carte-texte est facultative), liens secondaires en une ligne
+   (div.liens), halo d'accent très discret. Aucun emoji : texte et filets. */
+.accueil { --metadata-display-editing: none; --metadata-display-reading: none; --file-line-width: 900px; }
+.workspace-leaf-content:has(.accueil) .inline-title { display: none; }
+.accueil.markdown-preview-view .markdown-preview-sizer { position: relative; counter-reset: sec; padding-top: 3.4em; }
+/* Halo d'accent très discret derrière le titre : fond du conteneur de lecture (défile avec la page, aucun bord). */
+body { --accueil-grille: 0; --accueil-bandeau: 0; --accueil-halo: 9; }
+.accueil.markdown-preview-view {
+  background-image:
+    radial-gradient(900px 440px at 32% 0, color-mix(in srgb, var(--mat-primary) calc(var(--accueil-halo) * 1%), transparent), transparent 70%),
+    linear-gradient(color-mix(in srgb, var(--mat-primary) calc(var(--accueil-grille) * 1%), transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--mat-primary) calc(var(--accueil-grille) * 1%), transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--background-primary) calc(100% - var(--accueil-bandeau) * 1%), transparent) 0, var(--background-primary) 100%),
+    var(--accueil-fond, none);
+  background-size: auto, 34px 34px, 34px 34px, 100% 250px, 100% 250px;
+  background-repeat: no-repeat, repeat, repeat, no-repeat, no-repeat;
+  background-position: 0 0, 0 0, 0 0, top, top;
+  background-attachment: local;
+}
+
+.accueil .surtitre, .accueil h2, .accueil thead th, .accueil .liens { font-family: var(--font-monospace); }
+.accueil .surtitre {
+  display: flex; align-items: center; gap: 0.9em; margin: 0 0 1.2em;
+  font-size: 0.7em; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; color: var(--mat-text-dim);
+}
+.accueil .surtitre::before { content: ""; width: 30px; height: 1px; background: var(--mat-primary); }
+
+.accueil h1 {
+  width: fit-content; margin: 0 0 0.18em; padding: 0; border: none;
+  font-size: 4.2em; font-weight: 700; line-height: 1; letter-spacing: -0.045em;
+  color: var(--mat-text-bright); background: none; -webkit-text-fill-color: currentColor;
+}
+.accueil h1::after { content: "_"; margin-left: 0.04em; color: var(--mat-primary); animation: accueil-curseur 1.15s steps(1) infinite; }
+@keyframes accueil-curseur { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .accueil h1::after { animation: none; } }
+.accueil .el-h1 + .el-p > p { max-width: 34em; margin: 0 0 2.6em; font-size: 1.06em; color: var(--mat-text-muted); }
+
+.accueil h2 {
+  display: flex; align-items: baseline; gap: 1em; counter-increment: sec;
+  margin: 2.6em 0 0.4em; padding: 0; border: none; border-left: none;
+  font-size: 0.76em; font-weight: 600; letter-spacing: 0.08em; text-transform: lowercase; color: var(--mat-text-muted);
+}
+.accueil h2::before { content: "$"; color: var(--mat-primary); letter-spacing: 0.1em; font-variant-numeric: tabular-nums; }
+.accueil h2::after { content: ""; flex: 1; height: 1px; align-self: center; background: var(--mat-outline-variant); }
+
+.accueil .cartes { display: grid; grid-template-columns: 1fr; margin: 0; }
+.accueil .cartes a.carte {
+  position: relative; display: grid; grid-template-columns: 12.5em 1fr auto; grid-template-areas: "chemin titre fleche";
+  column-gap: 14px; align-items: baseline;
+  padding: 0.62em 0.2em; border: none; border-bottom: 1px solid color-mix(in srgb, var(--mat-outline-variant) 70%, transparent); border-radius: 0;
+  background: transparent; box-shadow: none; color: var(--mat-text); text-decoration: none;
+  transition: padding-left 0.18s ease, border-color 0.18s ease;
+}
+.accueil a.carte::before {
+  content: attr(data-p); grid-area: chemin; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  font-family: var(--font-monospace); font-size: 0.74em; letter-spacing: 0.02em; color: var(--mat-text-faint); transition: color 0.18s ease;
+}
+.accueil .carte-etiquette, .accueil .carte-texte { display: none; }
+.accueil .carte-titre { grid-area: titre; font-size: 1em; font-weight: 600; color: var(--mat-text-bright); transition: color 0.18s ease; }
+/* « Récent » : encadré repliable (> [!recent]- Récent), même allure que les titres de section « $ nom » ; replié = seul le titre reste. */
+.accueil .callout[data-callout="recent"] { margin: 2.6em 0 0.4em; padding: 0; border: none; border-radius: 0; background: transparent; box-shadow: none; overflow: visible; }
+.accueil .callout[data-callout="recent"] > .callout-title { display: flex; align-items: baseline; gap: 1em; padding: 0; cursor: pointer; font-size: 0.76em; font-weight: 600; letter-spacing: 0.08em; text-transform: lowercase; color: var(--mat-text-muted); }
+.accueil .callout[data-callout="recent"] > .callout-title::before { content: "$"; color: var(--mat-primary); letter-spacing: 0.1em; }
+.accueil .callout[data-callout="recent"] > .callout-title::after { content: ""; flex: 1; order: 2; height: 1px; align-self: center; background: var(--mat-outline-variant); }
+.accueil .callout[data-callout="recent"] .callout-icon { display: none; }
+.accueil .callout[data-callout="recent"] .callout-title-inner { color: inherit; font-weight: inherit; }
+.accueil .callout[data-callout="recent"] .callout-fold { order: 3; margin: 0; padding: 0; color: var(--mat-text-faint); }
+.accueil .callout[data-callout="recent"] > .callout-title:hover { color: var(--mat-primary); }
+.accueil .callout[data-callout="recent"] > .callout-content { padding: 0; background: transparent; }
+/* Carte sans chemin (pas de data-p) : plus de colonne vide à gauche, le titre commence au bord ; page sans titre : « Reprendre » juste sous le sur-titre. */
+.accueil .cartes a.carte:not([data-p]) { grid-template-columns: 1fr auto; grid-template-areas: "titre fleche"; }
+.accueil a.carte:not([data-p])::before { display: none; }
+.accueil .el-div:has(.surtitre) + .el-div .block-language-dataview ul.list-view-ul { margin-top: 1.1em; }
+.accueil a.carte::after { content: "\2192"; grid-area: fleche; font-size: 1.05em; color: var(--mat-text-faint); transition: transform 0.18s ease, color 0.18s ease; }
+.accueil .cartes a.carte:hover { padding-left: 0.6em; border-bottom-color: var(--mat-primary); }
+.accueil a.carte:hover .carte-titre, .accueil a.carte:hover::after, .accueil a.carte:hover::before { color: var(--mat-primary); }
+.accueil a.carte:hover::after { transform: translateX(4px); }
+@media (max-width: 560px) { .accueil .cartes a.carte { grid-template-columns: 1fr auto; grid-template-areas: "titre fleche"; } .accueil a.carte::before { display: none; } }
+
+/* Liens secondaires d'une section : une ligne de petites capitales sous la grille */
+.accueil .liens { display: flex; flex-wrap: wrap; gap: 0.5em 1.8em; margin: 1.1em 0.2em 0; font-size: 0.7em; letter-spacing: 0.14em; text-transform: uppercase; }
+.accueil .liens a.internal-link { color: var(--mat-text-dim); text-decoration: none; transition: color 0.18s ease; }
+.accueil .liens a.internal-link::after { content: "\2192"; margin-left: 0.7em; color: var(--mat-text-faint); transition: margin 0.18s ease, color 0.18s ease; }
+.accueil .liens a.internal-link:hover { color: var(--mat-primary); }
+.accueil .liens a.internal-link:hover::after { margin-left: 1.1em; color: var(--mat-primary); }
+
+/* « Reprendre » : une liste Dataview d'un seul élément (la note modifiée en dernier) sur une ligne, étiquette mono devant */
+.accueil .block-language-dataview ul.list-view-ul { display: flex; align-items: baseline; gap: 1.2em; margin: -1.2em 0 0; padding: 0 0.2em 1em; list-style: none; }
+.accueil .block-language-dataview ul.list-view-ul::before { content: "Reprendre"; font-family: var(--font-monospace); font-size: 0.7em; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--mat-primary); }
+.accueil .block-language-dataview ul.list-view-ul li { margin: 0; }
+.accueil .block-language-dataview ul.list-view-ul li::marker { content: ""; }
+.accueil .block-language-dataview ul.list-view-ul a.internal-link { color: var(--mat-text-bright); font-weight: 600; text-decoration: none; transition: color 0.18s ease; }
+.accueil .block-language-dataview ul.list-view-ul a.internal-link::after { content: "\2192"; margin-left: 0.7em; color: var(--mat-text-faint); transition: margin 0.18s ease, color 0.18s ease; }
+.accueil .block-language-dataview ul.list-view-ul a.internal-link:hover { color: var(--mat-primary); }
+.accueil .block-language-dataview ul.list-view-ul a.internal-link:hover::after { margin-left: 1.1em; color: var(--mat-primary); }
+
+/* Tableaux dynamiques (Dataview) : filets seulement, en-têtes en petites capitales */
+.accueil.markdown-preview-view table, .accueil.markdown-preview-view .table-view-table { border: none; border-radius: 0; background: transparent; box-shadow: none; }
+.accueil.markdown-preview-view table thead th, .accueil.markdown-preview-view .table-view-table thead th {
+  padding: 0.6em 0.4em; border: none; border-bottom: 1px solid var(--mat-outline-variant); background: transparent;
+  font-size: 0.66em; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--mat-text-dim);
+}
+.accueil.markdown-preview-view .table-view-table thead th span { font-size: inherit; }
+.accueil.markdown-preview-view table tbody tr td {
+  padding: 0.7em 0.4em; border: none; border-bottom: 1px solid color-mix(in srgb, var(--mat-outline-variant) 60%, transparent); background: transparent;
+}
+.accueil.markdown-preview-view table tbody tr td:last-child { white-space: nowrap; }
+.accueil.markdown-preview-view table { width: 100%; }
+.accueil.markdown-preview-view table a.internal-link { color: var(--mat-text-bright); font-weight: 500; text-decoration: none; transition: color 0.18s ease; }
+.accueil.markdown-preview-view table a.internal-link:hover { color: var(--mat-primary); }
+.accueil.markdown-preview-view table tbody td:not(:first-child) { font-size: 0.84em; color: var(--mat-text-dim); }
+.accueil.markdown-preview-view table tbody td { vertical-align: middle; }
+.accueil.markdown-preview-view table thead th:first-child, .accueil.markdown-preview-view table tbody td:first-child { padding-left: 0.2em; }
+.accueil.markdown-preview-view table thead th:last-child, .accueil.markdown-preview-view table tbody td:last-child { padding-right: 0.2em; }
+.accueil.markdown-preview-view table tbody td:first-child { font-size: 0.96em; }
+.accueil.markdown-preview-view table thead th:last-child, .accueil.markdown-preview-view table tbody td:last-child { text-align: right; }
+.accueil.markdown-preview-view table tbody tr:hover td { background: color-mix(in srgb, var(--mat-primary) 6%, transparent); }
+
+/* Mode édition : titres alignés sur la lecture */
+.markdown-source-view.mod-cm6.accueil .HyperMD-header-1 { padding: 0; border-bottom: none; font-size: 3.6em; line-height: 1.1; }
+.markdown-source-view.mod-cm6.accueil .HyperMD-header-1 .cm-header-1 { color: var(--mat-text-bright); }
+.markdown-source-view.mod-cm6.accueil .HyperMD-header-2 { padding-left: 0; border-left: none; margin-top: 1.6em; font-size: 0.74em; letter-spacing: 0.22em; text-transform: uppercase; }
+.markdown-source-view.mod-cm6.accueil .HyperMD-header-2 .cm-header-2 { color: var(--mat-text-muted); }
+
+/* --- Pages « sommaire » (cssclasses: sommaire) : même langage que la page de garde ----------
+   Titre net avec point d'accent, sections en capitales mono avec filet, listes de liens sans
+   soulignement (accent au survol), sous-listes marquées par un filet. Propriétés masquées. */
+.sommaire { --metadata-display-editing: none; --metadata-display-reading: none; }
+.workspace-leaf-content:has(.sommaire) .inline-title { display: none; }
+.sommaire.markdown-preview-view .markdown-preview-sizer { padding-top: 1.6em; }
+.sommaire h1 { margin: 0 0 0.5em; padding: 0; border: none; font-size: 2.6em; font-weight: 700; line-height: 1.1; letter-spacing: -0.04em; color: var(--mat-text-bright); background: none; -webkit-text-fill-color: currentColor; }
+.sommaire h1::after { content: "."; color: var(--mat-primary); }
+.sommaire h2 {
+  display: flex; align-items: baseline; gap: 1em; margin: 2.2em 0 0.6em; padding: 0; border: none; border-left: none;
+  font-family: var(--font-monospace); font-size: 0.72em; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: var(--mat-text-muted);
+}
+.sommaire h2::after { content: ""; flex: 1; height: 1px; align-self: center; background: var(--mat-outline-variant); }
+.sommaire h3 { margin: 1.6em 0 0.4em; font-size: 1em; font-weight: 600; color: var(--mat-text-muted); }
+.sommaire p { color: var(--mat-text-muted); }
+.sommaire a.internal-link, .sommaire a.external-link { color: var(--mat-text-bright); text-decoration: none; transition: color 0.18s ease; }
+.sommaire a.internal-link:hover, .sommaire a.external-link:hover { color: var(--mat-primary); }
+/* Lien « + Nouvelle note » : seul dans son paragraphe, en fin de page ; petit, mono, atténué, sans icône de lien externe. */
+.sommaire p > a.external-link:only-child { display: inline-block; margin-top: 1.4em; padding: 0; background: none; font-family: var(--font-monospace); font-size: 0.78em; letter-spacing: 0.04em; color: var(--mat-text-faint); }
+.sommaire p > a.external-link:only-child:hover { color: var(--mat-primary); }
+/* Même discrétion en édition (aperçu en direct / source) : lien seul sur sa ligne, sans soulignement ni icône ; commentaires des marqueurs automatiques atténués. */
+.markdown-source-view.mod-cm6.sommaire .cm-line:not(.HyperMD-list-line) .cm-link,
+.markdown-source-view.mod-cm6.sommaire .cm-line:not(.HyperMD-list-line) .cm-link .cm-underline,
+.markdown-source-view.mod-cm6.sommaire .cm-line:not(.HyperMD-list-line) a.external-link { font-family: var(--font-monospace); font-size: 0.78em; letter-spacing: 0.04em; color: var(--mat-text-faint); text-decoration: none; background: none; padding-right: 0; }
+.markdown-source-view.mod-cm6.sommaire .cm-line:not(.HyperMD-list-line) .cm-link .cm-underline::after,
+.markdown-source-view.mod-cm6.sommaire .cm-line:not(.HyperMD-list-line) a.external-link::after { content: none; }
+.markdown-source-view.mod-cm6.sommaire .cm-line:not(.HyperMD-list-line) .cm-link:hover,
+.markdown-source-view.mod-cm6.sommaire .cm-line:not(.HyperMD-list-line) .cm-link .cm-underline:hover { color: var(--mat-primary); }
+.markdown-source-view.mod-cm6.sommaire .cm-comment { font-family: var(--font-monospace); font-size: 0.7em; color: var(--mat-text-faint); opacity: 0.45; }
+.sommaire ul > li::marker { color: var(--mat-text-faint); }
+.sommaire ul ul { margin: 0.15em 0 0.3em 0.35em; padding-left: 1em; border-left: 1px solid var(--mat-outline-variant); }
+.sommaire li { margin: 0.18em 0; }
+.markdown-source-view.mod-cm6.sommaire .HyperMD-header-1 { padding: 0; border-bottom: none; font-size: 2.4em; line-height: 1.15; }
+.markdown-source-view.mod-cm6.sommaire .HyperMD-header-1 .cm-header-1 { color: var(--mat-text-bright); }
+.markdown-source-view.mod-cm6.sommaire .HyperMD-header-2 { padding-left: 0; border-left: none; font-size: 0.8em; letter-spacing: 0.16em; text-transform: uppercase; }
+.markdown-source-view.mod-cm6.sommaire .HyperMD-header-2 .cm-header-2 { color: var(--mat-text-muted); }
+
+/* Icônes de dossiers (plugin Iconize) à la couleur d'accent */
+.nav-folder-title .iconize-icon, .nav-file-title .iconize-icon { color: var(--mat-primary); opacity: 0.9; }
+
+/* Impression / PDF : pas d'effets (le snippet print-pro-clean reste prioritaire) */
+@media print {
+  .markdown-rendered h2 { border-left-color: #444; }
+}
+
+/* @settings
+name: Page de garde
+id: page-de-garde
+settings:
+    -
+        id: accueil-halo
+        title: Halo d'accent derrière le titre
+        description: 0 = aucun
+        type: variable-number-slider
+        default: 9
+        min: 0
+        max: 25
+        step: 1
+    -
+        id: accueil-bandeau
+        title: Bandeau (fond d'écran flouté)
+        description: Visibilité du bandeau en haut de page, 0 = aucun
+        type: variable-number-slider
+        default: 0
+        min: 0
+        max: 100
+        step: 5
+    -
+        id: accueil-grille
+        title: Grille en fond
+        description: Intensité de la grille discrète, 0 = aucune
+        type: variable-number-slider
+        default: 0
+        min: 0
+        max: 12
+        step: 1
+    -
+        id: accueil-curseur-fixe
+        title: Curseur du titre fixe (sans clignotement)
+        type: class-toggle
+        default: false
+*/
+.accueil-curseur-fixe .accueil h1::after { animation: none; }

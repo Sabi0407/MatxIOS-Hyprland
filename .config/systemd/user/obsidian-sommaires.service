@@ -1,0 +1,8 @@
+[Unit]
+Description=Sommaires Obsidian automatiques (Cours et Perso)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I %h/.config/Scripts/system/fichiers/obsidian-sommaires.py
+Nice=10
+IOSchedulingClass=idle
