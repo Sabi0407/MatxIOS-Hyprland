@@ -15,7 +15,9 @@ Singleton {
     id: root
 
     readonly property string script: Quickshell.env("HOME") + "/.config/Scripts/system/sauvegarde/git-sync.sh"
+    /** Dépôts de « Tout synchroniser » : le dépôt public (savpub) n'en fait jamais partie, on le publie à part. */
     readonly property var repoKeys: ["perso", "cours", "dotfiles"]
+    readonly property string pubLabel: "Dotfiles publics"
 
     property bool running: false
     property bool ok: true
@@ -98,7 +100,7 @@ Singleton {
     Process {
         id: info
         command: ["bash", "-c", `
-            for spec in "perso|Perso|$HOME/Documents/Perso" "cours|Cours|$HOME/Documents/Cours" "dotfiles|Dotfiles|$HOME/dotfiles"; do
+            for spec in "perso|Perso|$HOME/Documents/Perso" "cours|Cours|$HOME/Documents/Cours" "dotfiles|Dotfiles|$HOME/dotfiles" "public|Dotfiles publics|$HOME/dotfiles-public"; do
                 IFS='|' read -r key name d <<< "$spec"
                 [ -d "$d/.git" ] || continue
                 ch=$(git -C "$d" status --porcelain -- . ':(exclude).claude' ':(exclude).obsidian/workspace.json' ':(exclude).obsidian/workspace-mobile.json' 2>/dev/null | wc -l)
