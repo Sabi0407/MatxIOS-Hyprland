@@ -30,9 +30,3 @@ cp -r MatxIOS-Hyprland/.config/{hypr,quickshell,Scripts} ~/.config/
 
 3. Remplace `/home/your-user` par ton dossier personnel.
 4. Lance `~/.config/quickshell/dynamique-island/launch.sh`, puis choisis un fond avec Super + W.
-
-## À savoir
-
-- Les cartes du serveur maison sont vides ici.
-- Adresses et chemins perso remplacés par des exemples.
-- Les 4 fonds de `wallpapers/` viennent d'autres artistes : vérifie leur licence.
