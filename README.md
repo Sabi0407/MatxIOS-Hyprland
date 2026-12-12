@@ -18,6 +18,35 @@ Ma config Hyprland sur Arch Linux. Le fond d'écran choisit les couleurs : la ba
 
 ![Arborescence du dépôt](docs/arborescence.svg)
 
+## Toutes les captures
+
+
+
+| Capture            | Material                                                                           | Verre liquide                                                                     |
+| ------------------ | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| accueil | ![accueil](screenshots/material/accueil.webp) | ![accueil](screenshots/liquide/accueil.webp) |
+| calendrier | ![calendrier](screenshots/material/calendrier.webp) | ![calendrier](screenshots/liquide/calendrier.webp) |
+| centre-controle | ![centre-controle](screenshots/material/centre-controle.webp) | ![centre-controle](screenshots/liquide/centre-controle.webp) |
+| dock | ![dock](screenshots/material/dock.webp) | — |
+| face-barre | ![face-barre](screenshots/material/face-barre.webp) | ![face-barre](screenshots/liquide/face-barre.webp) |
+| face-bubble | ![face-bubble](screenshots/material/face-bubble.webp) | ![face-bubble](screenshots/liquide/face-bubble.webp) |
+| face-complet | ![face-complet](screenshots/material/face-complet.webp) | ![face-complet](screenshots/liquide/face-complet.webp) |
+| face-complet-heure | ![face-complet-heure](screenshots/material/face-complet-heure.webp) | ![face-complet-heure](screenshots/liquide/face-complet-heure.webp) |
+| face-complet-media | ![face-complet-media](screenshots/material/face-complet-media.webp) | ![face-complet-media](screenshots/liquide/face-complet-media.webp) |
+| fenetres-actives | ![fenetres-actives](screenshots/material/fenetres-actives.webp) | ![fenetres-actives](screenshots/liquide/fenetres-actives.webp) |
+| lanceur | ![lanceur](screenshots/material/lanceur.webp) | ![lanceur](screenshots/liquide/lanceur.webp) |
+| notifications | ![notifications](screenshots/material/notifications.webp) | ![notifications](screenshots/liquide/notifications.webp) |
+| osd | ![osd](screenshots/material/osd.webp) | ![osd](screenshots/liquide/osd.webp) |
+| reglages | ![reglages](screenshots/material/reglages.webp) | ![reglages](screenshots/liquide/reglages.webp) |
+| reglages-fond | ![reglages-fond](screenshots/material/reglages-fond.webp) | ![reglages-fond](screenshots/liquide/reglages-fond.webp) |
+| reglages-ile | ![reglages-ile](screenshots/material/reglages-ile.webp) | ![reglages-ile](screenshots/liquide/reglages-ile.webp) |
+| reglages-dock | ![reglages-dock](screenshots/material/reglages-dock.webp) | ![reglages-dock](screenshots/liquide/reglages-dock.webp) |
+| selecteur-fond | ![selecteur-fond](screenshots/material/selecteur-fond.webp) | ![selecteur-fond](screenshots/liquide/selecteur-fond.webp) |
+| terminal | ![terminal](screenshots/material/terminal.webp) | ![terminal](screenshots/liquide/terminal.webp) |
+| toast | ![toast](screenshots/material/toast.webp) | ![toast](screenshots/liquide/toast.webp) |
+| verrouillage | ![verrouillage](screenshots/material/verrouillage.webp) | ![verrouillage](screenshots/liquide/verrouillage.webp) |
+| vue-ensemble | ![vue-ensemble](screenshots/material/vue-ensemble.webp) | ![vue-ensemble](screenshots/liquide/vue-ensemble.webp) |
+
 ## Installation
 
 1. Installe Hyprland, Quickshell, matugen, pywal, kitty, Thunar, mpv, zathura, imv et Papirus.
@@ -29,4 +58,4 @@ cp -r MatxIOS-Hyprland/.config/{hypr,quickshell,Scripts} ~/.config/
 ```
 
 3. Remplace `/home/your-user` par ton dossier personnel.
-4. Lance `~/.config/quickshell/dynamique-island/launch.sh`, puis choisis un fond avec Super + W.
+4. Lance `~/.config/quickshell/dynamique-island/launch.sh`,
