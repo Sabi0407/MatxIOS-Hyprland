@@ -1,205 +1,108 @@
-# Ma config Hyprland
+# MatxIOS-Hyprland
 
-C'est ma session Hyprland sur Arch Linux. Je l'ai faite pour qu'elle soit belle, lisible et cohérente. Tout part d'une idée : **le fond d'écran décide des couleurs**. Tu changes de fond, et le shell, le terminal, les dossiers, les bordures et même Firefox suivent.
-
-Le cœur, c'est une barre-pilule en haut de l'écran que j'appelle la **Dynamic Island**. Elle gère l'heure, les notifications, le lanceur, le volume, le centre de contrôle et l'écran de verrouillage. Elle est écrite avec Quickshell.
-
-| Ce que j'utilise | Pour quoi faire |
-|---|---|
-| Hyprland (config en Lua) | le compositeur |
-| Quickshell | la Dynamic Island, le dock, les Réglages, le verrouillage |
-| matugen et pywal | les couleurs tirées du fond d'écran |
-| kitty, Thunar, mpv, zathura, imv | terminal, fichiers, vidéo, PDF, images |
-| Papirus | les icônes, avec des dossiers qui changent de couleur |
-
-## Aperçu
-
-![Accueil en Material](screenshots/material/accueil.webp)
-
-Un bureau propre : l'heure en haut, un dock discret en bas, le volume en bas à droite. Le reste apparaît quand tu en as besoin.
-
-## Deux styles : Material et verre liquide
-
-Je peux basculer entre deux looks, depuis les Réglages.
-
-- **Material** : des surfaces pleines, sombres, nettes. Rien ne bouge derrière le texte.
-- **Verre liquide** : des surfaces floues et translucides, comme du verre givré, avec un liseré lumineux sur les bords.
-
-Dans les deux cas, le texte doit rester lisible quel que soit le fond. Pour ça, l'opacité s'adapte à la luminosité de ton fond d'écran. Les fenêtres (terminal, Thunar, Réglages) ont toutes la même transparence : 78 %.
+Ma session **Hyprland** sur Arch Linux. Une seule idée : **le fond d'écran choisit les couleurs**. Je change de fond, et tout suit : la barre, le terminal, les dossiers, les bordures, même Firefox.
 
 | Material | Verre liquide |
 |---|---|
 | ![Accueil Material](screenshots/material/accueil.webp) | ![Accueil verre liquide](screenshots/liquide/accueil.webp) |
 
-## La Dynamic Island
+## Ce qu'il y a dedans
 
-Elle a trois faces. Tu choisis celle que tu préfères dans les Réglages.
+- **Dynamic Island** : une barre en forme de pilule, en haut de l'écran. Elle gère l'heure, les notifications, le lanceur, le volume et le verrouillage. Elle est faite avec Quickshell.
+- **Couleurs automatiques** : matugen et pywal tirent la palette du fond. Les dossiers Papirus prennent sa teinte.
+- **Deux styles** : *Material* (plein, net) ou *verre liquide* (flou, translucide). Le texte reste lisible dans les deux.
+- **Réglages** : une seule fenêtre pour le style, le fond, le dock, les écrans et le verrouillage.
+- **Lanceur** : il pardonne les fautes de frappe, calcule, convertit et cherche tes fichiers.
+- **Verrouillage maison**, aux mêmes couleurs que le reste.
 
-| | Material | Verre liquide |
-|---|---|---|
-| **Complet** | ![Complet Material](screenshots/material/face-complet-heure.webp) | ![Complet verre liquide](screenshots/liquide/face-complet.webp) |
-| **Bubble** | ![Bubble Material](screenshots/material/face-bubble.webp) | ![Bubble verre liquide](screenshots/liquide/face-bubble.webp) |
-| **Barre** | ![Barre Material](screenshots/material/face-barre.webp) | ![Barre verre liquide](screenshots/liquide/face-barre.webp) |
-
-En version Complet, l'île affiche aussi ce qui joue en ce moment, avec la pochette, le titre et les commandes :
-
-![Complet avec un média](screenshots/material/face-complet-media.webp)
-
-### Les cartes
-
-Un clic ou un survol ouvre une carte sous l'île.
+## En images
 
 | | Material | Verre liquide |
 |---|---|---|
-| **Calendrier** | ![Calendrier Material](screenshots/material/calendrier.webp) | ![Calendrier verre liquide](screenshots/liquide/calendrier.webp) |
-| **Notifications** | ![Notifications Material](screenshots/material/notifications.webp) | ![Notifications verre liquide](screenshots/liquide/notifications.webp) |
 | **Centre de contrôle** | ![Centre de contrôle Material](screenshots/material/centre-controle.webp) | ![Centre de contrôle verre liquide](screenshots/liquide/centre-controle.webp) |
-| **Volume** | ![Volume Material](screenshots/material/osd.webp) | ![Volume verre liquide](screenshots/liquide/osd.webp) |
+| **Lanceur** | ![Lanceur Material](screenshots/material/lanceur.webp) | ![Lanceur verre liquide](screenshots/liquide/lanceur.webp) |
+| **Réglages** | ![Réglages Material](screenshots/material/reglages.webp) | ![Réglages verre liquide](screenshots/liquide/reglages.webp) |
+| **Verrouillage** | ![Verrouillage Material](screenshots/material/verrouillage.webp) | ![Verrouillage verre liquide](screenshots/liquide/verrouillage.webp) |
 
-Les notifications s'affichent aussi en petit bandeau, le temps de les lire :
+Terminal, fichiers et navigateur ont la même transparence (78 %) :
 
-![Notification Material](screenshots/material/toast.webp)
+![Fenêtres](screenshots/material/fenetres-actives.webp)
 
-Un média qui joue, quand tu survoles l'île :
+## Ce que j'utilise
 
-| Material | Verre liquide |
+| | |
 |---|---|
-| ![Capture à venir](screenshots/a-venir/a-venir.webp) | ![Capture à venir](screenshots/a-venir/a-venir.webp) |
-<!-- À FAIRE : screenshots/material/media-survol.webp et screenshots/liquide/media-survol.webp, puis remplace les deux liens ci-dessus -->
+| Compositeur | Hyprland 0.57, config en Lua |
+| Shell | Quickshell 0.3 |
+| Couleurs | matugen 4.2 et pywal |
+| Terminal | kitty, zsh avec p10k |
+| Fichiers | Thunar, yazi |
+| Vidéo, PDF, images | mpv avec uosc, zathura, imv |
+| Icônes et thèmes | Papirus, adw-gtk3, Kvantum |
 
-## Le dock et le lanceur
+## Mes raccourcis
 
-Le dock se tient en bas, au milieu. Tu choisis ses boutons et leur ordre dans les Réglages.
-
-![Dock](screenshots/material/dock.webp)
-
-Le lanceur cherche tes applis, même si tu te trompes un peu dans le nom. Il sait aussi faire des calculs, des conversions et chercher un fichier.
-
-| Material | Verre liquide |
+| Touches | Ce que ça fait |
 |---|---|
-| ![Lanceur Material](screenshots/material/lanceur.webp) | ![Lanceur verre liquide](screenshots/liquide/lanceur.webp) |
+| `Super` + `Entrée` | ouvre le terminal |
+| `Super` + `Tab` | ouvre le lanceur |
+| `Super` + `W` | choisit un fond d'écran |
+| `Super` + `E` | ouvre les fichiers |
+| `Super` + `C` | historique du presse-papier |
+| `Super` + `S` | capture d'écran |
+| `Super` + `F` | plein écran |
+| `Super` + `X` | ferme la fenêtre |
+| `Super` + `Échap` ×3 | éteint, avec 5 secondes pour annuler |
 
-Le sélecteur de fond d'écran s'ouvre au même endroit :
+Tous les autres sont dans `.config/hypr/configs/keybindings.lua`.
 
-| Material | Verre liquide |
-|---|---|
-| ![Sélecteur Material](screenshots/material/selecteur-fond.webp) | ![Sélecteur verre liquide](screenshots/liquide/selecteur-fond.webp) |
+## Où est quoi
 
-La vue d'ensemble montre tes fenêtres, bureau par bureau :
+```
+MatxIOS-Hyprland/
+├── .config/                       à copier dans ~/.config
+│   ├── hypr/                      Hyprland : raccourcis, règles, apparence
+│   ├── quickshell/                la Dynamic Island et le verrouillage
+│   ├── Scripts/                   pywal/ (fond → couleurs), wallpaper/, system/…
+│   ├── kitty/ Thunar/ yazi/ …     les applis
+│   ├── gtk-3.0/ gtk-4.0/ Kvantum/ les thèmes GTK et Qt
+│   └── systemd/ pipewire/ …       ce qui tourne en fond
+├── etc/ ly-config/ logind-config/ réglages système
+├── wallpapers/ screenshots/ docs/
+├── .zshrc .zshenv .p10k.zsh
+└── README.md
+```
 
-![Vue d'ensemble](screenshots/material/vue-ensemble.webp)
-
-## Les fenêtres
-
-Terminal, fichiers et navigateur partagent les mêmes couleurs et la même transparence.
-
-![Fenêtres actives en Material](screenshots/material/fenetres-actives.webp)
-
-![Terminal en Material](screenshots/material/terminal.webp)
-
-| Fenêtres actives, verre liquide |
-|---|
-| ![Capture à venir](screenshots/a-venir/a-venir.webp) |
-<!-- À FAIRE : screenshots/liquide/fenetres-actives.webp (kitty + Thunar côte à côte), puis remplace le lien ci-dessus -->
-
-## Les Réglages
-
-Une seule fenêtre pour tout régler : style, fond, île, dock, fenêtres, son, écrans, verrouillage. Chaque page a une courte aide quand tu survoles un réglage.
-
-![Réglages en Material](screenshots/material/reglages.webp)
-![Réglages en verre liquide](screenshots/liquide/reglages.webp)
-
-Les pages que j'aime le plus :
-
-| Page | Material | Verre liquide |
-|---|---|---|
-| **Fond d'écran** : choix du fond et rotation automatique | ![Capture à venir](screenshots/a-venir/a-venir.webp) | ![Capture à venir](screenshots/a-venir/a-venir.webp) |
-| **Dynamic Island** : face, échelle, opacité | ![Capture à venir](screenshots/a-venir/a-venir.webp) | ![Capture à venir](screenshots/a-venir/a-venir.webp) |
-| **Fenêtres › Transparence** : flou et verre liquide | ![Capture à venir](screenshots/a-venir/a-venir.webp) | ![Capture à venir](screenshots/a-venir/a-venir.webp) |
-| **Dock** : boutons, ordre, lanceurs perso | ![Capture à venir](screenshots/a-venir/a-venir.webp) | ![Capture à venir](screenshots/a-venir/a-venir.webp) |
-| **Centre et notifications** : tuiles et règles | ![Capture à venir](screenshots/a-venir/a-venir.webp) | ![Capture à venir](screenshots/a-venir/a-venir.webp) |
-| **Raccourcis** : tous les raccourcis clavier | ![Capture à venir](screenshots/a-venir/a-venir.webp) | ![Capture à venir](screenshots/a-venir/a-venir.webp) |
-| **MAJ** : mises à jour, nettoyage, sauvegardes | ![Capture à venir](screenshots/a-venir/a-venir.webp) | ![Capture à venir](screenshots/a-venir/a-venir.webp) |
-| **Météo** : ville et effets à l'écran | ![Capture à venir](screenshots/a-venir/a-venir.webp) | ![Capture à venir](screenshots/a-venir/a-venir.webp) |
-<!-- À FAIRE, pour chaque ligne : dépose screenshots/material/reglages-<page>.png et screenshots/liquide/reglages-<page>.png, puis remplace les liens.
-     Noms prévus : reglages-fond, reglages-ile, reglages-transparence, reglages-dock, reglages-centre, reglages-raccourcis, reglages-maj, reglages-meteo -->
-
-## L'écran de verrouillage
-
-Il est fait avec Quickshell, comme le reste. Tu peux régler l'horloge, le flou et le fond depuis les Réglages, avec un aperçu en direct.
-
-| Material | Verre liquide |
-|---|---|
-| ![Verrouillage Material](screenshots/material/verrouillage.webp) | ![Verrouillage verre liquide](screenshots/liquide/verrouillage.webp) |
-
-Ces deux captures sont un aperçu : il y a une légende en bas qui n'existe pas sur le vrai écran.
-
-## Quand le fond change, tout change
-
-Je change de fond d'écran, et en quelques secondes :
-
-- l'île, les bordures de fenêtres et le terminal prennent les nouvelles couleurs ;
-- les dossiers Papirus prennent la teinte dominante du fond ;
-- GTK, Qt, mpv, zathura, Spotify et Firefox suivent aussi.
-
-Un fond rouge donne des dossiers rouges. Un fond de ciel bleu donne des dossiers bleus. Si le fond est presque gris, les dossiers restent gris.
-
-## Structure du dépôt
-
-Le dépôt reproduit mon dossier personnel : `.config/` se copie dans `~/.config`, le reste va à la racine ou dans `/etc`. Chaque application a son dossier, au même nom que dans `~/.config`.
+<details>
+<summary>Voir le schéma complet</summary>
 
 ![Arborescence du dépôt](docs/arborescence.svg)
 
 Le schéma se modifie dans [Excalidraw](https://excalidraw.com) : ouvre `docs/arborescence.excalidraw`.
 
-| Je veux… | Dossier | Programme |
-|---|---|---|
-| ouvrir une image | `mimeapps.list` | imv (il parcourt tout le dossier) |
-| lire un PDF | `zathura/` | zathura |
-| regarder une vidéo | `mpv/` | mpv, avec uosc |
-| taper des commandes | `kitty/` | kitty |
-| parcourir mes fichiers | `Thunar/`, `yazi/` | Thunar, yazi |
-| changer de style ou de fond | `quickshell/` | la Dynamic Island |
-| régler les fenêtres et les raccourcis | `hypr/` | Hyprland |
+</details>
 
-## Installation et fichiers
+## Pour l'essayer
 
-Il n'y a pas de script d'installation tout-en-un. C'est une config perso, pas un produit. Tu peux t'en servir comme modèle.
+Il n'y a pas de script d'installation : c'est une config perso, prends-la comme modèle.
 
-Où tout se range :
-
-| Dossier | Contenu |
-|---|---|
-| `~/.config/hypr` | Hyprland (fichiers Lua : raccourcis, règles de fenêtres, apparence) |
-| `~/.config/quickshell/dynamique-island` | la Dynamic Island et tout ce qui va avec |
-| `~/.config/Scripts` | les scripts (couleurs, fond d'écran, système) |
-
-Pour essayer :
-
-1. Installe Hyprland, Quickshell, matugen et pywal.
-2. Copie les trois dossiers ci-dessus dans `~/.config`.
-3. Lance l'île avec `launch.sh` dans son dossier.
-4. Choisis un fond d'écran : les couleurs se génèrent toutes seules.
-
-<!-- À COMPLÉTER : la liste exacte des paquets et l'ordre de démarrage au lancement de la session -->
-
-Les versions que j'utilise : Hyprland 0.57, Quickshell 0.3, matugen 4.2, kitty 0.51, Thunar 4.20, mpv 0.42.
-
-### À savoir
-
-- Dans cette copie, les cartes liées à mon serveur maison (Jellyfin, Homepage, santé des serveurs, sauvegardes) sont **vides** : elles ne montrent rien et ne font rien. Le reste de l'île marche normalement.
-- `wallpapers/` ne contient que 4 fonds pour essayer. Ce sont des images d'autres artistes : vérifie leur licence avant de les réutiliser.
-- Les adresses, noms de domaine et chemins perso ont été remplacés par des exemples (`example.com`, `192.0.2.x`, `/home/your-user`).
-
-## Crédits
-
-- [Quickshell](https://quickshell.org) pour le shell, [Hyprland](https://hypr.land) pour le compositeur.
-- [uosc](https://github.com/tomasklaen/uosc) pour l'interface de mpv, [matugen](https://github.com/InioX/matugen) et [pywal16](https://github.com/eylles/pywal16) pour les couleurs, [Papirus](https://github.com/PapirusDevelopmentTeam/papirus-icon-theme) pour les icônes, [adw-gtk3](https://github.com/lassekongo83/adw-gtk3) pour GTK.
-
-## Captures qui restent à prendre
-
-Les emplacements gris « Capture à venir » ci-dessus. Pour en remplir un : dépose ta capture dans `screenshots/material/` ou `screenshots/liquide/` avec le nom prévu dans le commentaire HTML juste en dessous, puis change le lien. Pour voir ce qui manque :
+1. Installe Hyprland, Quickshell, matugen, pywal, kitty, Thunar, mpv, zathura, imv et Papirus.
+2. Récupère le dépôt et copie les dossiers dans `~/.config` (sauvegarde le tien d'abord) :
 
 ```
-grep -n "!\[Capture à venir\]" README.md
+git clone https://github.com/Sabi0407/MatxIOS-Hyprland.git
+cp -r MatxIOS-Hyprland/.config/{hypr,quickshell,Scripts} ~/.config/
 ```
+
+3. Remplace `/home/your-user` par ton dossier personnel dans les fichiers copiés.
+4. Lance l'île avec `~/.config/quickshell/dynamique-island/launch.sh`, puis choisis un fond avec `Super` + `W` : les couleurs se génèrent toutes seules.
+
+## À savoir
+
+- Les cartes liées à mon serveur maison (Jellyfin, Homepage, sauvegardes, santé des serveurs) sont **vides** ici. Le reste de l'île marche normalement.
+- Les adresses, domaines et chemins perso sont remplacés par des exemples (`example.com`, `192.0.2.x`, `/home/your-user`).
+- `wallpapers/` contient 4 fonds pour essayer. Ce sont des images d'autres artistes : vérifie leur licence avant de les réutiliser.
+
+## Merci à
+
+[Quickshell](https://quickshell.org) et [Hyprland](https://hypr.land), [matugen](https://github.com/InioX/matugen), [pywal16](https://github.com/eylles/pywal16), [uosc](https://github.com/tomasklaen/uosc), [Papirus](https://github.com/PapirusDevelopmentTeam/papirus-icon-theme) et [adw-gtk3](https://github.com/lassekongo83/adw-gtk3).
