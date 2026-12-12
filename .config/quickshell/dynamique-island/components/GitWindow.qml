@@ -6,12 +6,12 @@ import "../Singletons"
 
 /**
  * Fenêtre « Git » (Mod+Alt+G, ou clic sur la bulle GitHub) : pour Perso,
- * Cours et Dotfiles, l'état (fichiers modifiés, commits pas encore envoyés)
+ * Cours, Dotfiles et Dotfiles publics (savpub : export anonymisé + scan avant les commits), l'état (fichiers modifiés, commits pas encore envoyés)
  * et les 10 derniers commits. Boutons :
  *   Synchroniser          un commit par fichier + push de ce dépôt (git-sync.sh)
  *   Annuler le dernier    git reset --soft HEAD~1, seulement si ce commit
  *   commit                n'est pas encore envoyé (fichiers gardés)
- *   Tout synchroniser     les trois dépôts (dotfiles : saveconfig avant)
+ *   Tout synchroniser     les trois premiers dépôts (dotfiles : saveconfig avant) ; le dépôt public se publie depuis sa propre carte
  * Échap ferme.
  */
 Rectangle {
