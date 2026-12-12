@@ -3,7 +3,7 @@ import Quickshell
 import "../Singletons"
 
 /**
- * Menu Arch dans l'île (Material 3) : quatre cartes tonales (GitHub, Saveconfig, Clé USB, Mises à jour), chacune avec
+ * Menu Arch dans l'île (Material 3) : cartes tonales (GitHub, Savpub, Clé USB, Mises à jour, Backrest), chacune avec
  * son conteneur d'icône, son état (en cours : barre de progression ; réussi : coche ; échec : conteneur d'erreur) et
  * une couche d'état au survol / à l'appui. « Mises à jour » ouvre le détail (Mettre à jour, Vérifier, Nettoyer).
  */
@@ -27,9 +27,11 @@ CardFrame {
         /** Dernière sauvegarde trop ancienne : pastille rouge sur l'icône, état en rouge. */
         property bool stale: false
         property int badge: 0
+        /** Tuile sur toute la largeur. */
+        property bool wide: false
         signal clicked()
 
-        width: (col.width - 8 * am.s) / 2
+        width: wide ? col.width : (col.width - 8 * am.s) / 2
         height: 96 * am.s
         radius: Ui.shape(20) * am.s
         clip: true
@@ -180,11 +182,11 @@ CardFrame {
             spacing: 8 * am.s
             ArchTile {
                 glyph: "github"; title: "GitHub"
-                busy: GitSync.running
+                busy: GitSync.running && GitSync.repo !== GitSync.pubLabel
                 stale: ArchMenu.gitStale
                 bad: !GitSync.running && GitSync.ts > 0 && !GitSync.ok
                 good: !GitSync.running && GitSync.ts > 0 && GitSync.ok
-                sub: GitSync.running ? (GitSync.step || "Synchronisation…")
+                sub: GitSync.running ? (GitSync.repo === GitSync.pubLabel ? "Savpub en cours…" : (GitSync.step || "Synchronisation…"))
                     : GitSync.ts > 0 ? (GitSync.ok ? "" : "Échec · ") + ArchMenu.ago(GitSync.ts * 1000)
                     : "Perso, Cours, Dotfiles"
                 onClicked: if (!GitSync.running) GitSync.sync([])
@@ -212,6 +214,18 @@ CardFrame {
                 glyph: "drive"; title: "Backrest"
                 sub: "Sauvegardes du homelab"
                 onClicked: { Quickshell.execDetached(["xdg-open", "https://backup.example.com"]); ArchMenu.hide(); }
+            }
+            // Savpub : export anonymisé + scan des dotfiles publics, puis un commit par fichier et l'envoi vers MatxIOS-Hyprland.
+            ArchTile {
+                id: pubTile
+                wide: true
+                glyph: "globe"; title: "Savpub"
+                readonly property var repo: { for (var i = 0; i < GitSync.repos.length; i++) if (GitSync.repos[i].key === "public") return GitSync.repos[i]; return null; }
+                busy: GitSync.running && GitSync.repo === GitSync.pubLabel
+                bad: !GitSync.running && GitSync.repo === "" && !GitSync.ok && GitSync.msg.indexOf(GitSync.pubLabel) === 0
+                sub: busy ? (GitSync.step || "Publication…")
+                    : (pubTile.repo && pubTile.repo.commits && pubTile.repo.commits.length ? "Dotfiles publics · dernier envoi " + pubTile.repo.commits[0].d : "Dotfiles publics")
+                onClicked: if (!GitSync.running) GitSync.sync(["public"])
             }
         }
         // ── Question de la sauvegarde USB : dans le menu, qui reste ouvert
