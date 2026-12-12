@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 720" width="840" height="720">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 688" width="840" height="688">
 <rect width="100%" height="100%" fill="#f8f9fa"/>
-<rect x="40" y="30" width="760" height="660" rx="14" fill="#ffffff" stroke="#adb5bd" stroke-width="2"/>
+<rect x="40" y="30" width="760" height="628" rx="14" fill="#ffffff" stroke="#adb5bd" stroke-width="2"/>
 <rect x="41" y="31" width="758" height="47" rx="13" fill="#f1f3f5" stroke="#f1f3f5" stroke-width="1"/>
 <rect x="41" y="56" width="758" height="22" rx="0" fill="#f1f3f5" stroke="#f1f3f5" stroke-width="1"/>
 <path d="M 41 78 L 799 78" stroke="#dee2e6" stroke-width="1.5" stroke-linecap="round"/>
@@ -79,11 +79,6 @@
 <path d="M 124 625 L 132 625" stroke="#868e96" stroke-width="1.2" stroke-linecap="round"/>
 <text x="150" y="609.8" font-size="16" fill="#212529" font-family="'Cascadia Code','DejaVu Sans Mono',Menlo,monospace" dominant-baseline="hanging">.zshrc</text>
 <text x="440" y="610.75" font-size="15" fill="#495057" font-family="Helvetica,Arial,'DejaVu Sans',sans-serif" dominant-baseline="hanging">shell</text>
-<path d="M 121 641 L 131 641 L 137 647 L 137 661 L 121 661 Z" fill="#ffffff" stroke="#495057" stroke-width="1.4" stroke-linejoin="round"/>
-<path d="M 131 641 L 131 647 L 137 647 Z" fill="#f1f3f5" stroke="#495057" stroke-width="1.4" stroke-linejoin="round"/>
-<path d="M 124 653 L 134 653" stroke="#495057" stroke-width="1.2" stroke-linecap="round"/>
-<path d="M 124 657 L 132 657" stroke="#495057" stroke-width="1.2" stroke-linecap="round"/>
-<text x="150" y="641.8" font-size="16" fill="#212529" font-family="'Cascadia Code','DejaVu Sans Mono',Menlo,monospace" dominant-baseline="hanging">README.md</text>
-<path d="M 75 121 L 75 654" stroke="#dee2e6" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M 75 121 L 75 622" stroke="#dee2e6" stroke-width="1.5" stroke-linecap="round"/>
 <path d="M 105 153 L 105 462" stroke="#dee2e6" stroke-width="1.5" stroke-linecap="round"/>
 </svg>

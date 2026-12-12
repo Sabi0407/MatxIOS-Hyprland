@@ -127,6 +127,8 @@ Singleton {
         Quickshell.execDetached([Quickshell.env("HOME") + "/.config/Scripts/system/sauvegarde/backup-usb.sh"]);
         idle.restart();
     }
+    /** Âge en jours, sans phrase : « 0 j », « 8 j » (« – » si jamais). */
+    function days(ms) { return ms > 0 ? Math.floor((Date.now() - ms) / 86400000) + " j" : "–"; }
     function ago(ms) {
         if (!ms) return "";
         var m = Math.round((Date.now() - ms) / 60000);

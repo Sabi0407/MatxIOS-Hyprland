@@ -29,7 +29,10 @@ CardFrame {
         property int badge: 0
         /** Tuile sur toute la largeur. */
         property bool wide: false
+        /** Petit bouton en haut à droite (vide = aucun) : second geste de la tuile. */
+        property string chip: ""
         signal clicked()
+        signal chipClicked()
 
         width: wide ? col.width : (col.width - 8 * am.s) / 2
         height: 96 * am.s
@@ -84,7 +87,7 @@ CardFrame {
         GlyphIcon {
             visible: !at.busy && (at.good || at.bad)
             anchors.right: parent.right; anchors.top: parent.top
-            anchors.rightMargin: 12 * am.s; anchors.topMargin: 14 * am.s
+            anchors.rightMargin: (at.chip !== "" ? chipBtn.width + 20 * am.s : 12 * am.s); anchors.topMargin: 14 * am.s
             width: 16 * am.s; height: 16 * am.s
             name: at.bad ? "alert" : "check"
             color: at.bad ? Theme.stateBad : Theme.stateGood
@@ -120,6 +123,17 @@ CardFrame {
             }
         }
         MouseArea { id: atm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { ArchMenu.touch(); at.clicked(); } }
+        Rectangle {
+            id: chipBtn
+            visible: at.chip !== "" && !at.busy
+            anchors.right: parent.right; anchors.top: parent.top
+            anchors.rightMargin: 10 * am.s; anchors.topMargin: 12 * am.s
+            width: chipTxt.implicitWidth + 18 * am.s; height: 22 * am.s; radius: height / 2
+            color: chipMa.containsMouse ? Ui.tonalHover : Ui.tonal
+            Behavior on color { ColorAnimation { duration: Motion.fast } }
+            Text { id: chipTxt; anchors.centerIn: parent; text: at.chip; color: Ui.label1; font.family: Theme.font; font.pixelSize: Ui.fs.labelS * am.s; font.weight: Font.Bold }
+            MouseArea { id: chipMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { ArchMenu.touch(); at.chipClicked(); } }
+        }
     }
 
     Column {
@@ -182,7 +196,8 @@ CardFrame {
             spacing: 8 * am.s
             ArchTile {
                 glyph: "github"; title: "GitHub"
-                busy: GitSync.running && GitSync.repo !== GitSync.pubLabel
+                chip: "Savpub"
+                busy: GitSync.running
                 stale: ArchMenu.gitStale
                 bad: !GitSync.running && GitSync.ts > 0 && !GitSync.ok
                 good: !GitSync.running && GitSync.ts > 0 && GitSync.ok
@@ -190,43 +205,33 @@ CardFrame {
                     : GitSync.ts > 0 ? (GitSync.ok ? "" : "Échec · ") + ArchMenu.ago(GitSync.ts * 1000)
                     : "Perso, Cours, Dotfiles"
                 onClicked: if (!GitSync.running) GitSync.sync([])
+                // Savpub : export anonymisé + scan des dotfiles publics, puis un commit par fichier et l'envoi vers MatxIOS-Hyprland.
+                onChipClicked: if (!GitSync.running) GitSync.sync(["public"])
             }
             ArchTile {
                 glyph: "usb"; title: "Clé USB"
+                chip: "Backrest"
                 busy: BackupUsb.running
                 stale: ArchMenu.usbStale
                 bad: !BackupUsb.running && BackupUsb.ok === 0
                 good: !BackupUsb.running && BackupUsb.ok === 1
                 sub: BackupUsb.running ? (BackupUsb.label || "Sauvegarde…")
-                    : BackupUsb.lastTs.length > 0 ? (BackupUsb.ok === 0 ? "Échec · " : "") + ArchMenu.ago(new Date(BackupUsb.lastTs).getTime())
+                    : BackupUsb.lastTs.length > 0 ? (BackupUsb.ok === 0 ? "Échec · " : "") + ArchMenu.days(new Date(BackupUsb.lastTs).getTime()) + " · Backrest " + ArchMenu.days(BackupUsb.backrestTs)
                     : (BackupUsb.present ? "Prête" : "Clé absente")
                 onClicked: ArchMenu.usbBackup()
+                onChipClicked: { Quickshell.execDetached(["xdg-open", "https://backup.example.com"]); ArchMenu.hide(); }
             }
-            ArchTile {
-                glyph: "arch"; title: "Mises à jour"
-                busy: Updates.running
-                good: !Updates.running && Updates.known && Updates.count === 0
-                badge: Updates.known ? Updates.count : 0
-                sub: Updates.running ? "Installation…" : (!Updates.known ? "Relevé en attente" : (Updates.count > 0 ? Updates.count + " en attente" : "À jour"))
-                onClicked: ArchMenu.view = "maj"
-            }
-            ArchTile {
-                glyph: "drive"; title: "Backrest"
-                sub: "Sauvegardes du homelab"
-                onClicked: { Quickshell.execDetached(["xdg-open", "https://backup.example.com"]); ArchMenu.hide(); }
-            }
-            // Savpub : export anonymisé + scan des dotfiles publics, puis un commit par fichier et l'envoi vers MatxIOS-Hyprland.
-            ArchTile {
-                id: pubTile
-                wide: true
-                glyph: "globe"; title: "Savpub"
-                readonly property var repo: { for (var i = 0; i < GitSync.repos.length; i++) if (GitSync.repos[i].key === "public") return GitSync.repos[i]; return null; }
-                busy: GitSync.running && GitSync.repo === GitSync.pubLabel
-                bad: !GitSync.running && GitSync.repo === "" && !GitSync.ok && GitSync.msg.indexOf(GitSync.pubLabel) === 0
-                sub: busy ? (GitSync.step || "Publication…")
-                    : (pubTile.repo && pubTile.repo.commits && pubTile.repo.commits.length ? "Dotfiles publics · dernier envoi " + pubTile.repo.commits[0].d : "Dotfiles publics")
-                onClicked: if (!GitSync.running) GitSync.sync(["public"])
-            }
+        }
+        // Mises à jour : pleine largeur, hors de la grille (sinon elle élargirait la 1re colonne)
+        ArchTile {
+            visible: ArchMenu.view === "menu"
+            wide: true
+            glyph: "arch"; title: "Mises à jour"
+            busy: Updates.running
+            good: !Updates.running && Updates.known && Updates.count === 0
+            badge: Updates.known ? Updates.count : 0
+            sub: Updates.running ? "Installation…" : (!Updates.known ? "Relevé en attente" : (Updates.count > 0 ? Updates.count + " en attente" : "À jour"))
+            onClicked: ArchMenu.view = "maj"
         }
         // ── Question de la sauvegarde USB : dans le menu, qui reste ouvert
         Column {

@@ -87,6 +87,18 @@ Singleton {
      *  (131 octets : coût négligeable). */
     Timer { interval: 4000; running: true; repeat: true; onTriggered: file.reload() }
 
+    /** Dernière copie du dépôt Backrest sur la clé (ms, 0 = jamais) : « epoch taille nom » écrit par backup-backrest.sh. */
+    property real backrestTs: 0
+    FileView {
+        id: brFile
+        path: root.stateDir + "/backup-backrest/derniere-copie"
+        watchChanges: true
+        printErrors: false
+        function parse() { var n = parseInt((brFile.text() || "").split(/\s+/)[0]); root.backrestTs = n > 0 ? n * 1000 : 0; }
+        onLoaded: parse()
+        onFileChanged: { brFile.reload(); parse(); }
+    }
+
     // ── Présence de la clé : notification au branchement, rappel si la sauvegarde est en retard et la clé absente ──
     /** Clé branchée : volume chiffré « UsbChiffree » (verrouillé) ou son contenu « Usb » (déchiffré), vus par udev. */
     property bool present: false
