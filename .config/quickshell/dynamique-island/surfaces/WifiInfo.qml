@@ -111,7 +111,7 @@ PillSurface {
                 text: !root.wifiOn ? "DÉSACTIVÉ" : (root.wifiActive ? "CONNECTÉ" : "NON CONNECTÉ")
                 color: (root.wifiOn && root.wifiActive) ? Theme.onGlow : Theme.dim
                 font.family: Theme.font
-                font.pixelSize: 9.5 * root.s
+                font.pixelSize: 10 * root.s
                 font.weight: Font.Bold
                 font.capitalization: Font.AllUppercase
                 font.letterSpacing: 1.1 * root.s

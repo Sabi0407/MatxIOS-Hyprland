@@ -211,7 +211,7 @@ SettingsSurface {
                         text: root.testing ? "ANALYSE EN COURS" : "DÉBIT MESURÉ"
                         color: Theme.faint
                         font.family: Theme.font
-                        font.pixelSize: 8.5 * root.s
+                        font.pixelSize: 10 * root.s
                         font.weight: Font.DemiBold
                         font.letterSpacing: 0.6 * root.s
                     }
@@ -237,7 +237,7 @@ SettingsSurface {
                                     text: modelData[0]
                                     color: Theme.faint
                                     font.family: Theme.font
-                                    font.pixelSize: 9 * root.s
+                                    font.pixelSize: 10 * root.s
                                 }
                             }
                         }

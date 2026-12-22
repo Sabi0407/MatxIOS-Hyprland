@@ -32,11 +32,14 @@ Item {
     /** Fenêtre étroite : la barre latérale se réduit aux icônes (la recherche ou Ctrl+F la rouvre). */
     readonly property bool narrow: root.width < 880
     property bool navOpen: false
-    readonly property bool slim: root.narrow && !root.navOpen
+    /** Hamburger de l'en-tête : réduit le menu latéral à la colonne d'icônes, même en fenêtre large ; un second clic le rouvre. */
+    property bool navCollapsed: false
+    readonly property bool slim: root.navCollapsed || (root.narrow && !root.navOpen)
     onNarrowChanged: if (!root.narrow) root.navOpen = false
     property string navTipText: ""
     property real navTipY: 0
     function openSearch() {
+        root.navCollapsed = false;
         root.navOpen = true;
         Qt.callLater(function () { search.forceActiveFocus(); });
     }
@@ -103,14 +106,32 @@ Item {
     ]
 
     readonly property var sections: [
+        { id: "apparence", block: "Personnalisation", category: "style", icon: "palette", label: "Apparence",
+          blurb: "Style, couleurs et fond d'écran.",
+          tabs: [{ id: "theme", label: "Thème" }, { id: "fond", label: "Fond d'écran" }],
+          keywords: "fond écran wallpaper rotation automatique aléatoire theme thème couleur palette matugen pywal clair sombre dynamique manuel teinte accent style material glass verre ile île forme version pilule hub épuré complet barre barre fine heure secondes échelle opacité marge masquage mémoire animations vitesse espaces de travail fenêtres masquées repos téléchargements bulle couleurs débit dock du bas boutons du dock ordre presse-papier capture ne pas déranger terminal mode cours homelab afficher masquer déplacer",
+          page: apparenceMultiPage },
+
+        { id: "ile", block: "Personnalisation", category: "ile", icon: "island", label: "Dynamic Island",
+          blurb: "L'île, le dock du bas, le centre de contrôle et les notifications.",
+          tabs: [{ id: "ile", label: "Île" }, { id: "dock", label: "Dock" }, { id: "controle", label: "Centre de contrôle" }, { id: "notifications", label: "Notifications" }],
+          keywords: "île ile dynamic island pilule forme version complet bubble barre heure survol dock du bas barre boutons ordre ordonner déplacer afficher masquer survol bord raccourci délai fermeture plein écran lanceur lanceurs personnalisés application commande icône presse-papier capture ne pas déranger terminal nuit alimentation volume luminosité arch homelab cours centre de contrôle carte wifi tuiles curseurs notifications calendrier notifications historique recherche toast durée ne pas déranger dnd npd programmer heure nuit urgentes critiques muet sourdine applis messages contenu masquer",
+          page: ileMultiPage },
+
+        { id: "fenetres", block: "Personnalisation", category: "style", icon: "windows", label: "Fenêtres",
+          blurb: "Forme, transparence, animations, disposition, comportement et bureaux.",
+          tabs: [{ id: "forme", label: "Forme" }, { id: "transparence", label: "Transparence", glass: true }, { id: "animations", label: "Animations" }, { id: "disposition", label: "Disposition" }, { id: "comportement", label: "Comportement" }, { id: "bureaux", label: "Bureaux" }, { id: "scratchpad", label: "Applis cachées" }],
+          keywords: "scratchpad special spotify signal telegram proton pass localsend qbittorrent préchargement non lu badge disposition dwindle master pile principale découpage split swallow avalé terminal bureaux bureau précédent appli règle routage discord teams fenêtres fenetres hyprland gaps espace marge bordure arrondi coins rounding flou blur opacité transparence verre vivacité contraste grain animations vitesse transition bureau workspace ouverture ombre lueur glow shadow aimantation snap smart gaps focus plein écran curseur souris groupes onglets groupbar filtre écran shader gris sépia flottante flottantes",
+          page: fenetresMultiPage },
+
         { id: "reseau", block: "Appareil", category: "appareil", icon: "wifi", label: "Réseau",
           blurb: "Wi-Fi et VPN.",
-          tabs: [],
-          keywords: "réseau reseau wifi wi-fi internet vpn protonvpn proton pays serveur charge home vpn wireguard débit confiance inconnu kill switch netshield",
+          tabs: [{ id: "wifi", label: "Wi-Fi" }, { id: "vpn", label: "VPN" }],
+          keywords: "réseau reseau wifi wi-fi internet vpn protonvpn proton pays serveur charge home vpn wireguard débit confiance inconnu kill switch netshield qr code mot de passe partager bande 5 ghz priorité reconnexion oublier déconnecter",
           page: reseauPage },
 
         { id: "son", block: "Appareil", category: "appareil", icon: "speaker", label: "Son",
-          blurb: "Volume, interrupteur du micro, réduction de bruit ; le reste en avancé.",
+          blurb: "Sorties et volume, micro, réduction de bruit, son par appli.",
           tabs: [{ id: "son", label: "Appareils" }, { id: "audioapps", label: "Micro et applis" }],
           keywords: "son audio volume sortie haut-parleurs casque hdmi écran externe micro microphone entrée bruit rnnoise test coupé muet couper activer désactiver applis application brave signal telegram écoute sons par appli volume par appli maximum 150 notification chargeur capture",
           page: sonMultiPage },
@@ -127,21 +148,9 @@ Item {
           keywords: "énergie energie batterie profil économie performance charge limite santé empêcher veille",
           page: energiePage },
 
-        { id: "apparence", block: "Personnalisation", category: "style", icon: "palette", label: "Apparence",
-          blurb: "Style et palette, fond d'écran, aspect et comportement de l'île.",
-          tabs: [{ id: "theme", label: "Thème" }, { id: "fond", label: "Fond d'écran" }, { id: "ile", label: "Dynamic Island" }],
-          keywords: "fond écran wallpaper rotation automatique aléatoire theme thème couleur palette matugen pywal clair sombre dynamique manuel teinte accent style material glass verre ile île forme version pilule hub épuré complet barre barre fine heure secondes échelle opacité marge masquage mémoire animations vitesse espaces de travail fenêtres masquées repos téléchargements bulle couleurs débit dock du bas boutons du dock ordre presse-papier capture ne pas déranger terminal mode cours homelab afficher masquer déplacer",
-          page: apparenceMultiPage },
-
-        { id: "dock", block: "Personnalisation", category: "ile", icon: "dock", label: "Dock",
-          blurb: "Dock du bas : affichage, boutons et ordre, lanceurs personnalisés.",
-          tabs: [],
-          keywords: "dock du bas barre boutons ordre ordonner déplacer afficher masquer survol bord raccourci délai fermeture plein écran lanceur lanceurs personnalisés application commande icône presse-papier capture ne pas déranger terminal nuit alimentation volume luminosité arch homelab cours",
-          page: dockPage },
-
-        { id: "applications", block: "Personnalisation", category: "systeme", icon: "grid", label: "Applications et raccourcis",
-          blurb: "Applis au démarrage et par défaut, raccourcis clavier.",
-          tabs: [{ id: "demarrage", label: "Démarrage" }, { id: "defaut", label: "Par défaut" }, { id: "liste", label: "Raccourcis" }, { id: "clavier", label: "Clavier" }, { id: "multi", label: "Multi-appuis" }, { id: "aide", label: "Aide" }],
+        { id: "applications", block: "Système", category: "systeme", icon: "grid", label: "Applications et raccourcis",
+          blurb: "Applis au démarrage et par défaut, raccourcis et multi-appuis, clavier.",
+          tabs: [{ id: "demarrage", label: "Démarrage" }, { id: "defaut", label: "Par défaut" }, { id: "liste", label: "Raccourcis" }, { id: "clavier", label: "Clavier" }],
           keywords: "aide raccourcis clavier touches super lanceur notifications terminal fichiers verrouiller scratchpad groupe multi appuis double appui triple bouton power alimentation brave tor firefox raccourcis clavier touches keybinding keybindings bind super modifier changer hyprland applications applis démarrage autostart lancement session ouvrir avec par défaut navigateur lecteur vidéo pdf images terminal archives mimeapps xdg",
           page: applicationsMultiPage },
 
@@ -151,7 +160,7 @@ Item {
           keywords: "confidentialité vie privée caméra webcam yubikey clé ssh verrouillage aperçu fond flou luminosité horloge heure date champ mot de passe avatar image photo écran verrouillé hypridle inactivité veille verrouiller suspension automatique écran éteint clavier rétroéclairage délai",
           page: verrouillageMultiPage },
 
-        { id: "maintenance", block: "Système", category: "systeme", icon: "refresh", label: "MAJ",
+        { id: "maintenance", block: "Système", category: "systeme", icon: "refresh", label: "Maintenance",
           blurb: "Mises à jour du PC, nettoyage et sauvegardes (clés USB, GitHub).",
           tabs: [{ id: "maj", label: "Arch Linux" }, { id: "nettoyage", label: "Nettoyage" }, { id: "usb", label: "Clés USB" }, { id: "github", label: "GitHub" }],
           keywords: "système mise à jour maj pacman aur flatpak nettoyage nettoyer place disque cache spotify brave firefox telegram obsidian plantage miniatures corbeille téléchargements paquets orphelins journaux sauvegarde backup saveusb saveobs usb clé chiffrée sandisk obsidian vault coffre automatique fréquence saveconfig github git dotfiles dépôt synchroniser publier",
@@ -163,21 +172,9 @@ Item {
           keywords: "à propos a propos informations infos cette machine pc ordinateur version noyau kernel modèle processeur cpu mémoire ram disque distribution arch linux quickshell hyprland île nom de la machine hostname uptime allumé depuis paquets",
           page: aproposPage },
 
-        { id: "fenetres", more: true, block: "Personnalisation", category: "style", icon: "windows", label: "Fenêtres",
-          blurb: "Forme, transparence, animations, disposition, comportement et bureaux.",
-          tabs: [{ id: "forme", label: "Forme" }, { id: "transparence", label: "Transparence", glass: true }, { id: "animations", label: "Animations" }, { id: "disposition", label: "Disposition" }, { id: "comportement", label: "Comportement" }, { id: "bureaux", label: "Bureaux" }, { id: "scratchpad", label: "Scratchpad" }],
-          keywords: "scratchpad special spotify signal telegram proton pass localsend qbittorrent préchargement non lu badge disposition dwindle master pile principale découpage split swallow avalé terminal bureaux bureau précédent appli règle routage discord teams fenêtres fenetres hyprland gaps espace marge bordure arrondi coins rounding flou blur opacité transparence verre vivacité contraste grain animations vitesse transition bureau workspace ouverture ombre lueur glow shadow aimantation snap smart gaps focus plein écran curseur souris groupes onglets groupbar filtre écran shader gris sépia flottante flottantes",
-          page: fenetresMultiPage },
-
-        { id: "centre", more: true, block: "Personnalisation", category: "ile", icon: "grid", label: "Centre et notifications",
-          blurb: "Carte du centre de contrôle et notifications de l'île.",
-          tabs: [{ id: "controle", label: "Centre de contrôle" }, { id: "notifications", label: "Notifications" }],
-          keywords: "centre de contrôle carte wifi tuiles curseurs lecteur média notifications calendrier notifications journal historique recherche toast durée ne pas déranger dnd npd programmer heure nuit urgentes critiques muet sourdine applis messages contenu masquer",
-          page: centreMultiPage },
-
         { id: "meteo", more: true, block: "Personnalisation", category: "ile", icon: "cloud", label: "Météo",
           blurb: "Ville, alertes de pluie et effets à l'écran.",
-          tabs: [{ id: "ville", label: "Ville et alertes" }, { id: "effets", label: "Effets à l'écran" }, { id: "ile", label: "Dans l'île" }], keywords: "météo meteo ville pluie neige orage éclair tonnerre averse intensité mm vent humidité température ressenti effets à l'écran flocons éclair prévisions heures brouillard brume test tester durée secondes unités fahrenheit celsius icône animée",
+          tabs: [{ id: "ville", label: "Ville et alertes" }, { id: "effets", label: "Effets à l'écran" }, { id: "ilemeteo", label: "Dans l'île" }], keywords: "météo meteo ville pluie neige orage éclair tonnerre averse intensité mm vent humidité température ressenti effets à l'écran flocons éclair prévisions heures brouillard brume test tester durée secondes unités fahrenheit celsius icône animée",
           page: meteoPage },
 
         { id: "homelab", more: true, block: "Système", category: "systeme", icon: "server", label: "Homelab",
@@ -224,18 +221,21 @@ Item {
     readonly property var aliases: ({
         systeme: "maintenance/maj", nettoyage: "maintenance/nettoyage", sauvegarde: "maintenance/usb",
         scratchpad: "fenetres/scratchpad", confidentialite: "verrouillage/confidentialite",
-        ile: "apparence/ile", fond: "apparence/fond",
+        fond: "apparence/fond", dock: "ile/dock", centre: "ile/controle",
         raccourcis: "applications/liste",
         accueil: "apparence",
-        controle: "centre/controle", notifications: "centre/notifications",
+        controle: "ile/controle", notifications: "ile/notifications",
         ecrans: "ecrans/ecrans", bureau: "ecrans/externe", son: "son/son", audioapps: "son/audioapps",
-        aide: "applications/aide"
+        aide: "applications/liste", multi: "applications/liste"
     })
     function go(id) {
         if (id === "@photo") { root.pickerOpen = true; return; }
         var parts = String(id).split("/");
         if (parts[0] === "maintenance" && parts[1] === "machine") parts = ["apropos"];
-        else if (parts[0] === "apparence" && (parts[1] === "aspect" || parts[1] === "comportement")) parts = ["apparence", "ile"];
+        else if (parts[0] === "apparence" && (parts[1] === "ile" || parts[1] === "aspect" || parts[1] === "comportement")) parts = ["ile", "ile"];
+        else if (parts[0] === "centre") parts = ["ile", parts[1] || "controle"];
+        else if (parts[0] === "applications" && (parts[1] === "multi" || parts[1] === "aide")) parts = ["applications", "liste"];
+        else if (parts[0] === "meteo" && parts[1] === "ile") parts = ["meteo", "ilemeteo"];
         else if (root.aliases[parts[0]] !== undefined) {
             var al = root.aliases[parts[0]].split("/");
             parts = [al[0], parts.length > 1 ? parts[1] : al[1]];
@@ -283,6 +283,13 @@ Item {
         for (var key in k) Flags[key] = k[key];
         root.resetDone = true;
         resetShown.restart();
+    }
+
+    // ── Point « modifié » des lignes : valeurs d'origine des réglages de l'île (22/12/2026) ──
+    Process {
+        running: true
+        command: ["python3", Quickshell.env("HOME") + "/.config/Scripts/system/ile/reglages-reset.py", "--defaults"]
+        stdout: StdioCollector { onStreamFinished: { try { SettingsHint.defaults = JSON.parse(this.text); } catch (e) {} } }
     }
 
     // ── Recherche par ligne : index généré par reglages-index.py ──
@@ -700,7 +707,7 @@ Item {
                             text: (entry.modelData.label || "").toUpperCase()
                             color: Ui.faintText
                             font.family: Theme.fontUi
-                            font.pixelSize: 9
+                            font.pixelSize: 11
                             font.weight: Font.DemiBold
                             font.letterSpacing: 1.3
                         }
@@ -809,7 +816,7 @@ Item {
                     text: "Ctrl+K recherche · Échap ferme"
                     color: Theme.faint
                     font.family: Theme.fontUi
-                    font.pixelSize: 10
+                    font.pixelSize: 11
                 }
             }
         }
@@ -864,9 +871,39 @@ Item {
                                 onClicked: root.closeRequested()
                             }
                         }
+                        // Hamburger : réduit le menu latéral aux icônes, ou le rouvre.
+                        Rectangle {
+                            id: navBtn
+                            anchors.left: parent.left
+                            anchors.top: parent.top
+                            anchors.topMargin: 2
+                            width: 30
+                            height: 30
+                            radius: 15
+                            color: navArea.containsMouse ? Ui.tonalHover : Ui.tonal
+                            Behavior on color { ColorAnimation { duration: Motion.fast } }
+                            GlyphIcon {
+                                anchors.centerIn: parent
+                                width: 14; height: 14
+                                name: "menu"
+                                color: Theme.cream
+                                stroke: 1.9
+                            }
+                            MouseArea {
+                                id: navArea
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    if (root.slim) { root.navCollapsed = false; root.navOpen = true; }
+                                    else { root.navOpen = false; root.navCollapsed = true; }
+                                }
+                            }
+                        }
                         Column {
                             id: headCol
-                            width: parent.width - closeBtn.width - 8 - (resetBtn.visible ? resetBtn.width + 12 : 0)
+                            x: navBtn.width + 10
+                            width: parent.width - navBtn.width - 10 - closeBtn.width - 8 - (resetBtn.visible ? resetBtn.width + 12 : 0)
                             spacing: 3
                             Text {
                                 text: root.current.label
@@ -1061,7 +1098,7 @@ Item {
                             text: "Réglages trouvés"
                             color: Theme.faint
                             font.family: Theme.fontUi
-                            font.pixelSize: 10
+                            font.pixelSize: 11
                             font.weight: Font.DemiBold
                         }
                         Repeater {
@@ -1095,7 +1132,7 @@ Item {
                                         elide: Text.ElideRight
                                         color: Theme.subtle
                                         font.family: Theme.fontUi
-                                        font.pixelSize: 10
+                                        font.pixelSize: 11
                                     }
                                 }
                                 MouseArea {
@@ -1199,8 +1236,11 @@ Item {
     Component { id: ilePage; ReglagesApparence { only: "ile" } }
     Component { id: fondPage; ReglagesFond {} }
     // Pages regroupées en onglets (voir ReglagesMulti.qml).
-    Component { id: centreMultiPage
-        ReglagesMulti { entries: ({ controle: { comp: controlePage }, notifications: { comp: notificationsPage } }) }
+    Component { id: ileMultiPage
+        ReglagesMulti { entries: ({
+            ile: { comp: ilePage, pass: true }, aspect: { comp: ilePage, tab: "ile" }, comportement: { comp: ilePage, tab: "ile" },
+            dock: { comp: dockPage }, controle: { comp: controlePage }, notifications: { comp: notificationsPage }
+        }) }
     }
     Component { id: ecransMultiPage
         ReglagesMulti { entries: ({
@@ -1214,14 +1254,12 @@ Item {
     Component { id: applicationsMultiPage
         ReglagesMulti { entries: ({
             demarrage: { comp: applicationsPage, pass: true }, defaut: { comp: applicationsPage, pass: true },
-            liste: { comp: raccourcisPage, pass: true }, clavier: { comp: raccourcisPage, pass: true }, multi: { comp: raccourcisPage, pass: true },
-            aide: { comp: aidePage }
+            liste: { comp: raccourcisToutPage }, clavier: { comp: raccourcisPage, pass: true }
         }) }
     }
     Component { id: apparenceMultiPage
         ReglagesMulti { entries: ({
-            theme: { comp: apparencePage }, fond: { comp: fondPage },
-            ile: { comp: ilePage, pass: true }, aspect: { comp: ilePage, tab: "ile" }, comportement: { comp: ilePage, tab: "ile" }
+            theme: { comp: apparencePage }, fond: { comp: fondPage }
         }) }
     }
     Component { id: maintenanceMultiPage
@@ -1259,6 +1297,8 @@ Item {
     Component { id: applicationsPage; ReglagesApplications {} }
     Component { id: outilsPage; ReglagesOutils {} }
     Component { id: raccourcisPage; ReglagesRaccourcis {} }
+    // Onglet Raccourcis (22/12/2026) : essentiels (ex-onglet Aide) ou liste complète, puis les multi-appuis (ex-onglet).
+    Component { id: raccourcisToutPage; ReglagesRaccourcisTout {} }
     Component { id: systemePage; ReglagesSysteme {} }
     Component { id: sauvegardePage; ReglagesSauvegarde {} }
     Component { id: aproposPage; ReglagesAPropos {} }

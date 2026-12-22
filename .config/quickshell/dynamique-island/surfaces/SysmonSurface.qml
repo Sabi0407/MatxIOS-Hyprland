@@ -217,7 +217,7 @@ PillSurface {
                 text: dial.label
                 color: Theme.faint
                 font.family: Theme.font
-                font.pixelSize: 8.5 * root.s
+                font.pixelSize: 10 * root.s
                 font.weight: Font.Bold
                 font.capitalization: Font.AllUppercase
                 font.letterSpacing: 1 * root.s
@@ -271,7 +271,7 @@ PillSurface {
                 text: Sysmon.uptime
                 color: Theme.dim
                 font.family: Theme.font
-                font.pixelSize: 9.5 * root.s
+                font.pixelSize: 10 * root.s
                 font.weight: Font.Bold
                 font.capitalization: Font.AllUppercase
                 font.letterSpacing: 1.1 * root.s
@@ -317,7 +317,7 @@ PillSurface {
                         text: "Actualiser"
                         color: root.refreshBusy ? Theme.flameGlow : (sysRefreshArea.containsMouse ? Theme.cream : Theme.subtle)
                         font.family: Theme.font
-                        font.pixelSize: 9.5 * root.s
+                        font.pixelSize: 10 * root.s
                         font.weight: Font.DemiBold
                     }
                 }
@@ -416,7 +416,7 @@ PillSurface {
                                 text: "VRAM · GB"
                                 color: Theme.faint
                                 font.family: Theme.font
-                                font.pixelSize: 8 * root.s
+                                font.pixelSize: 10 * root.s
                                 font.weight: Font.Bold
                                 font.capitalization: Font.AllUppercase
                                 font.letterSpacing: 0.9 * root.s

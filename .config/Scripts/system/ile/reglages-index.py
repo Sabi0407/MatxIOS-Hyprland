@@ -4,7 +4,9 @@
 import json, os, re, sys
 
 D = os.path.expanduser("~/.config/quickshell/dynamique-island/components")
-PAGES = {"Notifications": "centre", "Apparence": "apparence", "Applications": "applications", "APropos": "maintenance", "Confidentialite": "verrouillage",
+# Réorganisation du 22/12/2026 : page « Dynamic Island » (île, dock, centre de contrôle, notifications), Raccourcis
+# fusionnés (aide et multi-appuis), Dock et Centre de contrôle enfin indexés.
+PAGES = {"Notifications": "ile", "Dock": "ile", "Controle": "ile", "Apparence": "apparence", "Applications": "applications", "APropos": "maintenance", "Confidentialite": "verrouillage",
          "Disposition": "fenetres", "Ecrans": "ecrans", "Energie": "energie", "Fenetres": "fenetres", "Fond": "apparence",
          "Homelab": "homelab", "Meteo": "meteo", "MultiTap": "applications", "Nettoyage": "maintenance", "Outils": "outils",
          "Profils": "profils", "Raccourcis": "applications", "Reseau": "reseau", "Sauvegarde": "maintenance",
@@ -36,11 +38,11 @@ for key, page in PAGES.items():
                 if u.startswith("visible:"):
                     m = re.search(r'tab === "(\w+)"', u)
                     if m: tab = m.group(1)
-                    if "showAspect" in u: pg, tab = "apparence", "ile"
-                    if "showComport" in u: pg, tab = "apparence", "ile"
+                    if "showAspect" in u: pg, tab = "ile", "ile"
+                    if "showComport" in u: pg, tab = "ile", "ile"
             if key == "Bureau": pg, tab = "ecrans", "externe"
             if key == "MultiTap":
-                pg, tab = "applications", "multi"
+                pg, tab = "applications", "liste"
             # Pages fusionnées : onglet de la nouvelle page qui contient ces lignes.
             if key == "Confidentialite": pg, tab = "verrouillage", "confidentialite"
             if key == "Nettoyage": pg, tab = "maintenance", "nettoyage"
@@ -51,7 +53,10 @@ for key, page in PAGES.items():
             if key == "APropos": pg, tab = "maintenance", "machine"
             if key == "Son": pg, tab = "son", "son"
             if key == "AudioApps": pg, tab = "son", "audioapps"
-            if key == "Notifications": pg, tab = "centre", "notifications"
+            if key == "Notifications": pg, tab = "ile", "notifications"
+            if key == "Dock": pg, tab = "ile", "dock"
+            if key == "Controle": pg, tab = "ile", "controle"
+            if key == "Raccourcis" and not tab: tab = "liste"
             if key == "Disposition":
                 tab = tab or "disposition"
             continue

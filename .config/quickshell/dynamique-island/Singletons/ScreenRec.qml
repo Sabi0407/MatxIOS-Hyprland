@@ -71,6 +71,52 @@ Singleton {
     property bool recorderOpen: false
     property string currentFile: ""
 
+    /** Cible de l'enregistrement en cours (nom d'écran ou « LxH+X+Y ») ; celle du compte à rebours est `pendingTarget`. */
+    property string activeToken: ""
+    function isGeom(t) { return /^[0-9]+x[0-9]+\+[0-9]+\+[0-9]+$/.test(String(t)); }
+    /** Ce que le cadre (RecFrame) entoure : la cible du compte à rebours, puis celle de l'enregistrement. */
+    readonly property string frameToken: recording ? activeToken : (counting ? pendingTarget : "")
+    /** Rectangle global de la cible { x, y, w, h, screen } (screen = écran entier) ; null sans cible. */
+    readonly property var frameRect: {
+        var t = root.frameToken;
+        if (!t.length)
+            return null;
+        if (root.isGeom(t)) {
+            var m = t.match(/^([0-9]+)x([0-9]+)\+([0-9]+)\+([0-9]+)$/);
+            return { x: parseInt(m[3]), y: parseInt(m[4]), w: parseInt(m[1]), h: parseInt(m[2]), screen: false };
+        }
+        var sc = Quickshell.screens;
+        for (var i = 0; i < sc.length; i++)
+            if (sc[i].name === t)
+                return { x: sc[i].x, y: sc[i].y, w: sc[i].width, h: sc[i].height, screen: true };
+        return sc.length > 0 ? { x: sc[0].x, y: sc[0].y, w: sc[0].width, h: sc[0].height, screen: true } : null;
+    }
+    /** Dernier cadre mémorisé : « 1280 × 720 » pour la tuile « Dernière zone » ; vide s'il n'y en a pas. */
+    readonly property string lastRegionLabel: {
+        var m = String(Flags.recordLastRegion).match(/^([0-9]+)x([0-9]+)\+/);
+        return m ? m[1] + " × " + m[2] : "";
+    }
+    /** Libellé du préréglage actif (fps + qualité) ; « Perso » si les réglages ne correspondent à aucun. */
+    readonly property string presetLabel: fps === 30 && quality === "medium" ? "Léger"
+        : fps === 60 && quality === "high" ? "Standard"
+        : fps === 60 && quality === "ultra" ? "Max" : "Perso"
+    function cyclePreset() {
+        if (presetLabel === "Léger") { quality = "high"; fps = 60; }
+        else if (presetLabel === "Standard") { quality = "ultra"; fps = 60; }
+        else { quality = "medium"; fps = 30; }
+    }
+    /** Arrêt automatique : 0 (jamais) → 1 → 5 → 15 → 30 → 60 min. */
+    function cycleMaxMin() {
+        var steps = [0, 1, 5, 15, 30, 60];
+        Flags.recordMaxMin = steps[(steps.indexOf(Flags.recordMaxMin) + 1) % steps.length];
+    }
+    property bool autoStopped: false
+    property bool diskStopped: false
+    property real freeBytes: -1
+    function say(title, text, urgent) {
+        Quickshell.execDetached(["notify-send", "-a", "Dynamic-Island", "-u", urgent ? "critical" : "normal", title, text || ""]);
+    }
+
     /** Pause (gsr : SIGUSR2 bascule pause/reprise, même fichier à la fin). */
     property bool paused: false
     /** Durée enregistrée en secondes, figée pendant la pause : la source
@@ -117,6 +163,51 @@ Singleton {
         repeat: true
         running: root.recording && !root.paused
         onTriggered: root.elapsed += 1
+    }
+    onElapsedChanged: {
+        if (recording && !paused && !autoStopped && Flags.recordMaxMin > 0 && elapsed >= Flags.recordMaxMin * 60) {
+            autoStopped = true;
+            say("Arrêt automatique", "Durée maximale atteinte (" + Flags.recordMaxMin + " min).");
+            stop();
+        }
+    }
+    /** Garde-fou disque : relu toutes les 10 s pendant l'enregistrement. */
+    Timer {
+        interval: 10000
+        repeat: true
+        running: root.recording
+        onTriggered: if (!diskProc.running) { diskProc.phase = "live"; diskProc.running = true; }
+    }
+    Process {
+        id: diskProc
+        property string phase: "start"
+        command: ["sh", "-c", "df -B1 --output=avail \"$1\" 2>/dev/null | tail -n 1", "_", root.outDir]
+        stdout: StdioCollector { onStreamFinished: root.diskResult(diskProc.phase, parseFloat(this.text)) }
+    }
+    function diskResult(phase, avail) {
+        root.freeBytes = isNaN(avail) ? -1 : avail;
+        if (phase === "start") {
+            if (root.freeBytes >= 0 && root.freeBytes < 1.5e9) {
+                say("Disque presque plein", "Moins de 1,5 Go libre dans le dossier d'enregistrement : rien n'a été lancé.", true);
+                root.activeToken = "";
+                return;
+            }
+            if (Flags.recordSounds) {
+                Sounds.play("service-login", true);
+                launchTimer.restart();   // le son ne doit pas finir dans la vidéo
+            } else {
+                recProc.running = true;
+            }
+        } else if (root.freeBytes >= 0 && root.freeBytes < 4e8 && root.recording && !root.diskStopped) {
+            root.diskStopped = true;
+            say("Disque presque plein", "Enregistrement arrêté pour ne pas saturer le disque.", true);
+            root.stop();
+        }
+    }
+    Timer {
+        id: launchTimer
+        interval: 700
+        onTriggered: recProc.running = true
     }
     Timer {
         interval: 2000
@@ -206,9 +297,13 @@ Singleton {
     Connections {
         target: root
         function onTargetReady(token) {
+            root.pickerOpen = false;
+            if (root.isGeom(token))
+                Flags.recordLastRegion = token;   // cadre mémorisé : « Dernière zone » et sélecteur
             root.beginCountdown(token);
         }
         function onTargetAborted() {
+            root.pickerOpen = false;
             root.cancel();
         }
     }
@@ -221,10 +316,15 @@ Singleton {
             fileBytes = 0;
             paused = false;
             renamePending = "";
+            autoStopped = false;
+            diskStopped = false;
             DndHold.acquire("rec");
         } else {
             paused = false;
             DndHold.release("rec");
+            activeToken = "";
+            if (Flags.recordSounds && currentFile.length > 0)
+                Sounds.play("complete", true);
         }
     }
 
@@ -278,7 +378,10 @@ Singleton {
      * the surface and the resolvers never stack a second pick on a busy backend.
      */
     readonly property bool picking: windowProc.running
-    readonly property bool busy: recording || recProc.running || picking
+    /** Le sélecteur de zone (HyprQuickShot en mode vidéo) est ouvert. */
+    property bool pickerOpen: false
+    Timer { id: pickerGuard; interval: 180000; onTriggered: root.pickerOpen = false }
+    readonly property bool busy: recording || recProc.running || picking || pickerOpen
 
     /**
      * Resolve a whole-screen target synchronously to a monitor connector name
@@ -304,10 +407,33 @@ Singleton {
         windowProc.running = true;
     }
 
+    /**
+     * Zone ou fenêtre avec le MÊME sélecteur que la capture d'écran (écran figé, poignées, loupe, aimantation aux fenêtres),
+     * en mode vidéo : HYPRQUICKSHOT_VIDEO=1, le dernier cadre est reposé (HYPRQUICKSHOT_LAST). Il rend sa cible par
+     * `ipc call dynamique-island recordTarget <cible>` (→ targetReady) ou `recordAbort` (Échap).
+     */
+    function pickRegion() {
+        if (busy)
+            return;
+        pickerOpen = true;
+        pickerGuard.restart();
+        Quickshell.execDetached(["env", "HYPRQUICKSHOT_VIDEO=1", "HYPRQUICKSHOT_LAST=" + Flags.recordLastRegion,
+                                 home + "/.config/Scripts/system/ile/hyprquickshot-launch.sh"]);
+    }
+
+    /** Refait le dernier cadre mémorisé sans rien choisir. */
+    function prepareLast() {
+        if (busy || !isGeom(Flags.recordLastRegion))
+            return;
+        targetReady(Flags.recordLastRegion);
+    }
+
     function buildArgs(captureToken, file) {
-        var args = ["gpu-screen-recorder", "-w", captureToken,
-                    "-f", String(fps), "-q", qualityPreset[quality] || "high",
-                    "-cursor", captureCursor ? "yes" : "no"];
+        var args = ["gpu-screen-recorder"];
+        // Écran (nom) ou zone « LxH+X+Y » : gsr 6 les prend tous deux après -w (l'option -region est dépréciée).
+        args = args.concat(["-w", captureToken]);
+        args = args.concat(["-f", String(fps), "-q", qualityPreset[quality] || "high",
+                            "-cursor", captureCursor ? "yes" : "no"]);
         var a = audioArg();
         if (a.length > 0)
             args = args.concat(["-a", a]);
@@ -323,8 +449,12 @@ Singleton {
     function start(captureToken) {
         if (recording || recProc.running)
             return;
-        var file = outDir + "/recording_" + timestamp() + ".mp4";
-        mkdirProc.command = ["mkdir", "-p", outDir];
+        // Comme les captures : un dossier par mois (AAAA-MM), nom lisible.
+        var now = new Date();
+        var monthDir = outDir + "/" + Qt.formatDateTime(now, "yyyy-MM");
+        var file = monthDir + "/Enregistrement " + Qt.formatDateTime(now, "yyyy-MM-dd HH-mm-ss") + ".mp4";
+        activeToken = captureToken;
+        mkdirProc.command = ["mkdir", "-p", monthDir];
         mkdirProc.pendingToken = captureToken;
         mkdirProc.pendingFile = file;
         mkdirProc.running = true;
@@ -362,6 +492,23 @@ Singleton {
             newest = Math.max(newest, recent[i].mtime);
         Flags.recordClearedBefore = newest;
         recent = [];
+    }
+
+    readonly property string actionScript: Config.hyprPath("scripts", "rec-action.sh")
+    /** Actions de la carte « Enregistrement terminé » : lire, ouvrir le dossier, copier, GIF, corbeille. */
+    function showInFolder(path) {
+        openProc.command = ["xdg-open", path.substring(0, path.lastIndexOf("/"))];
+        openProc.running = true;
+    }
+    function clipAction(kind, path) {
+        if (!path || path.length === 0)
+            return;
+        Quickshell.execDetached(["sh", actionScript, kind, path]);
+        if (kind === "trash") {
+            if (renamePending === path)
+                renamePending = "";
+            Qt.callLater(root.refreshRecent);
+        }
     }
 
     function openFile(path) {
@@ -434,7 +581,9 @@ Singleton {
         onExited: {
             root.currentFile = pendingFile;
             recProc.command = root.buildArgs(pendingToken, pendingFile);
-            recProc.running = true;
+            // Le disque est vérifié avant de lancer gsr (diskResult « start »).
+            diskProc.phase = "start";
+            diskProc.running = true;
         }
     }
 
@@ -491,7 +640,7 @@ Singleton {
     Process {
         id: listProc
         command: ["sh", "-c",
-            "d=\"$1\"; [ -d \"$d\" ] || exit 0; find \"$d\" -maxdepth 1 -type f -name 'recording_*.mp4' -printf '%T@\\t%s\\t%p\\n' | sort -rn | head -n 40",
+            "d=\"$1\"; [ -d \"$d\" ] || exit 0; find \"$d\" -maxdepth 2 -type f -name '*.mp4' -printf '%T@\\t%s\\t%p\\n' | sort -rn | head -n 40",
             "_", root.outDir]
         stdout: StdioCollector {
             onStreamFinished: {

@@ -95,6 +95,7 @@ Item {
                         font.weight: seg.on ? Font.DemiBold : Font.Normal
                     }
                 }
+                transform: PressScale { item: seg; pressed: segArea.pressed && !seg.on }
                 MouseArea {
                     id: segArea
                     anchors.fill: parent

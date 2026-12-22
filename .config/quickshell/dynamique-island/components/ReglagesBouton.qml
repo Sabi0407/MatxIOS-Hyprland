@@ -23,6 +23,7 @@ Rectangle {
     width: implicitWidth
     height: implicitHeight
     radius: height / 2
+    transform: PressScale { item: btn; pressed: area.pressed }
     opacity: btn.enabled ? 1 : 0.4
     readonly property color dangerCol: "#e5645a"
     color: btn.primary

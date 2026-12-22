@@ -28,10 +28,18 @@ hl.env("MPV_WALL_PYWAL_BACKEND",  "haishoku")
 hl.env("XDG_DATA_DIRS", "/home/your-user/.local/share:/home/your-user/.local/share/flatpak/exports/share:/var/lib/flatpak/exports/share:/usr/local/share:/usr/share")
 
 -- Curseurs
-hl.env("HYPRCURSOR_THEME", "catppuccin-mocha-dark-cursors")
-hl.env("HYPRCURSOR_SIZE",  "24")
-hl.env("XCURSOR_THEME",    "catppuccin-mocha-dark-cursors")
-hl.env("XCURSOR_SIZE",     "24")
+-- Le thème suit le style d'interface : écrit par Scripts/system/appareils/apply-current-cursor.sh.
+local curseur, taille = "material_dark_cursors", "40"
+local f = io.open(os.getenv("HOME") .. "/.cache/current-cursor", "r")
+if f then
+    local t, n = (f:read("l") or ""):match("^(%S+)%s+(%d+)")
+    f:close()
+    if t then curseur, taille = t, n end
+end
+hl.env("HYPRCURSOR_THEME", curseur)
+hl.env("HYPRCURSOR_SIZE",  taille)
+hl.env("XCURSOR_THEME",    curseur)
+hl.env("XCURSOR_SIZE",     taille)
 
 -- Fond d'écran vidéo
 hl.env("MPV_WALL_VIDEO",            "/home/your-user/Images/anime-walls")

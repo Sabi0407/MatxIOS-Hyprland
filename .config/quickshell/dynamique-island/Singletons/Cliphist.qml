@@ -308,22 +308,27 @@ Singleton {
     property var sources: ({})
     /** id cliphist → true pour les CAPTURES D'ÉCRAN (scripts/clip-store.sh, après scripts/shot-copy.sh) : seules elles proposent l'OCR. */
     property var shots: ({})
+    /** id cliphist → heure de la copie (secondes Unix), notée par scripts/clip-store.sh depuis le 19/12/2026 ; absent pour les copies plus anciennes. */
+    property var times: ({})
     readonly property string sourcesFile: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/dynamique-island/clip-sources.tsv"
     Process {
         id: srcProc
-        command: ["sh", "-c", "tail -n 500 \"$0\" 2>/dev/null; echo '@@shots'; tail -n 500 \"$(dirname \"$0\")/clip-screenshots.tsv\" 2>/dev/null", root.sourcesFile]
+        command: ["sh", "-c", "tail -n 500 \"$0\" 2>/dev/null; echo '@@shots'; tail -n 500 \"$(dirname \"$0\")/clip-screenshots.tsv\" 2>/dev/null; echo '@@times'; tail -n 500 \"$(dirname \"$0\")/clip-times.tsv\" 2>/dev/null", root.sourcesFile]
         stdout: StdioCollector {
             onStreamFinished: {
-                var m = {}, sh = {}, inShots = false;
+                var m = {}, sh = {}, tm = {}, sect = "";
                 var ls = this.text.split("\n");
                 for (var i = 0; i < ls.length; i++) {
-                    if (ls[i] === "@@shots") { inShots = true; continue; }
-                    if (inShots) { if (/^\d+$/.test(ls[i])) sh[ls[i]] = true; continue; }
+                    if (ls[i] === "@@shots") { sect = "shots"; continue; }
+                    if (ls[i] === "@@times") { sect = "times"; continue; }
+                    if (sect === "shots") { if (/^\d+$/.test(ls[i])) sh[ls[i]] = true; continue; }
                     var t = ls[i].indexOf("\t");
+                    if (sect === "times") { if (t > 0) tm[ls[i].substring(0, t)] = Number(ls[i].substring(t + 1)); continue; }
                     if (t > 0) m[ls[i].substring(0, t)] = ls[i].substring(t + 1);
                 }
                 root.sources = m;
                 root.shots = sh;
+                root.times = tm;
                 listProc.running = true;
             }
         }

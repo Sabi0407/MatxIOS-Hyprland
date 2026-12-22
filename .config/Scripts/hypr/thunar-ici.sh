@@ -19,7 +19,9 @@ ev() { hyprctl eval "hl.dispatch($1)" >/dev/null 2>&1 || true; }
 # Fenêtres principales de Thunar (pas les petites boîtes de copie/propriétés),
 # de la plus récemment utilisée à la plus ancienne.
 thunars() {
-  hyprctl -j clients 2>/dev/null | jq -r '[.[] | select((.class | test("^[Tt]hunar$")) and .size[0] >= 500)]
+  # Fenêtre principale = titre « <dossier> - Thunar » (la taille ne suffit pas : la boîte
+  # de transfert, une fois agrandie par place(), passait pour une fenêtre principale).
+  hyprctl -j clients 2>/dev/null | jq -r '[.[] | select((.class | test("^[Tt]hunar$")) and (.title | test("Thunar$")))]
     | sort_by(.focusHistoryID) | .[].address'
 }
 

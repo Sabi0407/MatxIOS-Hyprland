@@ -52,6 +52,7 @@
       "Autoplay": {
         "Default": "block-audio"
       }
-    }
+    },
+    "DisableAppUpdate": true
   }
 }

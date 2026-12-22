@@ -12,7 +12,7 @@ CardFrame {
     id: pc
 
     level: 2
-    baseRadius: 18
+    baseRadius: 16
     animateHeight: false
     width: Math.max(196 * s, row.implicitWidth + 28 * s)
     height: 46 * s

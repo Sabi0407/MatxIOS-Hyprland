@@ -42,17 +42,19 @@ Column {
     ReglagesGroupe {
         title: "Affichage"
         SettingsRow {
+            info: "Temps pendant lequel une notification reste affichée."
+            flag: "notifSec"
             name: "Durée d'affichage"
             status: Flags.notifSec + " secondes"
             icon: "clock"
-            SettingsSeg {
-                plain: true
+            ReglagesSelect {
                 options: [{ label: "3 s", value: 3 }, { label: "5 s", value: 5 }, { label: "8 s", value: 8 }, { label: "12 s", value: 12 }]
                 value: Flags.notifSec
                 onPicked: (v) => Flags.notifSec = v
             }
         }
         SettingsRow {
+            flag: "notifPrivate"
             name: "Masquer le contenu"
             info: "Les toasts n'affichent plus le texte des messages (seulement l'appli). Aussi actif automatiquement pendant un partage d'écran."
             icon: "eye-slash"
@@ -63,25 +65,30 @@ Column {
 
     ReglagesGroupe {
         title: "Tri automatique"
-        note: "Ces réglages ne suppriment rien : tout reste dans le journal."
+        note: "Ces réglages ne suppriment rien."
         SettingsRow {
+            flag: "notifAutoRead"
             name: "Lecture à l'ouverture"
             info: "Ouvrir une appli efface ses notifications du centre (sa fenêtre doit rester au premier plan ~1 s). Les alertes critiques restent jusqu'à fermeture."
             icon: "eye"
             LinkToggle { on: Flags.notifAutoRead; onToggled: Flags.notifAutoRead = !Flags.notifAutoRead }
         }
         SettingsRow {
+            info: "Range les notifications par importance."
+            flag: "notifSmart"
             name: "Priorité automatique"
             icon: "sparkles"
             LinkToggle { on: Flags.notifSmart; onToggled: Flags.notifSmart = !Flags.notifSmart }
         }
         SettingsRow {
+            flag: "notifFoldGroups"
             name: "Applis repliées"
             info: "Une ligne par appli : nom, nombre de notifications et dernier message. Un clic sur la ligne déplie la liste."
             icon: "layers"
             LinkToggle { on: Flags.notifFoldGroups; onToggled: Flags.notifFoldGroups = !Flags.notifFoldGroups }
         }
         SettingsRow {
+            flag: "notifDedup"
             name: "Fusion des doublons"
             info: "Un même incident signalé par Uptime Kuma, Gotify et Proxmox ne laisse qu'une notification, avec un compteur."
             icon: "layers"
@@ -90,86 +97,48 @@ Column {
         }
     }
 
-    /** Journal : tout ce qui est arrivé, même effacé du centre ou lu automatiquement (déplacé ici depuis la surface de l'île). */
-    property bool journalClearArmed: false
-    Timer { id: journalDisarm; interval: 4000; onTriggered: page.journalClearArmed = false }
-    ReglagesGroupe {
-        title: "Journal"
-        folded: true
-        note: "Tout ce qui est arrivé, même effacé du centre ou lu automatiquement. Ne se vide pas tout seul avant la fin de la durée choisie."
-
-        SettingsRow {
-            name: "Durée du journal"
-            status: Flags.notifJournalDays + " jours"
-            icon: "clock"
-            SettingsSeg {
-                plain: true
-                options: [{ label: "3 j", value: 3 }, { label: "7 j", value: 7 }, { label: "14 j", value: 14 }, { label: "30 j", value: 30 }]
-                value: Flags.notifJournalDays
-                onPicked: (v) => Flags.notifJournalDays = v
-            }
-        }
-        Item {
-            width: parent.width
-            height: journalView.implicitHeight + 14
-            NotifJournal {
-                id: journalView
-                x: 8
-                y: 4
-                width: parent.width - 16
-                s: 1
-                maxHeight: 440
-            }
-        }
-        SettingsRow {
-            name: "Vider le journal"
-            status: Notifs.journal.length + " notification" + (Notifs.journal.length > 1 ? "s" : "")
-            icon: "trash"
-            last: true
-            ReglagesBouton {
-                label: page.journalClearArmed ? "Confirmer" : "Vider"
-                enabled: Notifs.journal.length > 0
-                onClicked: {
-                    if (!page.journalClearArmed) { page.journalClearArmed = true; journalDisarm.restart(); return; }
-                    page.journalClearArmed = false;
-                    Notifs.clearJournal();
-                }
-            }
-        }
-    }
-
     ReglagesGroupe {
         title: "Ne pas déranger"
         note: "Pendant Ne pas déranger, les notifications n'apparaissent pas sous l'île ; elles restent dans le centre."
         SettingsRow {
+            info: "Les notifications ne s'affichent plus ; tu les retrouves dans le centre de notifications."
             name: "Ne pas déranger"
             icon: "dnd"
             LinkToggle { on: Flags.dnd; onToggled: Flags.dnd = !Flags.dnd }
         }
         SettingsRow {
+            info: "En Ne pas déranger, les sons de notification sont coupés aussi."
+            flag: "dndMute"
             name: "Couper aussi le son"
             icon: "speaker"
             LinkToggle { on: Flags.dndMute; onToggled: Flags.dndMute = !Flags.dndMute }
         }
         SettingsRow {
+            info: "Active Ne pas déranger tout seul entre les heures choisies."
+            flag: "dndSched"
             name: "Programmer"
             status: Flags.dndSched ? ("Chaque jour de " + Flags.dndFrom + " à " + Flags.dndTo) : "Aucune programmation"
             icon: "calendar"
             LinkToggle { on: Flags.dndSched; onToggled: Flags.dndSched = !Flags.dndSched }
         }
         SettingsRow {
+            info: "Heure de début."
+            flag: "dndFrom"
             visible: Flags.dndSched
             name: "De"
             icon: "moon"
             ReglagesSelect { options: page.times; value: Flags.dndFrom; onPicked: (v) => Flags.dndFrom = v }
         }
         SettingsRow {
+            info: "Heure de fin."
+            flag: "dndTo"
             visible: Flags.dndSched
             name: "À"
             icon: "sun"
             ReglagesSelect { options: page.times; value: Flags.dndTo; onPicked: (v) => Flags.dndTo = v }
         }
         SettingsRow {
+            flag: "notifCritical"
             name: "Laisser passer les urgentes"
             info: "Une notification marquée « critique » par l'appli (batterie très faible, alerte système…) s'affiche même pendant Ne pas déranger."
             icon: "alert"
@@ -205,6 +174,7 @@ Column {
         adv: true
         title: "Essai"
         SettingsRow {
+            info: "Affiche une notification d'essai pour voir le rendu."
             name: "Envoyer une notification de test"
             icon: "bell"
             last: true

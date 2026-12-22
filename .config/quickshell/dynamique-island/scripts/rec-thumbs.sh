@@ -1,4 +1,5 @@
 #!/bin/sh
+# rec-thumbs.sh — vignettes des clips (une image par vidéo) dans le cache de l'île ; dossier d'enregistrement + sous-dossiers par mois.
 recdir="$1"
 [ -n "$recdir" ] || exit 0
 [ -d "$recdir" ] || exit 0
@@ -8,11 +9,11 @@ mkdir -p "$cache"
 
 for f in "$cache"/*.jpg; do
     [ -e "$f" ] || continue
-    src="$recdir/$(basename "$f" .jpg).mp4"
-    [ -e "$src" ] || rm -f "$f"
+    base="$(basename "$f" .jpg)"
+    [ -n "$(find "$recdir" -maxdepth 2 -type f -name "$base.mp4" -print -quit)" ] || rm -f "$f"
 done
 
-find "$recdir" -maxdepth 1 -type f -name 'recording_*.mp4' | while IFS= read -r src; do
+find "$recdir" -maxdepth 2 -type f -name '*.mp4' -printf '%T@\t%p\n' | sort -rn | head -n 40 | cut -f2- | while IFS= read -r src; do
     thumb="$cache/$(basename "$src" .mp4).jpg"
     if [ ! -s "$thumb" ] || [ "$src" -nt "$thumb" ]; then
         ffmpeg -y -ss 1 -i "$src" -frames:v 1 -vf scale=200:-1 -q:v 4 "$thumb.tmp.jpg" >/dev/null 2>&1

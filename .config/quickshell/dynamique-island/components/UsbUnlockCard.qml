@@ -287,7 +287,7 @@ CardFrame {
                 : "Phrase demandée à chaque branchement"
             color: Theme.faint
             font.family: Theme.font
-            font.pixelSize: 9.5 * uc.s
+            font.pixelSize: 10 * uc.s
         }
 
         Text {

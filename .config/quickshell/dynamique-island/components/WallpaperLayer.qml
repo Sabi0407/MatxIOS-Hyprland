@@ -3,8 +3,10 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Effects
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Wayland
+import "../Singletons"
 
 /**
  * Fond d'écran de l'île (remplace l'ancien démon de fond d'écran). Une fenêtre « Arrière-plan » par écran affiche l'image que
@@ -29,6 +31,37 @@ Scope {
         onFileChanged: reload()
         onLoaded: {
             try { root.show = JSON.parse(text()); } catch (e) { }
+        }
+    }
+
+    // ── Parallaxe : le fond, à peine agrandi, glisse un peu à chaque changement de bureau (bureaux 1-5 et 6-10, un sens commun). ──
+    property var wsByScreen: ({})
+    Process {
+        id: wsProc
+        running: Flags.wallParallax
+        command: ["hyprctl", "monitors", "-j"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    var mons = JSON.parse(this.text), out = Object.assign({}, root.wsByScreen);
+                    for (var i = 0; i < mons.length; i++) {
+                        var id = mons[i].activeWorkspace ? mons[i].activeWorkspace.id : 0;
+                        // hors 1-10 (bureau vide de Super+D, spéciaux) : on ne bouge pas
+                        if (id >= 1 && id <= 10)
+                            out[mons[i].name] = (id - 1) % 5;
+                    }
+                    root.wsByScreen = out;
+                } catch (e) { }
+            }
+        }
+    }
+    Connections {
+        target: Hyprland
+        enabled: Flags.wallParallax
+        function onRawEvent(event) {
+            var n = event.name;
+            if (n === "workspacev2" || n === "focusedmonv2" || n === "moveworkspacev2" || n === "monitoraddedv2")
+                wsProc.running = true;
         }
     }
 
@@ -197,8 +230,19 @@ Scope {
                 }
             }
 
+            // Position dans la rangée de bureaux : -1 (premier) … 1 (dernier) ; 0 quand la parallaxe est coupée.
+            property real par: (Flags.wallParallax && root.wsByScreen[modelData.name] !== undefined)
+                ? (root.wsByScreen[modelData.name] - 2) / 2 : 0
+            Behavior on par { NumberAnimation { duration: Flags.reduceMotion ? 0 : 700; easing.type: Easing.OutCubic } }
+            readonly property real parZoom: Flags.wallParallax ? 1.05 : 1
+
             Item {
-                anchors.fill: parent
+                width: parent.width
+                height: parent.height
+                transform: [
+                    Scale { origin.x: win.width / 2; origin.y: win.height / 2; xScale: win.parZoom; yScale: win.parZoom },
+                    Translate { x: -win.par * win.width * (win.parZoom - 1) / 2 }
+                ]
 
                 // Image en place ; au zoom, elle recule un peu pendant que la nouvelle arrive.
                 Item {

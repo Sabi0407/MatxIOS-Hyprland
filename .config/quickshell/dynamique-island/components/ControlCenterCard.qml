@@ -66,7 +66,7 @@ Rectangle {
      *  notifications comprises puisqu'elles vivent dans la même carte. */
     scale: (pill.v2 || (pill.wifiCardOpen && pill.wifiBubbleItem.shown)) ? 1 : 0.9
     transformOrigin: Item.TopLeft
-    Behavior on opacity { NumberAnimation { duration: Motion.fast } }
+    Behavior on opacity { NumberAnimation { duration: Motion.ms(90) } }
     Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Motion.easeStandard } }
     border.width: pill.v2 ? 0 : 1.5
     border.color: Ui.liquid ? "transparent" : Ui.edge
@@ -128,8 +128,42 @@ Rectangle {
      * active, `open` figé à vrai et morphCloseness à 1 puisqu'il n'y a plus
      * de morph : la carte grandit juste à sa hauteur.
      */
+    /** Panneau sorti d'une tuile, façon centre de contrôle iOS (verre liquide) : il grandit depuis elle pendant que
+     *  le reste de la carte se floute et s'efface. 1 = terminé (ou pas d'effet). */
+    property real expandT: 1
+    readonly property bool expanding: expandT < 1 && pill.wifiCardView !== ""
+    NumberAnimation {
+        id: expandAnim
+        target: wifiCard
+        property: "expandT"
+        from: 0
+        to: 1
+        duration: Motion.ms(460)
+        easing.type: Easing.OutBack
+        easing.overshoot: 0.9
+    }
+    Connections {
+        target: wifiCard.pill
+        function onWifiCardViewChanged() {
+            if (wifiCard.pill.wifiCardView !== "" && wifiCard.pill.expandOrigin.x >= 0 && Ui.liquid && !Flags.reduceMotion) {
+                expandAnim.restart();
+            } else {
+                expandAnim.stop();
+                wifiCard.expandT = 1;
+            }
+        }
+    }
+
     Item {
         id: subHost
+        z: wifiCard.expanding ? 2 : 0
+        opacity: wifiCard.expanding ? Math.min(1, wifiCard.expandT * 1.5) : 1
+        transform: Scale {
+            origin.x: wifiCard.pill.expandOrigin.x - subHost.x
+            origin.y: wifiCard.pill.expandOrigin.y - subHost.y
+            xScale: wifiCard.expanding ? 0.3 + 0.7 * wifiCard.expandT : 1
+            yScale: xScale
+        }
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
@@ -146,6 +180,7 @@ Rectangle {
             width: parent.width
             height: 22 * pill.s
             visible: !(subLoader.item !== null && typeof subLoader.item.backSurface === "string")
+            transform: PressScale { item: subBack; depth: 0.04; pressed: subBackArea.pressed }
 
             Row {
                 anchors.left: parent.left
@@ -274,7 +309,18 @@ Rectangle {
 
     Column {
         id: cardContent
-        visible: pill.wifiCardView === ""
+        visible: pill.wifiCardView === "" || wifiCard.expanding
+        // Pendant la sortie d'un panneau : derrière lui (le panneau passe au-dessus), flouté, sans clics.
+        enabled: pill.wifiCardView === ""
+        opacity: wifiCard.expanding ? Math.max(0, 1 - wifiCard.expandT) : 1
+        // Ouverture du centre de contrôle : même passage du flou au net que les surfaces de l'île.
+        readonly property bool arriving: Motion.island && pill.v2 && pill.mode === "dcc" && pill.morphCloseness < 0.97
+        layer.enabled: wifiCard.expanding || arriving
+        layer.effect: MultiEffect {
+            blurEnabled: true
+            blurMax: 40
+            blur: wifiCard.expanding ? Math.max(0, Math.min(1, wifiCard.expandT * 1.4)) : Math.max(0, Math.min(1, 1 - wifiCard.pill.morphCloseness))
+        }
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
@@ -331,17 +377,12 @@ Rectangle {
             readonly property real cellW: (width - (cols - 1) * gap) / cols
             readonly property real cellH: CcLayout.liveCellH * pill.s
             readonly property real unitH: cellH + gap
-            /** Lecteur média : le bloc disparaît quand rien ne joue (plus de cadre « Aucun média » au-dessus des notifications) ; les rangées du dessous remontent. */
-            readonly property var mediaItem: CcLayout.liveFind("media")
-            readonly property bool mediaOff: !!mediaItem && !pill.hasMedia && !JellyNow.active
-            readonly property real mediaCollapse: mediaOff ? mediaItem.h * unitH : 0
-            function mediaShift(row) { return (mediaOff && row > mediaItem.y) ? mediaCollapse : 0; }
             /** Curseurs horizontaux (1 rangée) : un peu plus épais et entourés d'air, façon Material 3. Chaque rangée de
              *  curseurs ajoute `sliderExtra` de hauteur ; `sliderTop` d'air au-dessus du curseur, le reste en dessous.
              *  Curseurs de 36 px (30 + 6), piste de 26 px = rond de l'icône un peu plus grand que le badge des tuiles, écarts de 8 px comme les tuiles. */
-            readonly property real sliderGrow: 6 * pill.s
+            readonly property real sliderGrow: (Ui.liquid ? 12 : 6) * pill.s
             readonly property real sliderTop: 0
-            readonly property real sliderExtra: 6 * pill.s
+            readonly property real sliderExtra: (Ui.liquid ? 12 : 6) * pill.s
             function isSlider1(it) { return CcLayout.typeOf(it.id) === "slider" && it.h === 1; }
             /** Décalage cumulé dû aux rangées de curseurs situées strictement au-dessus de `row`. */
             function padShift(row) {
@@ -365,8 +406,7 @@ Rectangle {
                 for (var i = 0; i < it.length; i++) {
                     var t = CcLayout.typeOf(it[i].id);
                     if (t === "notif" && Notifs.groups.length === 0) continue;
-                    if (t === "media" && mediaOff) continue;
-                    r = Math.max(r, it[i].y * unitH - mediaShift(it[i].y) + padShift(it[i].y) + (isSlider1(it[i]) ? sliderExtra : 0) + (t === "fold" ? cellH : itemPx(it[i])) - (isSlider1(it[i]) ? sliderGrow : 0));
+                    r = Math.max(r, it[i].y * unitH + padShift(it[i].y) + (isSlider1(it[i]) ? sliderExtra : 0) + (t === "fold" ? cellH : itemPx(it[i])) - (isSlider1(it[i]) ? sliderGrow : 0));
                 }
                 return r;
             }
@@ -389,7 +429,7 @@ Rectangle {
             function foldShift(row) { return (foldItem && row > foldItem.y) ? openH - closedH - foldSave : 0; }
             /** Décalage dû à la liste des applis pour les contrôles situés sous le curseur Son. */
             function appsShift(row) { return (volItem && row >= volItem.y + volItem.h) ? appsH : 0; }
-            function shiftFor(row) { return foldShift(row) + appsShift(row) - mediaShift(row) + padShift(row); }
+            function shiftFor(row) { return foldShift(row) + appsShift(row) + padShift(row); }
             Column {
                 id: ccApps
                 visible: ccView.appsOn
@@ -433,7 +473,22 @@ Rectangle {
                     required property var modelData
                     readonly property string cid: modelData.id
                     readonly property string ctype: CcLayout.typeOf(modelData.id)
-                    visible: !(ctype === "notif" && Notifs.groups.length === 0) && !(ctype === "fold" && !ccView.foldOn) && !(ctype === "media" && ccView.mediaOff)
+                    visible: !(ctype === "notif" && Notifs.groups.length === 0) && !(ctype === "fold" && !ccView.foldOn)
+                    // Apparition en cascade à l'ouverture du centre de contrôle : de haut en bas, puis de gauche à droite.
+                    property real appear: 1
+                    opacity: appear
+                    transform: Translate { y: (1 - cc.appear) * 14 * pill.s }
+                    Component.onCompleted: if (pill.mode === "dcc") popIn.restart()
+                    Connections {
+                        target: pill
+                        function onModeChanged() { if (pill.mode === "dcc") popIn.restart(); }
+                    }
+                    SequentialAnimation {
+                        id: popIn
+                        PropertyAction { target: cc; property: "appear"; value: 0 }
+                        PauseAnimation { duration: Motion.ms(60 + cc.modelData.y * 45 + cc.modelData.x * 30) }
+                        NumberAnimation { target: cc; property: "appear"; to: 1; duration: Motion.ms(320); easing.type: Easing.OutCubic }
+                    }
                     x: modelData.x * (ccView.cellW + ccView.gap)
                     y: modelData.y * ccView.unitH + ccView.shiftFor(modelData.y) + (ccView.isSlider1(modelData) ? ccView.sliderTop : 0)
                     Behavior on y { NumberAnimation { duration: Motion.fast; easing.type: Motion.easeStandard } }
@@ -447,12 +502,13 @@ Rectangle {
                         width: parent.width
                         // Une tuile de 2 rangées garde la hauteur naturelle des tuiles (Énergie, Silence…), centrée dans sa case
                         // (le Loader impose sa taille à son contenu : c'est lui qu'il faut réduire).
-                        height: (cc.ctype === "tile" && cc.modelData.h === 2 && parent.height > 54 * pill.s) ? 54 * pill.s : parent.height
+                        height: (cc.ctype === "tile" && cc.modelData.h === 2 && parent.height > 54 * pill.s && pill.face !== "minimal") ? 54 * pill.s : parent.height
                         y: (parent.height - height) / 2
                         sourceComponent: pill.ccComp(cc.cid)
                         onLoaded: if (cc.ctype === "tile" && item) {
                             item.forceH = Qt.binding(function () { return ccLoader.height; });
-                            item.layoutMode = Qt.binding(function () { return cc.width < 110 * pill.s ? 3 : (cc.modelData.h >= 3 ? 2 : 1); });
+                            // Bubble : les tuiles de 2 rangées deviennent des disques avec leur nom dessous.
+                            item.layoutMode = Qt.binding(function () { return pill.face === "minimal" && cc.modelData.h >= 2 ? 4 : cc.width < 110 * pill.s ? (cc.modelData.h >= 2 ? 2 : 3) : (cc.modelData.h >= 3 ? 2 : 1); });
                         }
                     }
                 }
@@ -514,7 +570,7 @@ Rectangle {
                         text: modelData[1]
                         color: pill.tileCols === modelData[0] ? Theme.vermLit : (colArea.containsMouse ? Theme.cream : Theme.faint)
                         font.family: Theme.font
-                        font.pixelSize: 9.5 * pill.s
+                        font.pixelSize: 10 * pill.s
                         font.weight: pill.tileCols === modelData[0] ? Font.DemiBold : Font.Normal
                         MouseArea {
                             id: colArea
@@ -638,7 +694,7 @@ Rectangle {
                         text: "Volume des applis"
                         color: appVolHead.containsMouse ? Theme.cream : Theme.faint
                         font.family: Theme.font
-                        font.pixelSize: 9.5 * pill.s
+                        font.pixelSize: 10 * pill.s
                         font.weight: Font.DemiBold
                         Behavior on color { ColorAnimation { duration: Motion.fast } }
                     }
@@ -649,7 +705,7 @@ Rectangle {
                         text: AudioApps.apps.length
                         color: Theme.vermLit
                         font.family: Theme.font
-                        font.pixelSize: 9.5 * pill.s
+                        font.pixelSize: 10 * pill.s
                         font.weight: Font.DemiBold
                         font.features: ({ "tnum": 1 })
                     }
@@ -782,7 +838,7 @@ Rectangle {
                     text: BackupUsb.label || "En cours…"
                     color: Theme.subtle
                     font.family: Theme.font
-                    font.pixelSize: 9.5 * pill.s
+                    font.pixelSize: 10 * pill.s
                     elide: Text.ElideRight
                 }
 
@@ -843,7 +899,7 @@ Rectangle {
                     text: ObsidianBackup.label || "En cours…"
                     color: Theme.subtle
                     font.family: Theme.font
-                    font.pixelSize: 9.5 * pill.s
+                    font.pixelSize: 10 * pill.s
                     elide: Text.ElideRight
                 }
 
@@ -913,7 +969,7 @@ Rectangle {
                     : (Battery.full ? "Pleine" : (Battery.hasTime ? Battery.timeStr + " restant" : ""))
                 color: Theme.faint
                 font.family: Theme.font
-                font.pixelSize: 9.5 * pill.s
+                font.pixelSize: 10 * pill.s
             }
             Row {
                 anchors.left: parent.left

@@ -25,12 +25,54 @@ hl.config({
     },
 })
 
+-- Pavé tactile coupé par Super+F6 / la touche pavé tactile (toggle-touchpad.sh) : un rechargement de la config le rallumerait,
+-- on relit donc l'état de la session (XDG_RUNTIME_DIR, vidé au démarrage) et on le recoupe.
+do
+    local f = io.open((os.getenv("XDG_RUNTIME_DIR") or "/tmp") .. "/touchpad-state", "r")
+    if f then
+        local etat = (f:read("l") or ""):match("^%s*(%d)")
+        f:close()
+        if etat == "0" then hl.device({ name = "asup1204:00-093a:2005-touchpad", enabled = false }) end
+    end
+end
+
 -- ────────────────────────────────────────────────────────────────
 -- GESTES TACTILES
 -- ────────────────────────────────────────────────────────────────
 
 -- 3 doigts horizontal : change de workspace (suit le doigt, annulable).
 hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
+
+-- 3 doigts en pincement : zoom de l'écran autour du curseur (écarter agrandit, resserrer revient). Trois doigts pour
+-- laisser le pincement à deux doigts aux applis (navigateur, images).
+hl.gesture({ fingers = 3, direction = "pinch", action = "cursor_zoom", zoom_level = 1, mode = "live" })
+
+-- 3 doigts vers le haut : la vue d'ensemble de l'île sort en suivant les doigts ; vers le bas : elle se referme.
+-- Hyprland envoie seulement la montée parcourue (événement « custom »), sans lancer de programme ; l'île fait le reste
+-- (verre liquide uniquement, voir overviewGesture dans shell.qml).
+local vue = { monte = 0, envoye = 0 }
+local function ileVue(msg) hl.dispatch(hl.dsp.event("ile-vue " .. msg)) end
+hl.gesture({ fingers = 3, direction = "vertical", action = {
+    start = function(e)
+        vue.monte, vue.envoye = -e.delta.y, 0
+        ileVue("debut")
+    end,
+    update = function(e)
+        vue.monte = vue.monte - e.delta.y
+        if math.abs(vue.monte - vue.envoye) >= 3 then
+            vue.envoye = vue.monte
+            ileVue(string.format("suite %.0f", vue.monte))
+        end
+    end,
+    finish = function(e) ileVue(string.format("fin %.0f %d", vue.monte, e.cancelled and 1 or 0)) end,
+} })
+
+-- 4 doigts (22/12/2026) : haut = plein écran, bas = flottante ↔ tuilée, gauche / droite = la fenêtre part au bureau voisin
+-- et on la suit (même sens que le changement de bureau à 3 doigts).
+hl.gesture({ fingers = 4, direction = "up",   action = "fullscreen" })
+hl.gesture({ fingers = 4, direction = "down", action = "float" })
+hl.gesture({ fingers = 4, direction = "left",  action = function() hl.dispatch(hl.dsp.window.move({ workspace = "r+1" })) end })
+hl.gesture({ fingers = 4, direction = "right", action = function() hl.dispatch(hl.dsp.window.move({ workspace = "r-1" })) end })
 
 hl.config({
     gestures = {

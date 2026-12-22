@@ -29,6 +29,8 @@ Singleton {
     function arm() { hideTimer.restart(); tick += 1; }
     /** Recharge forcée de la vignette après annotation (même chemin). */
     property int rev: 0
+    /** Émis juste avant que l'aperçu se ferme de lui-même ou après « Copier » : la miniature rentre dans l'encoche. */
+    signal swallowed()
     /** Vrai dès que l'état présent au démarrage a été lu (sans ouvrir d'aperçu) : seules les captures
      *  suivantes ouvrent l'aperçu. Avant, un délai fixe servait de garde, mais la lecture du fichier
      *  pouvait arriver après lui (démarrage lent) : l'ancienne capture rouvrait son aperçu à chaque session. */
@@ -81,7 +83,7 @@ Singleton {
         }
     }
     function close() { previewOpen = false; }
-    function copy() { run(["copy", path]); close(); }
+    function copy() { run(["copy", path]); swallowed(); close(); }
     function annotate() { run(["annotate", path]); close(); }
     function pin() { run(["pin", path]); close(); }
     function blur() { run(["blur", path]); close(); }
@@ -113,7 +115,7 @@ Singleton {
     Timer {
         id: hideTimer
         interval: Math.max(2, Flags.shotPreviewSec) * 1000
-        onTriggered: root.previewOpen = false
+        onTriggered: { root.swallowed(); root.previewOpen = false; }
     }
 
     FileView {

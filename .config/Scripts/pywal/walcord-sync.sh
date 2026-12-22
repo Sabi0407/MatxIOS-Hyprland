@@ -46,6 +46,13 @@ append_gradient_overrides() {
     accent_rgb="$(pywal_hex_to_rgb "$accent")"
     accent_secondary_rgb="$(pywal_hex_to_rgb "$accent_secondary")"
     bg_rgb="$(pywal_hex_to_rgb "$background")"
+    # Material : même fond que l'île (noir pur avec « Noir profond »), menus un cran plus clairs pour garder leurs bords.
+    local float_rgb="$bg_rgb" flags="${XDG_STATE_HOME:-$HOME/.local/state}/dynamique-island/flags.json" isl
+    if [[ "$(jq -r '.uiStyle // "material"' "$flags" 2>/dev/null)" == "material" ]] \
+        && read -r isl _ < <(python3 "$SCRIPT_DIR/island-surface.py" 2>/dev/null); then
+        bg_rgb="$(pywal_hex_to_rgb "$isl")"
+        float_rgb="$(python3 -c 'import sys; print(",".join(str(min(255, int(sys.argv[1][i:i + 2], 16) + 10)) for i in (1, 3, 5)))' "$isl")"
+    fi
     fg_rgb="$(pywal_hex_to_rgb "$foreground")"
 
     remove_existing_block "$theme_file"
@@ -64,7 +71,7 @@ $MARKER_START
     --backgroundsecondary: ${bg_rgb};
     --backgroundsecondaryalt: ${bg_rgb};
     --backgroundtertiary: ${bg_rgb};
-    --backgroundfloating: ${bg_rgb};
+    --backgroundfloating: ${float_rgb};
     --brand-500: rgb(${accent_rgb});
     --brand-560: rgb(${accent_secondary_rgb});
     --button-filled-brand-background: linear-gradient(
@@ -90,9 +97,7 @@ $MARKER_START
 .theme-dark button[data-button-look="filled"][data-button-color="brand"],
 .theme-light button[data-button-look="filled"][data-button-color="brand"],
 .theme-dark button[class*="lookFilled"][class*="colorBrand"],
-.theme-light button[class*="lookFilled"][class*="colorBrand"],
-.theme-dark [class*="modeSelected"] [class*="link"],
-.theme-light [class*="modeSelected"] [class*="link"] {
+.theme-light button[class*="lookFilled"][class*="colorBrand"] {
     background: linear-gradient(
         90deg,
         rgba(${accent_rgb}, 0.92),
@@ -101,23 +106,6 @@ $MARKER_START
     color: rgb(${bg_rgb}) !important;
 }
 
-.theme-dark [aria-current="page"],
-.theme-light [aria-current="page"],
-.theme-dark [aria-selected="true"],
-.theme-light [aria-selected="true"],
-.theme-dark [aria-selected="true"][class*="item"],
-.theme-light [aria-selected="true"][class*="item"],
-.theme-dark [class*="selected"] [class*="layout"],
-.theme-light [class*="selected"] [class*="layout"],
-.theme-dark [class*="modeSelected"] [class*="link"],
-.theme-light [class*="modeSelected"] [class*="link"] {
-    background: linear-gradient(
-        90deg,
-        rgba(${accent_rgb}, 0.28),
-        rgba(${accent_secondary_rgb}, 0.22)
-    ) !important;
-    border-radius: 8px !important;
-}
 $MARKER_END
 EOF
 }

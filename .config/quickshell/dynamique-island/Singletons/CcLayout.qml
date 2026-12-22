@@ -102,7 +102,6 @@ Singleton {
         verrou:       { label: "Verrouiller",      glyph: "lock",     type: "tile" },
         brightness:   { label: "Luminosité",       glyph: "sun",      type: "slider", sizes: [[0, 1]], minW: 0, maxW: 0, minH: 1, maxH: 1, defW: 0, defH: 1 },
         volume:       { label: "Volume",           glyph: "speaker",  type: "slider", sizes: [[0, 1]], minW: 0, maxW: 0, minH: 1, maxH: 1, defW: 0, defH: 1 },
-        media:        { label: "Lecteur média",    glyph: "music",    type: "media",  sizes: [[2, 2], [4, 2], [0, 2], [3, 4], [4, 5], [0, 5], [0, 7]], minW: 2, maxW: 0, minH: 2, maxH: 10, defW: 0, defH: 5 },
         notif:        { label: "Notifications",    glyph: "bell",     type: "notif",  sizes: [[2, 3], [3, 3], [4, 3], [0, 3], [0, 5], [0, 7], [0, 9]], minW: 2, maxW: 0, minH: 3, maxH: 14, defW: 0, defH: 5 },
         cal:          { label: "Calendrier",       glyph: "calendar", type: "cal",    sizes: [[0, 3]], minW: 0, maxW: 0, minH: 3, maxH: 3, defW: 0, defH: 3 },
         bk_xfer:      { label: "Transferts",       glyph: "download", type: "blk",    sizes: [[0, 2]], minW: 0, maxW: 0, minH: 2, maxH: 2, defW: 0, defH: 2 },
@@ -111,7 +110,7 @@ Singleton {
         bk_clip:      { label: "Presse-papiers",   glyph: "clipboard", type: "blk",   sizes: [[0, 3]], minW: 0, maxW: 0, minH: 3, maxH: 3, defW: 0, defH: 3 },
         fold:         { label: "Plus de réglages", glyph: "chevron-down", type: "fold", sizes: [[0, 1]], minW: 0, maxW: 0, minH: 1, maxH: 1, defW: 0, defH: 1 }
     })
-    readonly property var order: ["hnuit", "hveille", "hbatt", "hmon", "hcog", "hpower", "wifi", "bt", "energy", "display", "camera", "profil", "mic", "dnd", "presentation", "nuit", "veille", "verrou", "brightness", "volume", "fold", "media", "notif"]
+    readonly property var order: ["hnuit", "hveille", "hbatt", "hmon", "hcog", "hpower", "wifi", "bt", "energy", "display", "camera", "profil", "mic", "dnd", "presentation", "nuit", "veille", "verrou", "brightness", "volume", "fold", "notif"]
 
     function spec(id) {
         var c = root.catalog[id];

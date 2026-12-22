@@ -73,6 +73,27 @@ Singleton {
         return out;
     }
 
+    // ── Silence au démarrage ───────────────────────────────────────────────
+    // Tant que boot-secrets.hold existe (posé par autostart.lua, retiré par session-start.sh après l'étape YubiKey ; ignoré au-delà de
+    // 15 min), aucune notification n'affiche de toast ni ne fait de bruit : elles restent dans le centre. Seules celles de la YubiKey passent.
+    property bool bootHold: false
+    Process {
+        id: holdProbe
+        command: ["sh", "-c", "f=\"${XDG_RUNTIME_DIR:-/tmp}/boot-secrets.hold\"; [ -e \"$f\" ] && [ -z \"$(find \"$f\" -mmin +15)\" ]"]
+        onExited: (code) => root.bootHold = (code === 0)
+    }
+    Timer { id: holdDebounce; interval: 200; onTriggered: if (!holdProbe.running) holdProbe.running = true }
+    Timer { interval: 60000; running: root.bootHold; repeat: true; onTriggered: if (!holdProbe.running) holdProbe.running = true }
+    Process {
+        id: holdEvents
+        running: true
+        command: ["sh", "-c", "exec inotifywait -m -q -e create -e delete -e moved_to -e moved_from --format x --include 'boot-secrets\\.hold$' \"${XDG_RUNTIME_DIR:-/tmp}\""]
+        stdout: SplitParser { onRead: holdDebounce.restart() }
+        onExited: holdEventsRestart.start()
+    }
+    Timer { id: holdEventsRestart; interval: 5000; onTriggered: holdEvents.running = true }
+    Component.onCompleted: holdProbe.running = true
+
     // ── Résumé d'absence (après déverrouillage) ────────────────────────────
     property bool locked: false
     property real lockSince: 0
@@ -307,53 +328,13 @@ Singleton {
     }
     function runHomelab(args) { Quickshell.execDetached([root.homelabScript].concat(args)); }
 
-    /** Mode cours : notifications cachées (ni toast, ni son, absentes du centre et du journal affichés ; rien n'est supprimé, tout revient
+    /** Mode cours : notifications cachées (ni toast, ni son, absentes du centre ; rien n'est supprimé, tout revient
      *  à la sortie du mode) : Jellysync et Fusion vidéo. */
     function coursHide(app, summary, body) {
         if (!Cours.active) return false;
         var a = String(app || "");
         return /jellysync|jellyfin|fusion/i.test(a);
     }
-    // ── Journal : toutes les notifications reçues, gardées N jours (Flags.notifJournalDays), indépendant du centre ──
-    property var journal: []
-    /** Journal tel qu'on l'affiche (sans les entrées cachées par le mode cours). */
-    readonly property var journalShown: journal.filter(function (j) { return !root.coursHide(j.app, j.summary, j.body); })
-    property bool journalLoaded: false
-    function logJournal(n) {
-        var app = (n.appName && n.appName.length) ? n.appName : "System";
-        var sum = n.summary || "", body = n.body || "", now = Date.now();
-        if (root.progressOf(n) >= 0) return;        // une barre de progression se met à jour : une seule ligne au début
-        var last = root.journal.length > 0 ? root.journal[0] : null;
-        if (last && last.app === app && last.summary === sum && last.body === body && now - last.ts < 60000) return;
-        var cutoff = now - Math.max(1, Flags.notifJournalDays) * 86400000;
-        var rest = root.journal.filter(function (j) { return j.ts >= cutoff; });
-        root.journal = [{ id: "j" + n.id + "-" + now, app: app, summary: sum, body: body, desktopEntry: n.desktopEntry || "",
-                          appIcon: n.appIcon || "", urgency: n.urgency === NotificationUrgency.Critical ? 2 : 1,
-                          prio: root.priorityOf(n), ts: now }].concat(rest).slice(0, 600);
-    }
-    function clearJournal() { root.journal = []; }
-    Timer { id: journalSave; interval: 1500; onTriggered: if (root.journalLoaded) journalFile.setText(JSON.stringify(root.journal)) }
-    onJournalChanged: if (root.journalLoaded) journalSave.restart()
-    FileView {
-        id: journalFile
-        path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/dynamique-island/notif-journal.json"
-        blockLoading: true
-        atomicWrites: true
-        printErrors: false
-        onLoaded: {
-            try {
-                var data = JSON.parse(journalFile.text());
-                var cutoff = Date.now() - Math.max(1, Flags.notifJournalDays) * 86400000;
-                if (Array.isArray(data)) root.journal = data.filter(function (j) { return j && j.ts >= cutoff; });
-            } catch (e) {}
-            root.journalLoaded = true;
-        }
-        onLoadFailed: function(error) {
-            root.journalLoaded = true;
-            if (error === FileViewError.FileNotFound) journalFile.setText("[]");
-        }
-    }
-
     // ── Raccourcis clavier (IPC) : dernière notification ───────────────────
     function newest() {
         var best = null, bt = -1;
@@ -775,7 +756,7 @@ Singleton {
      * still show it.
      */
     function clearPopups() {
-        root.popups = [];
+        root.popups = root.popups.filter(function (p) { return root.toastStays(p); });
     }
 
     /** État de repli choisi à la main pour une appli ; sinon la valeur par
@@ -965,7 +946,7 @@ Singleton {
     }
     onMutedAppsChanged: if (root.mutedLoaded) mutedFile.setText(JSON.stringify(root.mutedApps))
 
-    /** Notifications « de confirmation » : le toast s'affiche (5 s) mais RIEN n'est gardé — ni centre de notifications, ni journal, ni pastille
+    /** Notifications « de confirmation » : le toast s'affiche (5 s) mais RIEN n'est gardé — ni centre de notifications, ni pastille
      *  « non lu », ni son. Seulement les applis de cette liste, et jamais une alerte (urgence critique) ni un message d'échec (mot-clé ci-dessous :
      *  « Échec de la capture », « Sauvegarde en retard », « Clé absente »… restent dans le centre). */
     readonly property var ephemeralApps: ["Presse-papiers", "Presse-papier", "Capture", "GitHub", "Sauvegarde Obsidian", "Sauvegarde USB", "Mises à jour",
@@ -995,6 +976,11 @@ Singleton {
         [/^Samba$/,             /Mot de passe mémorisé/i],
         [/^Telegram Desktop$/,  /new message/i]
     ]
+    /** « Touche ta YubiKey » (coffre, clé USB, sortie du mode cours) : le toast attend le geste. Il ne part que quand
+     *  l'émetteur referme la notification (ou au clic), jamais au bout du délai. */
+    function toastStays(n) {
+        return !!n && /^(YubiKey|Mode cours)$/.test(n.appName || "") && /Touche ta YubiKey/i.test((n.summary || "") + " " + (n.body || ""));
+    }
     function isEphemeral(n) {
         if (n.urgency === NotificationUrgency.Critical) return false;
         if (isVpnState(n)) return true;
@@ -1061,19 +1047,21 @@ Singleton {
             if (clipMsg) {
                 var sn = Object.assign({}, root.seenIds); sn[n.id] = true; root.seenIds = sn;
                 var ud = Object.assign({}, root.userDismissed); ud[n.id] = true; root.userDismissed = ud;
-                root.clipPending = root.clipPending.concat([n]);
-                clipTimer.restart();
+                if (!root.toastStays(n)) {
+                    root.clipPending = root.clipPending.concat([n]);
+                    clipTimer.restart();
+                }
             }
             var critical = n.urgency === NotificationUrgency.Critical;
             var muted = root.isAppMuted((n.appName && n.appName.length) ? n.appName : "System");
             var coursHid = root.coursHide(n.appName, n.summary, n.body);
             if (!clipMsg) {
-                root.logJournal(n);
                 if (Flags.notifDedup) root.mergeIncident(n);
             }
             // Priorité basse (mise à jour, téléchargement lancé) : reste dans le centre, mais ni toast ni son.
             var lowPrio = !clipMsg && root.priorityOf(n) === 0;
-            if (((!Flags.dnd && !muted) || (critical && Flags.notifCritical)) && !lowPrio && !coursHid) {
+            var held = root.bootHold && n.appName !== "YubiKey";   // silence jusqu'à la fin de l'étape YubiKey au démarrage
+            if (((!Flags.dnd && !muted) || (critical && Flags.notifCritical)) && !lowPrio && !coursHid && !held) {
                 root.arrival = { ms: Date.now(), color: root.colorFor(n.appName, n.desktopEntry), important: critical || root.isMessenger(n) };
                 // Une appli qui remplace une notif existante (meme id : barre
                 // de progression, appel entrant qui se met a jour...) ne doit

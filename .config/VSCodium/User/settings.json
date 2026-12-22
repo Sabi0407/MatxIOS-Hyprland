@@ -1,7 +1,7 @@
 {
     "window.controlsStyle": "hidden",
-    "workbench.colorTheme": "Catppuccin Mocha",
-    "workbench.iconTheme": "vs-seti",
+    "workbench.colorTheme": "Île (fond d'écran)",
+    "workbench.iconTheme": "catppuccin-mocha",
     "git.openRepositoryInParentFolders": "never",
     "window.commandCenter": false,
     "workbench.layoutControl.enabled": false,
@@ -23,5 +23,6 @@
     "claudeCode.initialPermissionMode": "acceptEdits",
     "window.menuBarVisibility": "toggle",
     "workbench.editor.enablePreview": false,
-    "claudeCode.hideOnboarding": true
+    "claudeCode.hideOnboarding": true,
+    "workbench.activityBar.compact": true
 }

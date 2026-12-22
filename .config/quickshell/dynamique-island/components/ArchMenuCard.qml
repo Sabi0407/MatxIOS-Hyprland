@@ -71,7 +71,7 @@ CardFrame {
                 anchors.rightMargin: -5 * am.s; anchors.topMargin: -4 * am.s
                 width: Math.max(17 * am.s, bt.implicitWidth + 9 * am.s); height: 17 * am.s; radius: height / 2
                 color: Theme.stateBad
-                Text { id: bt; anchors.centerIn: parent; text: at.badge > 99 ? "99+" : at.badge; color: "white"; font.family: Theme.font; font.pixelSize: 9.5 * am.s; font.weight: Font.Bold }
+                Text { id: bt; anchors.centerIn: parent; text: at.badge > 99 ? "99+" : at.badge; color: "white"; font.family: Theme.font; font.pixelSize: 10 * am.s; font.weight: Font.Bold }
             }
             // Pastille rouge : sauvegarde trop ancienne
             Rectangle {
@@ -195,18 +195,28 @@ CardFrame {
             columns: 2
             spacing: 8 * am.s
             ArchTile {
-                glyph: "github"; title: "GitHub"
-                chip: "Savpub"
-                busy: GitSync.running
+                glyph: "github"; title: "dotfiles-hyprland"
+                busy: GitSync.running && GitSync.repo !== GitSync.pubLabel
                 stale: ArchMenu.gitStale
-                bad: !GitSync.running && GitSync.ts > 0 && !GitSync.ok
+                bad: !GitSync.running && GitSync.ts > 0 && !GitSync.ok && GitSync.msg.indexOf(GitSync.pubLabel) < 0
                 good: !GitSync.running && GitSync.ts > 0 && GitSync.ok
-                sub: GitSync.running ? (GitSync.repo === GitSync.pubLabel ? "Savpub en cours…" : (GitSync.step || "Synchronisation…"))
+                sub: GitSync.running ? (GitSync.repo === GitSync.pubLabel ? "MatxIOS en cours…" : (GitSync.step || "Synchronisation…"))
                     : GitSync.ts > 0 ? (GitSync.ok ? "" : "Échec · ") + ArchMenu.ago(GitSync.ts * 1000)
                     : "Perso, Cours, Dotfiles"
                 onClicked: if (!GitSync.running) GitSync.sync([])
-                // Savpub : export anonymisé + scan des dotfiles publics, puis un commit par fichier et l'envoi vers MatxIOS-Hyprland.
-                onChipClicked: if (!GitSync.running) GitSync.sync(["public"])
+            }
+            // Savpub : case à part (publier est un geste voulu, jamais dans « Tout sauvegarder »).
+            // Export anonymisé + scan des dotfiles publics, puis un commit par fichier et l'envoi vers MatxIOS-Hyprland.
+            ArchTile {
+                glyph: "github"; title: "MatxIOS"
+                busy: GitSync.running && GitSync.repo === GitSync.pubLabel
+                bad: !GitSync.running && GitSync.ts > 0 && !GitSync.ok && GitSync.msg.indexOf(GitSync.pubLabel) >= 0
+                sub: busy ? (GitSync.step || "Publication…")
+                    : bad ? "Échec · " + ArchMenu.ago(GitSync.ts * 1000)
+                    : pubInfo && pubInfo.commits && pubInfo.commits.length > 0 ? "Publié " + pubInfo.commits[0].d : "Dépôt public"
+                readonly property var pubInfo: { var r = GitSync.repos; for (var k = 0; k < r.length; k++) if (r[k].key === "public") return r[k]; return null; }
+                Component.onCompleted: GitSync.refresh()
+                onClicked: if (!GitSync.running) GitSync.sync(["public"])
             }
             ArchTile {
                 glyph: "usb"; title: "Clé USB"
@@ -221,17 +231,15 @@ CardFrame {
                 onClicked: ArchMenu.usbBackup()
                 onChipClicked: { Quickshell.execDetached(["xdg-open", "https://backup.example.com"]); ArchMenu.hide(); }
             }
-        }
-        // Mises à jour : pleine largeur, hors de la grille (sinon elle élargirait la 1re colonne)
-        ArchTile {
-            visible: ArchMenu.view === "menu"
-            wide: true
-            glyph: "arch"; title: "Mises à jour"
-            busy: Updates.running
-            good: !Updates.running && Updates.known && Updates.count === 0
-            badge: Updates.known ? Updates.count : 0
-            sub: Updates.running ? "Installation…" : (!Updates.known ? "Relevé en attente" : (Updates.count > 0 ? Updates.count + " en attente" : "À jour"))
-            onClicked: ArchMenu.view = "maj"
+            ArchTile {
+                visible: ArchMenu.view === "menu"
+                glyph: "arch"; title: "Mises à jour"
+                busy: Updates.running
+                good: !Updates.running && Updates.known && Updates.count === 0
+                badge: Updates.known ? Updates.count : 0
+                sub: Updates.running ? "Installation…" : (!Updates.known ? "Relevé en attente" : (Updates.count > 0 ? Updates.count + " en attente" : "À jour"))
+                onClicked: ArchMenu.view = "maj"
+            }
         }
         // ── Question de la sauvegarde USB : dans le menu, qui reste ouvert
         Column {

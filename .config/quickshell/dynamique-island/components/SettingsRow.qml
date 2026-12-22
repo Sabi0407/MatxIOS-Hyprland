@@ -21,6 +21,24 @@ Item {
     property string sub: ""
     /** Infobulle « i » (fenêtre Réglages) : seulement pour l'essentiel (conséquence, risque, comportement peu évident). Sans `info`, pas d'icône. */
     property string info: ""
+    /** Réglage de l'île (clé de Flags) modifié par cette ligne : un point d'accent s'affiche quand il diffère de sa valeur
+     *  d'origine (SettingsHint.defaults) ; un clic sur le point la rétablit (22/12/2026). Posé par annoter-flags.py. */
+    property string flag: ""
+    readonly property var flagDefault: srow.flag.length > 0 ? SettingsHint.defaults[srow.flag] : undefined
+    readonly property bool modified: {
+        if (!srow.tiled || srow.flagDefault === undefined) return false;
+        var v = Flags[srow.flag];
+        if (v === undefined) return false;
+        if (typeof v === "number" && typeof srow.flagDefault === "number") return Math.abs(v - srow.flagDefault) > 1e-6;
+        return v !== srow.flagDefault;
+    }
+    function shownDefault() {
+        var d = srow.flagDefault;
+        if (d === true) return "activé";
+        if (d === false) return "désactivé";
+        if (d === "") return "vide";
+        return String(d);
+    }
     /** Fenêtre Réglages : état ou précision courte affichée sous le nom (ex. « Clé prête · 3 instantanés »). */
     property string status: ""
     property bool last: false
@@ -66,7 +84,8 @@ Item {
         anchors.topMargin: 3 * srow.s
         anchors.bottomMargin: 3 * srow.s
         radius: srow.tiled ? (Ui.material ? 16 : 13) : 9 * srow.s
-        color: (srowHover.hovered || srow.focused) ? Theme.frameBg : "transparent"
+        // Material (fenêtre Réglages) : couche d'état M3 (8 % de la couleur du texte) au survol, comme Android (22/12/2026).
+        color: (srowHover.hovered || srow.focused) ? (srow.tiled && Ui.material ? Ui.stateLayer(Theme.cream, true, false) : Theme.frameBg) : "transparent"
         Behavior on color { ColorAnimation { duration: Motion.fast } }
     }
 
@@ -155,7 +174,7 @@ Item {
             spacing: 6
             Text {
                 text: srow.name
-                width: Math.min(implicitWidth, parent.width - (infoIcon.visible ? 22 : 0))
+                width: Math.min(implicitWidth, parent.width - (infoIcon.visible ? 22 : 0) - (modDot.visible ? 15 : 0))
                 elide: Text.ElideRight
                 color: Theme.cream
                 font.family: srow.tiled ? Theme.fontUi : Theme.font
@@ -179,6 +198,27 @@ Item {
                     title: srow.disabled && srow.disabledHint.length > 0 ? srow.disabledHint : srow.name
                     desc: srow.info
                     show: infoHover.hovered
+                }
+            }
+            // Réglage modifié : point d'accent ; survol = valeur d'origine dans la bande d'aide, clic = la rétablir.
+            Rectangle {
+                id: modDot
+                anchors.verticalCenter: parent.verticalCenter
+                visible: srow.modified
+                width: 7
+                height: 7
+                radius: 3.5
+                color: dotArea.containsMouse ? Theme.cream : Ui.accent
+                Behavior on color { ColorAnimation { duration: Motion.fast } }
+                MouseArea {
+                    id: dotArea
+                    anchors.fill: parent
+                    anchors.margins: -6
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onEntered: SettingsHint.set(modDot, "Modifié · clic sur le point : revenir à la valeur d'origine (" + srow.shownDefault() + ")")
+                    onExited: SettingsHint.set(modDot, "")
+                    onClicked: { Flags[srow.flag] = srow.flagDefault; SettingsHint.set(modDot, ""); }
                 }
             }
         }

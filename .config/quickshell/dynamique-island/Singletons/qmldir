@@ -10,6 +10,7 @@ singleton Backlight Backlight.qml
 singleton LockKeys LockKeys.qml
 singleton ScreenRec ScreenRec.qml
 singleton Sysmon Sysmon.qml
+singleton AlbumAccent AlbumAccent.qml
 singleton Dyn Dyn.qml
 singleton Weather Weather.qml
 singleton Events Events.qml
@@ -43,6 +44,10 @@ singleton ScreenShare ScreenShare.qml
 singleton RainAlert RainAlert.qml
 singleton SkyFx SkyFx.qml
 singleton Sounds Sounds.qml
+singleton Ambiance Ambiance.qml
+singleton PlugWatch PlugWatch.qml
+singleton Season Season.qml
+singleton MascotWatch MascotWatch.qml
 singleton JellyWatch JellyWatch.qml
 singleton NetHogs NetHogs.qml
 singleton ClipSmart ClipSmart.qml
@@ -69,7 +74,6 @@ singleton GitSync GitSync.qml
 singleton ArchMenu ArchMenu.qml
 singleton Casque Casque.qml
 singleton ThemeControl ThemeControl.qml
-singleton Profiles Profiles.qml
 singleton Presentation Presentation.qml
 singleton Cours Cours.qml
 singleton SshKeys SshKeys.qml
@@ -93,3 +97,6 @@ singleton ExtBrightness ExtBrightness.qml
 singleton WipeConfirm WipeConfirm.qml
 singleton Sauvegardes Sauvegardes.qml
 singleton DockPins DockPins.qml
+singleton Beat Beat.qml
+singleton YubiTouch YubiTouch.qml
+singleton AudioLevel AudioLevel.qml

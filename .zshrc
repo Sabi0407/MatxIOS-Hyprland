@@ -9,7 +9,7 @@ if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]
 fi
 
 # fastfetch au premier prompt : coupé tant que ~/.local/state/fastfetch.disabled existe (rm pour le remettre).
-if [[ $- == *i* && -t 1 && ! -e ~/.local/state/fastfetch.disabled ]] && command -v fastfetch >/dev/null 2>&1; then
+if [[ $- == *i* && -t 1 && ! -e ~/.local/state/fastfetch.disabled && -z $KITTY_PANNEAU ]] && command -v fastfetch >/dev/null 2>&1; then
   autoload -Uz add-zsh-hook
   __fastfetch_precmd() {
     add-zsh-hook -d precmd __fastfetch_precmd
@@ -305,3 +305,27 @@ export MOZ_ENABLE_WAYLAND=0
 export PATH="$PATH:/home/your-user/.lmstudio/bin"
 # End of LM Studio CLI section
 alias qwen='ollama run --think=false huihui_ai/qwen3-abliterated:8b'
+
+alias classer='/home/your-user/.config/Scripts/media/classer.py'
+
+# Confidentialité de l'historique : une commande qui commence par un espace n'y entre pas, et celles qui portent un
+# secret en clair (jeton, mot de passe, en-tête d'autorisation) ne sont jamais enregistrées dans ~/.zsh_history.
+setopt HIST_IGNORE_SPACE
+zshaddhistory() {
+  [[ $1 =~ '(X-Gotify-Key|Authorization:|[Pp]assword=|passwd=|--password|[Tt]oken=|api[_-]?key=|SECRET=)' ]] && return 1
+  return 0
+}
+
+# Fait trembler la fenêtre kitty quand une commande échoue (effet « screen-shake », voir kitty/nouveautes.conf).
+if [[ -n $KITTY_WINDOW_ID ]]; then
+  __secousse_avant() { __secousse_lancee=1 }
+  __secousse_apres() {
+    local s=$?
+    (( __secousse_lancee && s != 0 && s != 130 && s != 148 )) && printf '\a'
+    __secousse_lancee=0
+    return $s
+  }
+  autoload -Uz add-zsh-hook
+  add-zsh-hook preexec __secousse_avant
+  add-zsh-hook precmd __secousse_apres
+fi

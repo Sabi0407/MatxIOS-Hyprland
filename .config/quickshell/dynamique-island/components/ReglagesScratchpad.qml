@@ -89,14 +89,12 @@ Column {
         }
     }
 
-    Text {
+    ReglagesNote {
+        bad: true
         visible: page.message.length > 0
         width: parent.width
         text: page.message
         wrapMode: Text.WordWrap
-        color: Theme.stateBad
-        font.family: Theme.fontUi
-        font.pixelSize: 11
     }
 
     ReglagesGroupe {
@@ -121,7 +119,8 @@ Column {
                         value: page.opt(arow.modelData.id, "size")
                         onPicked: (v) => page.setOpt(arow.modelData.id, "size", v)
                     }
-                    ReglagesSelect {
+                    SettingsSeg {
+                        plain: true
                         width: 104
                         options: [{ label: "Gauche", value: "left" }, { label: "Centre", value: "center" }, { label: "Droite", value: "right" }]
                         value: page.opt(arow.modelData.id, "place")
@@ -138,6 +137,8 @@ Column {
             }
         }
         SettingsRow {
+            info: "Remet la liste des applis cachées et leurs réglages d'origine."
+            flag: "scratchApps"
             name: "Tout remettre par défaut"
             icon: "refresh"
             last: true
@@ -149,6 +150,7 @@ Column {
         title: "Animation"
 
         SettingsRow {
+            info: "Animation quand une appli cachée apparaît ou disparaît."
             name: "Ouverture et fermeture"
             icon: "sparkles"
             last: true
@@ -195,6 +197,8 @@ Column {
         note: "Fermées après ce délai passé cachées, pour rendre la RAM. Super+Maj+T rouvre la dernière fermée."
 
         SettingsRow {
+            info: "Ferme une appli cachée restée inutilisée pendant ce délai."
+            flag: "scratchIdleMin"
             name: "Fermer après"
             icon: "clock"
             last: Flags.scratchIdleMin === 0
@@ -232,6 +236,8 @@ Column {
         title: "Icônes dans l'île"
 
         SettingsRow {
+            info: "Un point sur l'icône de l'appli quand elle a des messages non lus."
+            flag: "scratchBadge"
             name: "Point des messages non lus"
             icon: "bell"
             last: true

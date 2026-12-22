@@ -365,6 +365,14 @@ function Timeline:render()
 			local rbx = mat_tax + (mat_tbx - mat_tax) * math.min(chapter_range['end'], state.duration) / state.duration
 			ass:rect(rax, ty, rbx, ty + th, {color = chapter_range.color, opacity = chapter_range.opacity * text_opacity, radius = th / 2})
 		end
+		-- Ajout local : repère de reprise (posé par scripts/reprise.lua via user-data/reprise/pos) à l'endroit où la lecture a repris.
+		local rp = mp.get_property_native('user-data/reprise/pos')
+		if type(rp) == 'number' and rp >= 0 and state.duration and state.duration > 0 and rp <= state.duration then
+			local rx = mat_tax + (mat_tbx - mat_tax) * rp / state.duration
+			local rw = math.max(2, round(2.5 * state.scale))
+			local rh = math.min(size * 0.5, th * 2.6)
+			ass:rect(rx - rw / 2, fcy - rh / 2, rx + rw / 2, fcy + rh / 2, {color = fg, opacity = 0.9 * text_opacity, radius = rw / 2})
+		end
 		if options.timeline_style == 'glass' then
 			-- Verre : bouton rond clair avec un halo translucide
 			local d = round(15 * state.scale)

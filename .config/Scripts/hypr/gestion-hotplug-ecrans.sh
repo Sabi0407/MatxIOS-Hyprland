@@ -703,6 +703,8 @@ gerer_evenement() {
   payload="${ligne#*>>}"
   mon="$(extraire_moniteur_evenement "$evenement" "$payload")"
   debug_journaliser "event=$evenement payload=$payload"
+  # Écran virtuel (essais, partage d'écran) : ce n'est pas un branchement. Ni mode, ni son, ni notification, ni fenêtres déplacées.
+  [[ "$mon" != HEADLESS-* ]] || return 0
   if [[ "$evenement" != "monitorremoved" && "$evenement" != "monitorremovedv2" ]]; then
     memoriser_workspace_actif_hotplug || true
   fi

@@ -17,8 +17,6 @@ Singleton {
     readonly property bool flat: material
     /** Formes d'île ondulées (Material + réglage « Formes ondulées »). */
     readonly property bool wavy: false   // formes de l'île et des bulles : toujours lisses (l'ondulation des formes a été retirée le 14/11/2026)
-    /** Barres de progression ondulées façon Android (Material + réglage « Progression ondulée ») : seule ondulation qui reste. */
-    readonly property bool waveBar: material && Flags.waveShape
     readonly property string styleScript: Quickshell.env("HOME") + "/.config/Scripts/system/ile/ui-style.sh"
     function setStyle(s) {
         if (Flags.uiStyle === s) return;
@@ -26,10 +24,18 @@ Singleton {
         Quickshell.execDetached([ui.styleScript, s]);
     }
 
+    /** Clarté du verre : un seul choix pour l'opacité (île, kitty, Thunar) et la luminosité du flou. Valeurs du flou : glass-preset.sh. */
+    function setClarity(c) {
+        Flags.glassClarity = c;
+        Flags.pillOpacity = c === "lisible" ? 0.70 : (c === "vitre" ? 0.32 : 0.45);
+        Quickshell.execDetached([Quickshell.env("HOME") + "/.config/Scripts/system/ile/glass-preset.sh", "liquid", "quiet", c]);
+    }
+
     /** Rétablit les réglages d'origine du verre liquide (opacité de l'île 45 %, applis 78 %, flou 14/3 lumineux, kitty et Thunar translucides ; la lisibilité du texte passe avant la transparence). */
     function resetGlass() {
         Flags.glassEffect = true;
-        Quickshell.execDetached(["sh", "-c", Quickshell.env("HOME") + "/.config/Scripts/system/ile/glass-preset.sh liquid quiet; notify-send -a Style -i preferences-desktop-theme-symbolic 'Verre liquide rétabli'"]);
+        Flags.glassClarity = "equilibre";
+        Quickshell.execDetached(["sh", "-c", Quickshell.env("HOME") + "/.config/Scripts/system/ile/glass-preset.sh liquid quiet equilibre; notify-send -a Style -i preferences-desktop-theme-symbolic 'Verre liquide rétabli'"]);
     }
 
     /** Fond des fenêtres et cartes : en Material, le même fond que l'île (pastille de l'heure) ; cartes = voile tonal par-dessus. */
@@ -37,9 +43,9 @@ Singleton {
     /** Verre liquide (Glass + « Verre liquide » activé) : fond de fenêtre translucide teinté, cartes en voile clair, liseré lumineux. */
     readonly property bool liquid: Theme.glassLiquid
     /** Liseré des bulles et cartes de l'île : noir en Glass classique, nul en Material, et clair en verre liquide (un verre a un bord lumineux, pas un cadre noir). */
-    readonly property color edge: flat ? "transparent" : (liquid ? Qt.rgba(1, 1, 1, 0.20) : "black")
+    readonly property color edge: flat ? "transparent" : (liquid ? Qt.rgba(1, 1, 1, 0.10) : "black")
     /** Reflet du bord haut des cartes (GlassHighlight) et balayage au survol (Capsule). */
-    readonly property color sheen: Qt.rgba(1, 1, 1, 0.30)
+    readonly property color sheen: Qt.rgba(1, 1, 1, 0.16)
     /** Couleur du bord spéculaire du verre liquide (GlassRim) : blanc à peine teinté par l'accent matugen, pour que la vitre prenne un peu de la couleur du thème. */
     readonly property color rimColor: Qt.tint(Qt.rgba(1, 1, 1, 1), Qt.alpha(Theme.vermLit, 0.14))
 
@@ -48,7 +54,10 @@ Singleton {
     readonly property var fs: ({ labelS: 10, labelM: 11.5, labelL: 12.5, bodyS: 11, bodyM: 12.5, title: 14 })
     /** Échelle de formes M3 : 4, 8, 12, 16, 28 et rond (≥ 100). En Glass, la valeur passe telle quelle. */
     function shape(px) {
-        if (!material || px >= 100 || px <= 0) return px;
+        if (px >= 100 || px <= 0) return px;
+        // Verre liquide : coins plus grands et concentriques façon iOS 26 (22/12/2026) : 10 petits boutons, 14 lignes,
+        // 20 tuiles et cartes, 26 grands panneaux (avant : 8 / 12 / 16 au maximum).
+        if (!material) return px <= 6 ? px : px <= 10 ? 10 : px <= 14 ? 14 : px <= 21 ? 20 : px <= 28 ? 26 : px;
         return px <= 6 ? 4 : px <= 10 ? 8 : px <= 14 ? 12 : px <= 21 ? 16 : 28;
     }
     /** Hauteur commune des puces (boutons d'action des toasts, filtres du journal, onglets du centre de notifications) : px avant échelle `s`. */
@@ -66,14 +75,21 @@ Singleton {
         titleS: [12.5, Font.DemiBold, 0.1], titleM: [14, Font.DemiBold, 0.15], titleL: [17, Font.Medium, 0],
         headlineS: [21, Font.Medium, 0], headlineL: [26, Font.DemiBold, 0], displayS: [32, Font.Medium, 0]
     })
-    /** Rôles M3 dérivés de l'accent matugen (le générateur n'écrit que primaire et surfaces) : secondaire désaturé,
-     *  tertiaire décalé de 60° de teinte, conteneurs teintés sur le fond des cartes, erreur. */
+    /** Rôles M3 (22/12/2026) : palette dynamique = les vrais rôles matugen (secondaire, tertiaire, erreur et leurs
+     *  conteneurs, comme Android). Hors palette dynamique, ou pendant un morceau (l'accent suit alors la pochette) :
+     *  dérivés de l'accent (secondaire désaturé, tertiaire décalé de 60° de teinte, conteneurs teintés sur le fond des cartes). */
+    readonly property bool m3Roles: Theme.dyn && AlbumAccent.color === ""
     readonly property real accHue: Theme.vermLit.hslHue >= 0 ? Theme.vermLit.hslHue : 0.6
-    readonly property color secondary: Qt.hsla(accHue, Math.max(0.10, Theme.vermLit.hslSaturation * 0.35), Theme.vermLit.hslLightness, 1)
-    readonly property color tertiary: Qt.hsla((accHue + 0.17) % 1, Math.min(0.65, Math.max(0.3, Theme.vermLit.hslSaturation * 0.8)), Theme.vermLit.hslLightness, 1)
-    readonly property color secondaryContainer: Qt.tint(Theme.cardTop, Qt.alpha(secondary, 0.30))
-    readonly property color tertiaryContainer: Qt.tint(Theme.cardTop, Qt.alpha(tertiary, 0.30))
-    readonly property color errorContainer: Qt.tint(Theme.cardTop, Qt.alpha(Theme.stateBad, 0.30))
+    readonly property color secondary: m3Roles ? Dyn.secondary : Qt.hsla(accHue, Math.max(0.10, Theme.vermLit.hslSaturation * 0.35), Theme.vermLit.hslLightness, 1)
+    readonly property color tertiary: m3Roles ? Dyn.tertiary : Qt.hsla((accHue + 0.17) % 1, Math.min(0.65, Math.max(0.3, Theme.vermLit.hslSaturation * 0.8)), Theme.vermLit.hslLightness, 1)
+    readonly property color secondaryContainer: m3Roles ? Dyn.secondaryContainer : Qt.tint(Theme.cardTop, Qt.alpha(secondary, 0.30))
+    readonly property color tertiaryContainer: m3Roles ? Dyn.tertiaryContainer : Qt.tint(Theme.cardTop, Qt.alpha(tertiary, 0.30))
+    readonly property color errorContainer: m3Roles ? Dyn.errorContainer : Qt.tint(Theme.cardTop, Qt.alpha(Theme.stateBad, 0.30))
+    /** Texte et icônes posés sur ces conteneurs (rôles « on_* » de M3 ; nommés « ink* », voir Dyn.qml). */
+    readonly property color inkSecondaryContainer: m3Roles ? Dyn.inkSecondaryContainer : Theme.cream
+    readonly property color inkTertiaryContainer: m3Roles ? Dyn.inkTertiaryContainer : Theme.cream
+    readonly property color inkErrorContainer: m3Roles ? Dyn.inkErrorContainer : Theme.cream
+    readonly property color error: m3Roles ? Dyn.error : Theme.stateBad
     /** Contour des boutons « outlined » M3 et des champs : le contour matugen. */
     readonly property color outlineColor: Qt.alpha(Theme.cream, 0.28)
     /** Anneau de focus clavier (3 px, secondaire). */
@@ -98,7 +114,7 @@ Singleton {
     }
     /** Élévation par la teinte (M3) : plus la surface est haute, plus elle est claire, au lieu d'une ombre plus forte. Niveaux 0 à 5 ; Glass : le fond de la carte, inchangé. */
     function elev(level) {
-        var k = [0, 0.05, 0.08, 0.11, 0.12, 0.14][Math.max(0, Math.min(5, level))] * depthK;
+        var k = [0, 0.05, 0.08, 0.11, 0.12, 0.14][Math.max(0, Math.min(5, level))] * reliefK;
         return Qt.tint(Theme.cardTop, Qt.alpha(Theme.cream, k));
     }
     /** Fond (haut/bas du dégradé) des bulles et cartes : niveau 1 en Material, verre de l'île en Glass. */
@@ -112,7 +128,10 @@ Singleton {
     readonly property color glassTop: liquid ? veil(Theme.cardTop, wallTop, 0.10, fillAlpha, 0.05) : fillTop
     readonly property color glassBot: liquid ? veil(Theme.cardBot, wallTop, 0.06, fillAlpha, 0) : fillBot
     /** Opacité des CARTES en verre liquide : celle de la zone haut-centre du fond (là où elles s'ouvrent), jamais sous 52 % : une fenêtre claire passant derrière ne doit pas rendre le texte illisible. */
-    readonly property real cardAlpha: Math.max(0.52, glassAlpha(wallCard))
+    readonly property real cardVeilAlpha: Math.max(0.52, glassAlpha(wallCard))
+    readonly property real cardAlpha: liquid && Flags.opaqueIsland ? 1 : cardVeilAlpha
+    /** Carte ouverte d'un dock de coin : même verre que les cartes, plein si ce dock est réglé sur « Opaque » (indépendant de l'île). */
+    function cornerGlass(solid, bottom) { return veil(bottom ? Theme.cardBot : Theme.cardTop, wallCardColor, bottom ? 0.06 : 0.10, solid ? 1 : cardVeilAlpha, bottom ? 0 : 0.05); }
     /** Voile du DOCK (bas de l'écran) : la teinte et la luminosité de la bande basse du fond, pas celles du haut. */
     readonly property real dockAlpha: Math.max(0.5, glassAlpha(wallBot))
     readonly property color dockGlassTop: material ? fillTop : veil(Theme.cardTop, wallBotColor, 0.10, dockAlpha, 0.05)
@@ -142,7 +161,8 @@ Singleton {
     property real wallMid: 0.5
     Behavior on wallMid { NumberAnimation { duration: Motion.ms(600) } }
     /** Opacité du verre de l'île : le réglage de l'utilisateur (Flags.pillOpacity), relevé jusqu'à +25 points en verre liquide quand le fond d'écran gêne la lecture (fond clair sous un verre sombre, fond sombre sous un verre clair). Sans effet en Material. */
-    readonly property real fillAlpha: liquid ? glassAlpha(wallTopLum) : Flags.pillOpacity
+    readonly property real baseAlpha: liquid ? glassAlpha(wallTopLum) : Flags.pillOpacity
+    readonly property real fillAlpha: liquid && Flags.opaqueIsland ? 1 : baseAlpha
     Behavior on wallLum { NumberAnimation { duration: Motion.ms(600) } }
     /** Luminosité du fond d'écran par zone (verre liquide) : bande haute (pilule, bulles, capsules), zone haut-centre (cartes qui s'ouvrent sous l'île), bande basse (dock) + couleurs moyennes de ces deux dernières. */
     property real wallTopLum: 0.5
@@ -229,9 +249,11 @@ Singleton {
     readonly property color winTop: material ? surface : (liquid ? Qt.rgba(1, 1, 1, 0.06) : Theme.cardTop)
     readonly property color winBot: material ? surface : (liquid ? Qt.rgba(1, 1, 1, 0.015) : Theme.cardBot)
     readonly property color cardBotFill: liquid ? Qt.rgba(1, 1, 1, 0.035) : (flat ? card : Qt.darker(Theme.cardTop, 1.07))
-    readonly property color cardRim: liquid ? (Qt.rgba(1, 1, 1, 0.17)) : Theme.border
+    readonly property color cardRim: liquid ? (Qt.rgba(1, 1, 1, 0.08)) : Theme.border
     /** Material : facteur d'intensité du voile tonal (Réglages › Apparence › Intensité du fond). */
     readonly property real depthK: [0.65, 1, 1.45][Math.max(0, Math.min(2, Flags.materialDepth))] * (Theme.deep ? 0.6 : 1)
+    /** Relief des surfaces (cartes, menus, fenêtres) : aucun en « Noir profond », tout est en noir pur ; les contrôles gardent leur voile (depthK). */
+    readonly property real reliefK: Theme.deep ? 0 : depthK
     /** Contrôles (boutons, menus, pastilles) : Material = remplissage tonal sans contour ; Glass = contour fin. */
     /** Champs de saisie : Material = remplissage tonal arrondi sans contour ; Glass = fond sombre à contour fin. */
     readonly property color field: material ? Qt.alpha(Theme.cream, 0.13 * depthK) : (liquid ? (Qt.rgba(0, 0, 0, 0.22)) : Theme.cardBot)
@@ -240,8 +262,8 @@ Singleton {
     readonly property color faintText: liquid ? Theme.subtle : Theme.faint
     readonly property color tonal: Qt.alpha(Theme.cream, 0.10 * depthK)
     readonly property color tonalHover: Qt.alpha(Theme.cream, 0.17 * depthK)
-    readonly property color card: material ? Qt.tint(Theme.cardTop, Qt.alpha(Theme.cream, 0.07 * depthK)) : (liquid ? Qt.rgba(1, 1, 1, 0.085) : Theme.cardTop)
-    readonly property color popup: material ? Qt.tint(Theme.cardTop, Qt.alpha(Theme.cream, 0.12 * depthK)) : Theme.cardTop
+    readonly property color card: material ? Qt.tint(Theme.cardTop, Qt.alpha(Theme.cream, 0.07 * reliefK)) : (liquid ? Qt.rgba(1, 1, 1, 0.085) : Theme.cardTop)
+    readonly property color popup: material ? Qt.tint(Theme.cardTop, Qt.alpha(Theme.cream, 0.12 * reliefK)) : Theme.cardTop
 
     /** Contrôles « épais » (curseurs à poignée, pastilles d'icônes, tuiles) : Material et verre liquide partagent la même géométrie ; la couleur et la poignée diffèrent. */
     readonly property bool bold: material || liquid
@@ -269,20 +291,20 @@ Singleton {
 
     /** États « activé » : conteneur primaire matugen (plus profond et plus sombre que l'accent clair), texte clair par-dessus. */
     readonly property color activeFill: Theme.vermDeep
+    /** Bouton activé (nuit, ne pas déranger, Wi-Fi…) : bleu de la palette du fond d'écran, en foncé et opaque. */
+    readonly property color deepOn: Qt.darker(Theme.vermDeep, 1.5)
     /** Texte sur le remplissage actif : clair sur fond foncé, sombre sur fond clair (contraste garanti en thème clair comme sombre). */
     readonly property color activeText: Theme.vermDeep.hslLightness < 0.55 ? "#ffffff" : "#1d1814"
 
     /** Fenêtre Réglages. Material : fond plus sombre que les autres fenêtres, cartes tonales sans contour, grands arrondis. Verre liquide : cartes de verre à liseré spéculaire. */
     readonly property color setBg: material ? Qt.darker(surface, 1.35) : winFill
-    readonly property color setCard: material ? Qt.tint(setBg, Qt.alpha(Theme.cream, 0.08 * depthK)) : card
-    readonly property int rGroup: material ? 24 : 22
-    /** Densité de la fenêtre Réglages (Apparence › Style). */
-    readonly property bool dense: Flags.settingsDense
-    readonly property int rowMin: Math.round((material ? 54 : 44) * (dense ? 0.84 : 1))
-    readonly property int pageGap: Math.round((material ? 26 : 18) * (dense ? 0.8 : 1))
-    readonly property int groupGap: Math.round((material ? 12 : 8) * (dense ? 0.75 : 1))
-    readonly property int rCard: material ? 16 : 14
-    readonly property int rRow: material ? 12 : 9
+    readonly property color setCard: material ? Qt.tint(setBg, Qt.alpha(Theme.cream, 0.08 * reliefK)) : card
+    readonly property int rGroup: material ? 24 : 16
+    readonly property int rowMin: material ? 54 : 44
+    readonly property int pageGap: material ? 26 : 18
+    readonly property int groupGap: material ? 12 : 8
+    readonly property int rCard: 16
+    readonly property int rRow: 12
     readonly property int rCtl: 14
 
     /** Page et catégorie affichées (posées par ReglagesPanel). */
@@ -303,6 +325,28 @@ Singleton {
         return Qt.hsla(h < 0 ? h + 1 : h, sat, l, 1);
     }
     readonly property color accent: colorOf(cat)
+
+    // ── Teintes par type de contenu ───────────────────────────────────
+    /** Décalage de teinte (0 à 1) par type de contenu (presse-papier, fichiers, liens…), à partir de l'accent matugen comme colorOf() pour les catégories de Réglages. */
+    readonly property var kindHue: ({ url: 0.0, link: 0.0, folder: 0.12, doc: 0.22, magnet: 0.18, code: 0.34, command: 0.34, date: 0.45, audio: 0.5, video: 0.62, image: 0.78, archive: 0.9 })
+    /** Couleur d'accent décalée de `shift` en teinte ; clarté et saturation bornées pour rester lisibles. `force` : ignore « Couleurs par catégorie ». */
+    function tintAt(shift, force) {
+        var b = Theme.vermLit;
+        if (!force && !Flags.categoryColors) return b;
+        var h = (accHue + shift) % 1;
+        var l = Math.max(0.58, Math.min(0.7, b.hslLightness));
+        var sat = Math.max(0.42, Math.min(0.7, b.hslSaturation));
+        return Qt.hsla(h < 0 ? h + 1 : h, sat, l, 1);
+    }
+    /** Teinte d'un type de contenu (« text » et inconnus : transparente = tuile neutre). */
+    function kindTint(k) { var h = kindHue[k]; return h === undefined ? "transparent" : tintAt(h, false); }
+    /** Teinte stable tirée d'un texte (monogramme des applis sans icône) : toujours variée, même sans couleurs par catégorie. */
+    function seedTint(str) {
+        var h = 7;
+        str = String(str || "");
+        for (var i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) % 997;
+        return tintAt((h % 100) / 100, true);
+    }
 
     // ── Groupes pliés ─────────────────────────────────────────────────
     property var folds: ({})

@@ -64,11 +64,13 @@ Column {
                 last: lrow.index === page.listeners.length - 1
                 Row {
                     spacing: 12
-                    ReglagesCurseur {
+                    ReglagesSlider {
+                        from: 0; to: 1; step: 0.01; continuous: true
+                        format: function (v) { return Math.round(v * 1 * 100) + " %"; }
                         anchors.verticalCenter: parent.verticalCenter
                         trackWidth: 130
                         value: lrow.modelData.audio ? lrow.modelData.audio.volume : 0
-                        onMoved: (v) => { if (lrow.modelData.audio) lrow.modelData.audio.volume = v; }
+                        onCommitted: (v) => { if (lrow.modelData.audio) lrow.modelData.audio.volume = v; }
                     }
                     LinkToggle {
                         anchors.verticalCenter: parent.verticalCenter
@@ -103,11 +105,13 @@ Column {
                 last: prow.index === page.players.length - 1
                 Row {
                     spacing: 12
-                    ReglagesCurseur {
+                    ReglagesSlider {
+                        from: 0; to: 1; step: 0.01; continuous: true
+                        format: function (v) { return Math.round(v * 1 * 100) + " %"; }
                         anchors.verticalCenter: parent.verticalCenter
                         trackWidth: 130
                         value: prow.modelData.audio ? prow.modelData.audio.volume : 0
-                        onMoved: (v) => { if (prow.modelData.audio) prow.modelData.audio.volume = v; }
+                        onCommitted: (v) => { if (prow.modelData.audio) prow.modelData.audio.volume = v; }
                     }
                     LinkToggle {
                         anchors.verticalCenter: parent.verticalCenter

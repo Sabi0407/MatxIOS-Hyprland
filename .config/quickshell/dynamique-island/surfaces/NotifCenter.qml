@@ -24,7 +24,6 @@ PillSurface {
     implicitWidth: 320 * root.s
     implicitHeight: Notifs.groups.length > 0 ? listFrame.y + listFrame.height : header.y + header.height
 
-    // Le journal (7 jours, recherche, filtre par appli) vit dans Réglages › Notifications › Journal.
     onActiveChanged: if (active) Notifs.markAllSeen()
 
     Item {
@@ -55,13 +54,14 @@ PillSurface {
                 text: "· " + Notifs.count
                 color: Theme.faint
                 font.family: Theme.font
-                font.pixelSize: 9.5 * root.s
+                font.pixelSize: 10 * root.s
                 font.weight: Font.Medium
             }
         }
 
         GlyphIcon {
             id: clearIcon
+            transform: PressScale { item: clearIcon; depth: 0.2; pressed: clearArea.pressed }
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             visible: Notifs.count > 0

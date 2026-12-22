@@ -58,8 +58,8 @@ glass = flags.get("glassEffect", True)
 if style == "material":
     tinted = flags.get("tintSurfaces", True) and flags.get("islandMatugen", True)
     if flags.get("deepBlack", True):
-        # « Noir profond » : Theme.cardTop = tintOf("#050505", 0.03) (surfaces quasi noires, à peine teintées).
-        base = [5, 5, 5]
+        # « Noir profond » : noir pur, comme Theme.cardTop dans l'île.
+        base = [0, 0, 0]
         if tinted:
             base = mix(base, primary, min(0.6, 0.03 * flags.get("tintAmount", 100) / 100))
     else:

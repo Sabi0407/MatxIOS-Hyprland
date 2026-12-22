@@ -50,7 +50,7 @@ Item {
             text: "Sauvegarde USB"
             color: Theme.dim
             font.family: Theme.font
-            font.pixelSize: 8.5 * root.s
+            font.pixelSize: 10 * root.s
             font.weight: Font.DemiBold
             font.capitalization: Font.AllUppercase
             font.letterSpacing: 1.4 * root.s

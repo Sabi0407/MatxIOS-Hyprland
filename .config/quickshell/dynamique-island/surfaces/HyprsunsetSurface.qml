@@ -82,7 +82,7 @@ PillSurface {
                 text: NightLight.warmNow ? "ACTIF" : "INACTIF"
                 color: NightLight.warmNow ? Theme.onGlow : Theme.dim
                 font.family: Theme.font
-                font.pixelSize: 9.5 * root.s
+                font.pixelSize: 10 * root.s
                 font.weight: Font.Bold
             }
         }

@@ -7,7 +7,7 @@ import Quickshell.Io
  * Bascule du thème (dynamique, manuel ; il n'y a plus de thème clair), partagée par la page
  * Thème de l'île (ThemeSurface) et la fenêtre Réglages : écrire
  * Flags.paletteMode ne suffit pas, il faut régénérer la palette (wallcolors.py
- * ou generate-dynamique-island-colors.sh) puis recharger Hyprland, ghostty et
+ * ou generate-dynamique-island-colors.sh) puis recharger Hyprland et
  * kitty. En manuel, chaque changement de teinte / saturation reconstruit la
  * palette, avec un délai pour qu'un glissement ne lance pas un calcul par pixel.
  */
@@ -26,7 +26,7 @@ Singleton {
     property string modeArg: "dark"
     property string satArg: String(Flags.manualSat)
 
-    readonly property string reloadTail: "hyprctl reload >/dev/null 2>&1; busctl --user call com.mitchellh.ghostty /com/mitchellh/ghostty org.gtk.Actions Activate \"sava{sv}\" reload-config 0 0 >/dev/null 2>&1; command -v kitty >/dev/null 2>&1 && kitty @ set-colors \"$HOME/.cache/dynamique-island/kitty-colors\" >/dev/null 2>&1; \"$HOME/.config/Scripts/pywal/generate-kitty-colors.sh\" >/dev/null 2>&1 || true; ( \"$HOME/.config/Scripts/pywal/generate-spicetify-colors.sh\" >/dev/null 2>&1 & )"
+    readonly property string reloadTail: "hyprctl reload >/dev/null 2>&1; \"$HOME/.config/Scripts/pywal/generate-kitty-colors.sh\" >/dev/null 2>&1 || true; ( \"$HOME/.config/Scripts/pywal/generate-spicetify-colors.sh\" >/dev/null 2>&1 & )"
 
     /** Une génération de palette est en cours. */
     readonly property bool busy: darkProc.running || engineProc.running
@@ -78,6 +78,21 @@ Singleton {
             if (Flags.paletteMode === "manual")
                 root.applyManual();
         }
+        // « Noir profond » et style (Material / verre liquide) choisissent les surfaces écrites par wallcolors.py
+        // (noires, ou Material 3 comme Android) : on régénère la palette (22/12/2026).
+        function onDeepBlackChanged() { root.regenSurfaces(); }
+        function onUiStyleChanged() { root.regenSurfaces(); }
+    }
+
+    function regenSurfaces() {
+        if (root.mode === "dark")
+            surfTimer.restart();
+    }
+    Timer {
+        id: surfTimer
+        interval: 400
+        repeat: false
+        onTriggered: darkProc.running = true
     }
 
     Timer {

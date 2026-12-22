@@ -329,7 +329,11 @@ EOF
   color: var(--toolbar-color) !important;
 }
 
-#urlbar,
+/* #urlbar lui-même reste sans fond : c’est un rectangle, il dépasserait des coins arrondis. */
+#urlbar {
+  color: var(--toolbar-field-color) !important;
+}
+
 #searchbar,
 .searchbar-textbox,
 #urlbar-background {
@@ -424,6 +428,8 @@ apply_pywalfox_css_to_profiles "$HOME/.mozilla/firefox"
 apply_pywalfox_css_to_profiles "$HOME/.librewolf"
 # Profil Firefox « Cours » (hors profiles.ini, voir mode cours) : mêmes feuilles de style que le perso.
 [ -d "$HOME/.mozilla/firefox-cours" ] && write_pywalfox_css "$HOME/.mozilla/firefox-cours"
+# Verre liquide de la barre, dans la couleur du nouveau fond.
+"$(dirname "${BASH_SOURCE[0]}")/firefox-glass.sh" || true
 
 # Palette envoyée à l'extension (ses couleurs d'accent viennent des emplacements color1 à color6 / color9 à color14 de wal,
 # où wal-matugen met des teintes rouge/vert/bleu… destinées au terminal) : on y met l'accent de l'île, et le fond, le texte

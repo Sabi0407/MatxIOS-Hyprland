@@ -151,7 +151,7 @@ Column {
                 Rectangle {
                     width: parent.width
                     height: 34
-                    radius: 12
+                    radius: Ui.shape(12)
                     color: Theme.cardBot
                     border.width: 1
                     border.color: pickInput.activeFocus ? Qt.alpha(Theme.vermLit, 0.6) : "transparent"
@@ -181,11 +181,10 @@ Column {
                         clip: true
                         Keys.onEscapePressed: picker.open = false
                         onAccepted: if (picker.matches.length > 0) { page.startupRun(["add", picker.matches[0].id]); picker.open = false; }
-                        Text {
+                        ReglagesNote {
                             visible: pickInput.text === ""
                             anchors.verticalCenter: parent.verticalCenter
                             text: "Nom de l'appli…"
-                            color: Theme.faint
                             font: pickInput.font
                         }
                     }
@@ -273,7 +272,7 @@ Column {
         property bool selected: false
         signal clicked()
         height: 34
-        radius: 8
+        radius: Ui.shape(8)
         color: line.selected ? Qt.alpha(Theme.vermLit, 0.14) : (lineArea.containsMouse ? Theme.frameBg : "transparent")
         Row {
             anchors.left: parent.left

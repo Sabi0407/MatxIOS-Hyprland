@@ -1,27 +1,23 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Controls
 import Quickshell
 import "../Singletons"
 import "../components"
 
 /**
- * Calendar surface: the month grid and an event editor that grows out to the
- * right when a day is picked. Weather now lives in its own surface.
+ * Surface calendrier : la grille du mois, et à droite le détail du jour choisi.
  *
- * The centre is the month grid (header with month/year and prev/next nav, weekday
- * row, day cells sized to exactly the rows the month needs). Today keeps its warm
- * frame and the Ame ring; a day that holds a stored event marks its number warm
- * with a small ember dot. Public holidays tint the day number, school holidays
- * (Flags.schoolZone) lay a soft band under their days (Holidays.qml). To the right, selecting a day slides open an editor
- * listing that day's events with a delete tap and an add form (start, end, title).
+ * La grille a l'en-tête (mois, année, flèches), la rangée des jours de la semaine et les cases du mois, sur
+ * exactement le nombre de lignes nécessaire. Aujourd'hui garde son cadre, l'anneau Ame marque le jour choisi.
+ * Un petit point sous le chiffre signale un événement, le chiffre prend la teinte d'accent un jour férié,
+ * et une bande douce relie les jours de vacances scolaires (zone Flags.schoolZone, voir Holidays.qml).
+ * Sous la grille : les comptes à rebours (examens, rendus).
  *
- * The date math (offset/monthLen/rows/today/shiftMonth/resetToday) is unchanged;
- * the grid is wrapped, not rewritten. implicitWidth sums the visible panels so the
- * pill morphs wider as the editor opens; implicitHeight still drives the height
- * down to the live row count. View date resets to the real today on every open,
- * and Ame keeps targeting today via ameForm/amePoint.
+ * Choisir un jour ouvre à droite sa date, le férié ou les vacances, ses événements (Proton en lecture seule, les
+ * rappels locaux ont une croix pour être supprimés) et « Ajouter dans Proton ». implicitWidth additionne les
+ * panneaux visibles : la pilule s'élargit à l'ouverture du détail. La date affichée revient à aujourd'hui à
+ * chaque ouverture.
  */
 PillSurface {
     id: root
@@ -50,44 +46,17 @@ PillSurface {
 
     readonly property bool editorShown: selectedDate.length > 0
 
-    /**
-     * Selection: selectedDate is the picked day (and a span's start), selEndDate
-     * the span's last day or "" for a single day. pickingEnd arms the grid so the
-     * next day click closes the span; hoverDay previews that span live while the
-     * pointer moves. Keys are zero-padded "YYYY-MM-DD" so a string compare spans
-     * them, even across months.
-     */
+    /** Jour choisi (« AAAA-MM-JJ », vide = aucun) : ouvre le détail à droite. */
     property string selectedDate: ""
-    property string selEndDate: ""
-    property bool pickingEnd: false
-    property int hoverDay: 0
 
-    /** Span end the grid paints: the live hover while arming, else the set end. */
-    readonly property string rangeEndKey: pickingEnd && hoverDay > 0 ? dateKey(hoverDay) : selEndDate
-    readonly property string rangeLo: {
-        if (selectedDate.length === 0) return "";
-        var b = rangeEndKey;
-        if (b.length === 0) return selectedDate;
-        return selectedDate < b ? selectedDate : b;
-    }
-    readonly property string rangeHi: {
-        if (selectedDate.length === 0) return "";
-        var b = rangeEndKey;
-        if (b.length === 0) return selectedDate;
-        return selectedDate < b ? b : selectedDate;
-    }
-    function inRange(key) {
-        return key.length > 0 && rangeLo.length > 0 && key >= rangeLo && key <= rangeHi;
-    }
-
-    /** "ddd d MMM" for a single day, "d MMM" without the weekday. */
+    /** « sam. 5 déc. » (avec le jour de la semaine) ou « 5 déc. ». */
     function fmtDay(key, dow) {
         var p = key.split("-");
         var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
         return loc.toString(d, dow ? "ddd d MMM" : "d MMM");
     }
 
-    /** "22–25 Jun" within a month, "29 Jun – 2 Jul" across one. */
+    /** « 22–25 déc. » dans un même mois, « 29 déc. – 2 janv. » à cheval sur deux. */
     function fmtSpan(loKey, hiKey) {
         var lp = loKey.split("-");
         var hp = hiKey.split("-");
@@ -98,13 +67,25 @@ PillSurface {
         return fmtDay(loKey, false) + " – " + fmtDay(hiKey, false);
     }
 
+    /** Un élément par jour du mois affiché : {ev: événement ?, ferie: nom, vac: vacances ?}. Calculé une fois par mois (et à chaque
+     *  synchro) au lieu d'une recherche par case ; les cases n'ont plus qu'à lire. */
+    readonly property var monthInfo: {
+        var out = [];
+        for (var d = 1; d <= monthLen; d++) {
+            var k = dateKey(d);
+            out.push({ ev: Events.hasEvents(k), ferie: Holidays.ferie(k), vac: Holidays.vacation(k) !== "" });
+        }
+        return out;
+    }
+    function infoAt(day) { return monthInfo[day - 1] || null; }
+    function vacAt(day) { var i = monthInfo[day - 1]; return i ? i.vac : false; }
+
     /** Comptes à rebours (examens, rendus : Agenda.countdowns) sous la grille. */
     readonly property real countdownH: Agenda.countdowns.length > 0 ? (10 + Agenda.countdowns.length * 16) * s : 0
     readonly property real gridHeight: grid.y + rows * cellH + (rows - 1) * rowGap + countdownH
 
-    /** The editor adds its column plus a divider gutter only when visible. */
-    implicitWidth: gridW
-        + (editorShown ? editorW + gutter : 0)
+    /** Le détail ajoute sa colonne et une gouttière de séparation seulement quand il est visible. */
+    implicitWidth: gridW + (editorShown ? editorW + gutter : 0)
 
     implicitHeight: editorShown ? Math.max(gridHeight, edCol.implicitHeight) : gridHeight
 
@@ -112,11 +93,9 @@ PillSurface {
         && viewYear === today.getFullYear()
 
     /**
-     * Ame is the focus cursor: it rings the picked day, or today when this month
-     * is in view with nothing picked. Browsing another month with nothing picked
-     * leaves no focus, so the bead parks as a soul ember on the 暦 header glyph
-     * (the calendar's lantern, mirroring Sysmon) rather than floating over a
-     * random date cell — which is what read as Ame jumping somewhere random.
+     * Ame est le curseur : il entoure le jour choisi, ou aujourd'hui quand le mois affiché le contient et que rien n'est
+     * choisi. Sur un autre mois sans sélection, il se pose en braise sur le glyphe 暦 de l'en-tête plutôt que de flotter
+     * au-dessus d'une case au hasard.
      */
     readonly property bool selectedInView: selectedDate.length > 0
         && Number(selectedDate.split("-")[1]) === viewMonth + 1
@@ -159,7 +138,7 @@ PillSurface {
             && viewYear === today.getFullYear();
     }
 
-    /** "YYYY-MM-DD" for a day number in the viewed month, zero-padded for keys. */
+    /** « AAAA-MM-JJ » pour un numéro de jour du mois affiché (clé à zéros devant). */
     function dateKey(day) {
         var m = viewMonth + 1;
         var mm = m < 10 ? "0" + m : "" + m;
@@ -174,49 +153,19 @@ PillSurface {
         while (m > 11) { m -= 12; y += 1; }
         viewMonth = m;
         viewYear = y;
-        hoverDay = 0;
-        if (!pickingEnd) {
-            selectedDate = "";
-            selEndDate = "";
-        }
+        selectedDate = "";
     }
 
     function resetToday() {
         viewYear = today.getFullYear();
         viewMonth = today.getMonth();
         selectedDate = "";
-        selEndDate = "";
-        pickingEnd = false;
-        hoverDay = 0;
     }
 
-    /**
-     * Click handling: while arming a span the next click sets its end (clicking
-     * the start again drops the span); a click below the start swaps the two so
-     * the earlier day stays the start. Otherwise it toggles a single day and
-     * re-clicking the open day closes the editor.
-     */
+    /** Clic sur un jour : l'ouvre, ou referme le détail si c'était déjà le jour ouvert. */
     function selectDay(day) {
         var key = dateKey(day);
-        if (pickingEnd) {
-            pickingEnd = false;
-            hoverDay = 0;
-            if (key === selectedDate)
-                selEndDate = "";
-            else if (key < selectedDate) {
-                selEndDate = selectedDate;
-                selectedDate = key;
-            } else {
-                selEndDate = key;
-            }
-            return;
-        }
-        if (selectedDate === key && selEndDate.length === 0) {
-            selectedDate = "";
-            return;
-        }
-        selectedDate = key;
-        selEndDate = "";
+        selectedDate = selectedDate === key ? "" : key;
     }
 
     onActiveChanged: if (active) resetToday()
@@ -236,23 +185,18 @@ PillSurface {
             anchors.right: parent.right
             height: 24 * root.s
 
-            Row {
+            Text {
+                id: monthLabel
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 8 * root.s
-
-                Text {
-                    id: monthLabel
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: root.loc.standaloneMonthName(root.viewMonth, Locale.LongFormat)
-                        + " " + root.viewYear
-                    color: Theme.subtle
-                    font.family: Theme.font
-                    font.pixelSize: 11 * root.s
-                    font.weight: Font.DemiBold
-                    font.capitalization: Font.AllUppercase
-                    font.letterSpacing: 1.0 * root.s
-                }
+                text: root.loc.standaloneMonthName(root.viewMonth, Locale.LongFormat)
+                    + " " + root.viewYear
+                color: Theme.subtle
+                font.family: Theme.font
+                font.pixelSize: 11 * root.s
+                font.weight: Font.DemiBold
+                font.capitalization: Font.AllUppercase
+                font.letterSpacing: 1.0 * root.s
             }
 
             Row {
@@ -282,6 +226,7 @@ PillSurface {
                             stroke: 1.8
                         }
 
+                        transform: PressScale { item: nav; depth: 0.14; pressed: navArea.pressed }
                         MouseArea {
                             id: navArea
                             anchors.fill: parent
@@ -326,7 +271,7 @@ PillSurface {
                         text: root.loc.standaloneDayName((wd.index + 1) % 7, Locale.NarrowFormat)
                         color: wd.weekend ? Theme.faint : Theme.dim
                         font.family: Theme.font
-                        font.pixelSize: 9 * root.s
+                        font.pixelSize: 10 * root.s
                         font.weight: Font.Medium
                         font.letterSpacing: 0.5 * root.s
                     }
@@ -357,21 +302,13 @@ PillSurface {
                     readonly property int dayNum: index - root.offset + 1
                     readonly property bool inMonth: dayNum >= 1 && dayNum <= root.monthLen
                     readonly property bool current: inMonth && root.isToday(dayNum)
-                    readonly property string dayKey: inMonth ? root.dateKey(dayNum) : ""
-                    readonly property bool hasEvent: inMonth && Events.hasEvents(cell.dayKey)
-                    readonly property string ferie: Holidays.ferie(cell.dayKey)
-                    readonly property bool vac: inMonth && Holidays.vacation(cell.dayKey) !== ""
+                    readonly property var info: inMonth ? root.infoAt(dayNum) : null
+                    readonly property bool hasEvent: info !== null && info.ev
+                    readonly property string ferie: info !== null ? info.ferie : ""
+                    readonly property bool vac: info !== null && info.vac
                     // Bande des vacances : arrondie à ses extrémités (et en bout de ligne).
-                    readonly property bool vacPrev: cell.vac && cell.weekday > 0 && cell.dayNum > 1
-                        && Holidays.vacation(root.dateKey(cell.dayNum - 1)) !== ""
-                    readonly property bool vacNext: cell.vac && cell.weekday < 6 && cell.dayNum < root.monthLen
-                        && Holidays.vacation(root.dateKey(cell.dayNum + 1)) !== ""
-                    readonly property bool sel: inMonth && root.inRange(cell.dayKey)
-                    readonly property bool selEdge: cell.sel
-                        && (cell.dayKey === root.rangeLo || cell.dayKey === root.rangeHi)
-                    readonly property int ghostNum: dayNum < 1
-                        ? root.daysInMonth(root.viewYear, root.viewMonth - 1) + dayNum
-                        : dayNum - root.monthLen
+                    readonly property bool vacPrev: vac && weekday > 0 && dayNum > 1 && root.vacAt(dayNum - 1)
+                    readonly property bool vacNext: vac && weekday < 6 && dayNum < root.monthLen && root.vacAt(dayNum + 1)
 
                     Rectangle {
                         visible: cell.vac
@@ -386,48 +323,38 @@ PillSurface {
                         bottomRightRadius: cell.vacNext ? 0 : height / 2
                     }
 
-                    Rectangle {
-                        anchors.centerIn: parent
-                        width: 22 * root.s
-                        height: 22 * root.s
-                        radius: Motion.rSmall * root.s
-                        color: cellArea.containsMouse && cell.inMonth && !cell.current
-                            ? Qt.alpha(Theme.wash, 0.04) : "transparent"
-                    }
-
+                    // Cadre d'aujourd'hui, ou voile léger sous le pointeur (le jour choisi est marqué par l'anneau Ame).
                     Rectangle {
                         anchors.centerIn: parent
                         width: 24 * root.s
                         height: 24 * root.s
                         radius: Motion.rSmall * root.s
-                        visible: cell.current || cell.sel
-                        color: cell.sel && !cell.current ? Qt.alpha(Theme.vermLit, 0.12) : Theme.frameBg
-                        border.width: 1
-                        border.color: cell.selEdge ? Qt.alpha(Theme.vermLit, 0.55)
-                            : (cell.sel ? Qt.alpha(Theme.vermLit, 0.22) : Theme.frameBorder)
+                        visible: cell.current || (cellArea.containsMouse && cell.inMonth)
+                        color: cell.current ? Theme.frameBg : Qt.alpha(Theme.wash, 0.04)
+                        border.width: cell.current ? 1 : 0
+                        border.color: Theme.frameBorder
                     }
 
+                    // Les jours du mois voisin restent vides : seul le mois affiché compte.
                     Text {
                         anchors.centerIn: parent
-                        text: cell.inMonth ? cell.dayNum : cell.ghostNum
-                        color: cell.inMonth
-                            ? (cell.current ? Theme.todayWarm
-                                : (cell.hasEvent ? Theme.flameGlow
-                                    : (cell.ferie !== "" ? Theme.vermLit
-                                        : (cell.weekend ? Theme.subtle : Theme.cream))))
-                            : Theme.ghost
-                        opacity: cell.inMonth && !cell.current && !cell.weekend && !cell.hasEvent && cell.ferie === "" ? 0.85 : 1.0
+                        visible: cell.inMonth
+                        text: cell.dayNum
+                        color: cell.current ? Theme.todayWarm
+                            : (cell.ferie !== "" ? Theme.vermLit
+                                : (cell.weekend ? Theme.subtle : Theme.cream))
                         font.family: Theme.font
                         font.pixelSize: 11 * root.s
-                        font.weight: cell.current || cell.hasEvent || (cell.inMonth && cell.ferie !== "") ? Font.DemiBold : Font.Normal
+                        font.weight: cell.current || cell.ferie !== "" ? Font.DemiBold : Font.Normal
                         font.features: { "tnum": 1 }
                     }
 
+                    // Point d'événement (aujourd'hui compris : son chiffre n'a plus de teinte propre).
                     Rectangle {
                         anchors.horizontalCenter: parent.horizontalCenter
                         anchors.top: parent.verticalCenter
                         anchors.topMargin: 9 * root.s
-                        visible: cell.hasEvent && !cell.current
+                        visible: cell.hasEvent
                         width: 3 * root.s
                         height: 3 * root.s
                         radius: width / 2
@@ -441,8 +368,6 @@ PillSurface {
                         enabled: cell.inMonth
                         cursorShape: cell.inMonth ? Qt.PointingHandCursor : Qt.ArrowCursor
                         onClicked: if (cell.inMonth) root.selectDay(cell.dayNum)
-                        onContainsMouseChanged: if (root.pickingEnd && cell.inMonth && containsMouse)
-                            root.hoverDay = cell.dayNum
                     }
                 }
             }
@@ -453,7 +378,6 @@ PillSurface {
             anchors.right: grid.right
             anchors.top: grid.bottom
             anchors.topMargin: 10 * root.s
-            visible: !root.pickingEnd
             spacing: 2 * root.s
             Repeater {
                 model: Agenda.countdowns
@@ -489,30 +413,13 @@ PillSurface {
             }
         }
 
-        Text {
-            anchors.horizontalCenter: grid.horizontalCenter
-            anchors.top: grid.bottom
-            anchors.topMargin: 6 * root.s
-            visible: root.pickingEnd
-            text: "cliquer le jour de fin"
-            color: Theme.flameGlow
-            font.family: Theme.font
-            font.pixelSize: 9 * root.s
-            font.weight: Font.DemiBold
-            font.letterSpacing: 0.4 * root.s
-        }
-
         MouseArea {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: grid.bottom
             anchors.bottom: parent.bottom
-            enabled: root.editorShown && !root.pickingEnd
-            onClicked: {
-                root.selectedDate = "";
-                root.selEndDate = "";
-                root.pickingEnd = false;
-            }
+            enabled: root.editorShown
+            onClicked: root.selectedDate = ""
         }
     }
 
@@ -540,73 +447,12 @@ PillSurface {
         opacity: root.editorShown ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Motion.standard; easing.type: Motion.easeStandard } }
 
-        /** Events covering the picked day (a span's start), empty until a day is picked. */
+        /** Événements du jour choisi (Proton + rappels locaux), vide tant qu'aucun jour n'est choisi. */
         readonly property var dayEvents: root.selectedDate.length > 0
             ? Events.forDate(root.selectedDate) : []
 
-        /** Single day reads "Mon 9 Jun"; a span reads its range. */
-        readonly property string heading: {
-            if (root.selectedDate.length === 0)
-                return "";
-            if (root.selEndDate.length === 0)
-                return root.fmtDay(root.selectedDate, true);
-            return root.fmtSpan(root.rangeLo, root.rangeHi);
-        }
-
-        readonly property string spanLabel: root.selEndDate.length === 0
-            ? root.fmtDay(root.selectedDate, false)
-            : root.fmtSpan(root.rangeLo, root.rangeHi)
-
-        /** "allday" (default) hides the time fields; "timed" reveals start/end. */
-        property string mode: "allday"
-        property string startVal: ""
-        property string endVal: ""
-        property string titleVal: ""
-
-        /**
-         * recur is "" / "month" / "year". It suggests yearly by itself once the
-         * title reads like a birthday and then stays as the user left it after they
-         * work the Repeat toggle by hand (recurManual).
-         */
-        property string recur: ""
-        property bool recurManual: false
-
-        /** Suggest yearly for a birthday title, unless the user already chose. */
-        function autoRecur() {
-            if (!recurManual)
-                recur = Events.isBirthday(titleVal) ? "year" : "";
-        }
-
-        function clearForm() {
-            startVal = "";
-            endVal = "";
-            titleVal = "";
-            recur = "";
-            recurManual = false;
-            startField.text = "";
-            endField.text = "";
-            titleField.text = "";
-        }
-
-        /** A time is kept only when it reads as HH:MM, otherwise it drops to an all-day blank. */
-        function cleanTime(t) {
-            var v = t.trim();
-            return /^\d{1,2}:\d{2}$/.test(v) ? v : "";
-        }
-
-        /** Add the form's event when a title is set, then reset the inputs. */
-        function commit() {
-            if (titleVal.trim().length === 0)
-                return;
-            var t = editor.mode === "timed" ? editor.cleanTime(startVal) : "";
-            var e = editor.mode === "timed" ? editor.cleanTime(endVal) : "";
-            Events.add(root.selectedDate, editor.recur !== "" ? "" : root.selEndDate,
-                       t, e, titleVal.trim(), editor.recur);
-            clearForm();
-            titleField.forceActiveFocus();
-        }
-
-        onWidthChanged: if (width < 1) { clearForm(); mode = "allday"; }
+        /** Un jour se lit « sam. 5 déc. ». */
+        readonly property string heading: root.selectedDate.length === 0 ? "" : root.fmtDay(root.selectedDate, true)
 
         Column {
             id: edCol
@@ -627,7 +473,7 @@ PillSurface {
                 elide: Text.ElideRight
             }
 
-            // Jour férié / vacances scolaires (Holidays.qml)
+            // Jour férié et vacances scolaires (Holidays.qml)
             Text {
                 readonly property string ferie: Holidays.ferie(root.selectedDate)
                 readonly property string vac: Holidays.vacation(root.selectedDate)
@@ -664,7 +510,7 @@ PillSurface {
                 color: Ui.flat ? "transparent" : Theme.hair
             }
 
-            /** Capped so a day stacked with events scrolls instead of growing the surface. */
+            /** Hauteur plafonnée : un jour très chargé défile au lieu d'agrandir la surface. */
             Item {
                 width: parent.width
                 height: edFlick.height
@@ -704,21 +550,18 @@ PillSurface {
                                 radius: Motion.rSmall * root.s
                                 color: evArea.hovered ? Theme.frameBg : "transparent"
 
-                                /** "all day" or "09:00–10:00", a date span when multi-day, "every year" when recurring. */
+                                /** « toute la journée » ou « 09:00–10:00 », précédé de la période pour un événement sur plusieurs jours. */
                                 readonly property string meta: {
                                     var datePart = "";
                                     if (evRow.modelData.endDate && evRow.modelData.endDate.length > 0)
                                         datePart = root.fmtSpan(evRow.modelData.date, evRow.modelData.endDate);
                                     var t = evRow.modelData.time || "";
                                     var e = evRow.modelData.endTime || "";
-                                    var timePart = t.length === 0 ? "toute la journee"
+                                    var timePart = t.length === 0 ? "toute la journée"
                                         : (e.length > 0 ? t + "–" + e : t);
                                     var base = datePart.length > 0 ? datePart + " · " + timePart : timePart;
-                                    var r = evRow.modelData.recur;
                                     if (evRow.modelData.proton)
                                         return base + (evRow.modelData.location ? " · " + evRow.modelData.location : "");
-                                    if (r === "year") return "chaque annee · " + base;
-                                    if (r === "month") return "chaque mois · " + base;
                                     return base;
                                 }
 
@@ -750,7 +593,7 @@ PillSurface {
                                         width: parent.width
                                         color: evRow.modelData.proton ? evRow.modelData.color : Theme.flameGlow
                                         font.family: Theme.font
-                                        font.pixelSize: 9 * root.s
+                                        font.pixelSize: 10 * root.s
                                         font.weight: Font.DemiBold
                                         font.features: { "tnum": 1 }
                                         wrapMode: Text.Wrap
@@ -782,7 +625,7 @@ PillSurface {
                                     anchors.topMargin: 7 * root.s
                                     width: 16 * root.s
                                     height: 16 * root.s
-                                    // Proton : lecture seule, rien à supprimer ici.
+                                    // Proton : lecture seule, seuls les rappels locaux se suppriment ici.
                                     visible: !evRow.modelData.proton
                                     opacity: evArea.hovered ? 1 : 0.32
                                     Behavior on opacity { NumberAnimation { duration: Motion.fast } }
@@ -812,290 +655,6 @@ PillSurface {
                     anchors.fill: parent
                     s: root.s
                     flick: edFlick
-                }
-            }
-
-            Rectangle {
-                width: parent.width
-                height: 1
-                color: Ui.flat ? "transparent" : Theme.hair
-            }
-
-            Row {
-                width: parent.width
-                spacing: 8 * root.s
-
-                Item {
-                    width: parent.width - addBtn.width - 8 * root.s
-                    height: 28 * root.s
-
-                    TextField {
-                        id: titleField
-                        anchors.fill: parent
-                        background: null
-                        padding: 0
-                        leftPadding: 2 * root.s
-                        verticalAlignment: TextInput.AlignVCenter
-                        color: Theme.cream
-                        font.family: Theme.font
-                        font.pixelSize: 13 * root.s
-                        placeholderText: "titre de l'evenement"
-                        placeholderTextColor: Theme.faint
-                        selectByMouse: true
-                        selectionColor: Theme.verm
-                        onTextChanged: { editor.titleVal = text; editor.autoRecur(); }
-                        Keys.onReturnPressed: editor.commit()
-                    }
-                    Rectangle {
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.bottom: parent.bottom
-                        height: 1
-                        color: Theme.faint
-                        opacity: titleField.activeFocus ? 0.7 : 0.2
-                        Behavior on opacity { NumberAnimation { duration: Motion.standard; easing.type: Motion.easeStandard } }
-                    }
-                }
-
-                Rectangle {
-                    id: addBtn
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 28 * root.s
-                    height: 28 * root.s
-                    radius: Motion.rSmall * root.s
-                    readonly property bool armed: editor.titleVal.trim().length > 0
-                    color: addArea.containsMouse && armed ? Qt.alpha(Theme.vermLit, 0.22)
-                        : (armed ? Qt.alpha(Theme.vermLit, 0.12) : Theme.frameBg)
-                    border.width: 1
-                    border.color: armed ? Qt.alpha(Theme.vermLit, 0.5) : Theme.frameBorder
-                    Behavior on color { ColorAnimation { duration: Motion.fast } }
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: "+"
-                        color: addBtn.armed ? Theme.vermLit : Theme.iconDim
-                        font.family: Theme.font
-                        font.pixelSize: 18 * root.s
-                        font.weight: Font.Medium
-                    }
-
-                    MouseArea {
-                        id: addArea
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: editor.commit()
-                    }
-                }
-            }
-
-            SettingsSeg {
-                s: root.s
-                options: [
-                    { label: "Journee", value: "allday" },
-                    { label: "Horaire", value: "timed" }
-                ]
-                value: editor.mode
-                onPicked: (v) => editor.mode = v
-            }
-
-            Row {
-                width: parent.width
-                spacing: 8 * root.s
-                visible: editor.mode === "timed"
-
-                Item {
-                    width: (parent.width - 8 * root.s) / 2
-                    height: 26 * root.s
-
-                    TextField {
-                        id: startField
-                        anchors.fill: parent
-                        background: null
-                        padding: 0
-                        leftPadding: 2 * root.s
-                        verticalAlignment: TextInput.AlignVCenter
-                        color: Theme.cream
-                        font.family: Theme.font
-                        font.pixelSize: 13 * root.s
-                        font.features: { "tnum": 1 }
-                        placeholderText: "09:00"
-                        placeholderTextColor: Theme.faint
-                        inputMethodHints: Qt.ImhPreferNumbers
-                        selectByMouse: true
-                        selectionColor: Theme.verm
-                        onTextChanged: editor.startVal = text
-                        Keys.onReturnPressed: editor.commit()
-                    }
-                    Rectangle {
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.bottom: parent.bottom
-                        height: 1
-                        color: Theme.faint
-                        opacity: startField.activeFocus ? 0.7 : 0.2
-                        Behavior on opacity { NumberAnimation { duration: Motion.standard; easing.type: Motion.easeStandard } }
-                    }
-                }
-
-                Item {
-                    width: (parent.width - 8 * root.s) / 2
-                    height: 26 * root.s
-
-                    TextField {
-                        id: endField
-                        anchors.fill: parent
-                        background: null
-                        padding: 0
-                        leftPadding: 2 * root.s
-                        verticalAlignment: TextInput.AlignVCenter
-                        color: Theme.cream
-                        font.family: Theme.font
-                        font.pixelSize: 13 * root.s
-                        font.features: { "tnum": 1 }
-                        placeholderText: "until"
-                        placeholderTextColor: Theme.faint
-                        inputMethodHints: Qt.ImhPreferNumbers
-                        selectByMouse: true
-                        selectionColor: Theme.verm
-                        onTextChanged: editor.endVal = text
-                        Keys.onReturnPressed: editor.commit()
-                    }
-                    Rectangle {
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.bottom: parent.bottom
-                        height: 1
-                        color: Theme.faint
-                        opacity: endField.activeFocus ? 0.7 : 0.2
-                        Behavior on opacity { NumberAnimation { duration: Motion.standard; easing.type: Motion.easeStandard } }
-                    }
-                }
-            }
-
-            SettingsSeg {
-                s: root.s
-                options: [
-                    { label: "Unique", value: "" },
-                    { label: "Mensuel", value: "month" },
-                    { label: "Annuel", value: "year" }
-                ]
-                value: editor.recur
-                onPicked: (v) => {
-                    editor.recurManual = true;
-                    editor.recur = v;
-                    if (v !== "") {
-                        root.selEndDate = "";
-                        root.pickingEnd = false;
-                    }
-                }
-            }
-
-            /**
-             * Span control: the chip shows the day or range, the button arms the
-             * grid so the next day click closes a span (the under-grid hint and
-             * range tint guide it), and ✕ drops a set span back to a single day.
-             * Hidden for a recurring entry, which is a single repeating day.
-             */
-            Row {
-                width: parent.width
-                spacing: 8 * root.s
-                visible: editor.recur === ""
-
-                Rectangle {
-                    id: spanChip
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width - extendBtn.width - clearSpan.width - 16 * root.s
-                    height: 28 * root.s
-                    radius: Motion.rSmall * root.s
-                    color: Theme.frameBg
-                    border.width: 1
-                    border.color: Theme.frameBorder
-
-                    Row {
-                        anchors.left: parent.left
-                        anchors.leftMargin: 9 * root.s
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 7 * root.s
-
-                        Rectangle {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 9 * root.s
-                            height: 9 * root.s
-                            radius: 3 * root.s
-                            color: Theme.flameGlow
-                        }
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: editor.spanLabel
-                            color: root.selEndDate.length > 0 ? Theme.cream : Theme.subtle
-                            font.family: Theme.font
-                            font.pixelSize: 11 * root.s
-                            font.weight: Font.Medium
-                            font.features: { "tnum": 1 }
-                        }
-                    }
-                }
-
-                Rectangle {
-                    id: extendBtn
-                    anchors.verticalCenter: parent.verticalCenter
-                    readonly property bool armed: root.pickingEnd
-                    width: extendLabel.implicitWidth + 18 * root.s
-                    height: 28 * root.s
-                    radius: Motion.rSmall * root.s
-                    color: armed ? Qt.alpha(Theme.vermLit, 0.14) : Theme.frameBg
-                    border.width: 1
-                    border.color: armed ? Qt.alpha(Theme.vermLit, 0.5) : Theme.frameBorder
-                    Behavior on color { ColorAnimation { duration: Motion.fast } }
-
-                    Text {
-                        id: extendLabel
-                        anchors.centerIn: parent
-                        text: root.pickingEnd ? "choisir…" : (root.selEndDate.length > 0 ? "modifier" : "+ jours")
-                        color: extendBtn.armed ? Theme.vermLit : Theme.dim
-                        font.family: Theme.font
-                        font.pixelSize: 10.5 * root.s
-                        font.weight: Font.Bold
-                        font.letterSpacing: 0.3 * root.s
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            if (root.pickingEnd) {
-                                root.pickingEnd = false;
-                                root.hoverDay = 0;
-                            } else {
-                                root.selEndDate = "";
-                                root.pickingEnd = true;
-                            }
-                        }
-                    }
-                }
-
-                Item {
-                    id: clearSpan
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: visible ? 16 * root.s : 0
-                    height: 16 * root.s
-                    visible: root.selEndDate.length > 0 && !root.pickingEnd
-
-                    GlyphIcon {
-                        anchors.fill: parent
-                        name: "close"
-                        color: clearArea.containsMouse ? Theme.vermLit : Theme.iconDim
-                        stroke: 1.6
-                    }
-                    MouseArea {
-                        id: clearArea
-                        anchors.fill: parent
-                        anchors.margins: -5 * root.s
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.selEndDate = ""
-                    }
                 }
             }
         }

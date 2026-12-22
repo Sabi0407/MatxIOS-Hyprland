@@ -6,15 +6,20 @@ import Quickshell.Io
 import "../Singletons"
 
 /**
- * Fenêtre « Archiver » (Mod+Alt+A, clic droit Thunar → Archiver…) : même
- * famille que Renommer une série (SeriesRenameWindow).
+ * Fenêtre « Archiver » (Mod+Alt+A, clic droit Thunar → Archiver… ou Extraire vers…) : même
+ * famille que Renommer une série (SeriesRenameWindow). Elle fait aussi l'extraction : si tout ce qu'on y met est
+ * une archive, elle passe seule en mode « Extraire » (pas de format ni de nom, mot de passe si l'archive est protégée,
+ * pause avec Espace). Un clic sur la bulle « Extraction » de l'île (Extraire ici) l'ouvre sur l'extraction en cours.
  *   en-tête : titre, résumé (éléments, fichiers, taille), Ajouter / Dossier / Vider ;
  *   liste   : fichiers et dossiers à archiver ;
  *   réglages: format (TAR · TAR.ZST · ZIP · 7Z), empreinte SHA-256,
  *             mot de passe (7Z), dossier de destination ;
  *   pied    : nom de l'archive, progression, Archiver / Annuler.
+ * Deux visages suivant l'interrupteur de style : Material (en-tête à pastille, boutons tonals, blocs tonals aux coins de 24, bouton
+ * principal plein) et verre liquide / iOS (grand titre, capsule d'outils, cartes groupées à filets, bouton principal en capsule).
+ * Briques : WinBtn, WinToolbar, WinCard, WinField, WinPrimary, WinIcon.
  * Glisser-déposer depuis Thunar sur toute la fenêtre.
- *   Échap fermer (pendant l'archivage : 2× Échap = annuler) · Ctrl+O fichiers ·
+ *   Échap fermer (pendant l'archivage : 2× Échap = annuler) · Espace pause / reprise (extraction) · Ctrl+O fichiers ·
  *   Ctrl+Maj+O dossier · Ctrl+Suppr vider · Ctrl+D destination · Entrée archiver
  */
 Rectangle {
@@ -23,78 +28,58 @@ Rectangle {
     // Échelle auto selon la taille de la fenêtre (redimensionnable)
     property real s: Math.max(0.8, Math.min(1.1, Math.min(width / 560, height / 560)))
     readonly property bool narrow: width < 620
-    readonly property real lw: (narrow ? 66 : 92) * s
+    readonly property real lw: Math.ceil(lwProbe.implicitWidth) + 6 * s
     signal closeRequested()
 
     gradient: Gradient {
         GradientStop { position: 0.0; color: Ui.winTop }
         GradientStop { position: 1.0; color: Ui.winBot }
     }
-    readonly property real pad: (Ui.material ? 24 : 18) * s
+    readonly property bool mat: Ui.material
+    readonly property real pad: (mat ? 24 : 18) * s
+    /** Marge intérieure des lignes, dans les cartes. */
+    readonly property real ip: 14 * s
+    /** Largeur qu'un bouton rond ajoute à une rangée (bouton + espacement). */
+    readonly property real btnStep: (mat ? 48 : 42) * s
     readonly property real r: 10 * s
     property bool showPw: false
 
     // ── Briques (mêmes boutons ronds à icône que Renommer une série)
-    component Btn: Rectangle {
-        id: b
-        property string tip: ""
-        property string keys: ""
-        property string icon: ""
-        property bool primary: false
-        property bool danger: false
-        property bool dim: false
-        property string tipAt: "below"
-        signal clicked()
-        width: 32 * win.s
-        height: 32 * win.s
-        radius: height / 2
-        opacity: b.dim ? 0.35 : 1
-        color: b.primary ? Qt.alpha(Theme.vermLit, ba.containsMouse && !b.dim ? 0.32 : 0.2)
-                         : (ba.containsMouse && !b.dim ? Theme.frameBg : "transparent")
-        border.width: 1
-        border.color: b.primary ? Qt.alpha(Theme.vermLit, 0.6) : Theme.frameBorder
-        Behavior on color { ColorAnimation { duration: Motion.fast } }
-        GlyphIcon {
-            anchors.centerIn: parent
-            width: 14 * win.s
-            height: 14 * win.s
-            name: b.icon
-            color: b.danger && ba.containsMouse ? Theme.stateBad : (b.primary || ba.containsMouse ? Theme.cream : Theme.iconDim)
-            stroke: 1.8
-        }
-        MouseArea {
-            id: ba
-            anchors.fill: parent
-            hoverEnabled: true
-            enabled: !b.dim
-            cursorShape: Qt.PointingHandCursor
-            onClicked: b.clicked()
-        }
-        HoverHandler { id: bh }
-        Tooltip {
-            s: win.s
-            title: b.tip
-            desc: b.keys
-            show: bh.hovered && b.tip.length > 0
-            placement: b.tipAt
-            align: "right"
-        }
-    }
-    component Cell: Text {
+    component Btn: WinBtn { s: win.s }
+    component Cell: WinCell { s: win.s }
+    /** Sert seulement à mesurer le plus long des libellés (voir `lw`). */
+    Label { id: lwProbe; visible: false; text: "Mot de passe" }
+    /** Texte d'aide à droite d'un réglage ; `clickable` : un clic sur le texte agit comme le réglage lui-même. */
+    component Hint: Text {
+        signal activated()
+        property bool clickable: false
+        property real reserve: 110
+        anchors.verticalCenter: parent.verticalCenter
+        elide: Text.ElideRight
+        width: Math.max(60 * win.s, Math.min(implicitWidth, optCol.width - win.lw - reserve * win.s))
         color: Theme.subtle
         font.family: Theme.fontUi
-        font.pixelSize: 11 * win.s
-        font.features: { "tnum": 1 }
-        elide: Text.ElideRight
-        verticalAlignment: Text.AlignVCenter
+        font.pixelSize: 10.5 * win.s
+        MouseArea {
+            anchors.fill: parent
+            enabled: parent.clickable
+            cursorShape: Qt.PointingHandCursor
+            onClicked: parent.activated()
+        }
     }
     component Label: Text {
-        color: Ui.faintText
+        color: win.mat ? Ui.faintText : Theme.cream
         font.family: Theme.fontUi
-        font.pixelSize: 10 * win.s
-        font.weight: Font.DemiBold
-        font.letterSpacing: 1.2 * win.s
-        font.capitalization: Font.AllUppercase
+        font.pixelSize: (win.mat ? 10 : 12.5) * win.s
+        font.weight: win.mat ? Font.DemiBold : Font.Normal
+        font.letterSpacing: (win.mat ? 1.2 : 0) * win.s
+        font.capitalization: win.mat ? Font.AllUppercase : Font.MixedCase
+    }
+    /** Filet entre deux réglages (style iOS seulement) ; `visible` à lier à la ligne qui le précède. */
+    component Sep: Rectangle {
+        width: parent ? parent.width : 0
+        height: 1
+        color: Qt.alpha(Theme.cream, 0.13)
     }
 
     /** Icône d'une ligne selon le type : dossier, vidéo, image, audio, archive, document. */
@@ -110,7 +95,10 @@ Rectangle {
     function addFiles() { if (!Archiver.running && !picker.running) { picker.dirs = false; picker.running = true; } }
     function addDir() { if (!Archiver.running && !picker.running) { picker.dirs = true; picker.running = true; } }
     function chooseDest() { if (!Archiver.running && !destPicker.running) destPicker.running = true; }
-    readonly property bool done: Archiver.lastOut.length > 0 && !Archiver.running && Archiver.items.length === 0
+    readonly property bool hasItems: Archiver.items.length > 0
+    readonly property bool done: Archiver.lastOut.length > 0 && !Archiver.running && !hasItems
+    /** Le pied (nom, progression, bouton) n'apparaît que s'il y a quelque chose à faire ou à dire. */
+    readonly property bool footerOn: hasItems || done || Archiver.running || Archiver.error.length > 0
 
     property double escAt: 0
     focus: true
@@ -126,6 +114,7 @@ Rectangle {
         else if (ctrl && e.key === Qt.Key_O) win.addFiles();
         else if (ctrl && e.key === Qt.Key_D) win.chooseDest();
         else if (ctrl && e.key === Qt.Key_Delete) Archiver.clear();
+        else if (e.key === Qt.Key_Space && Archiver.running && Archiver.lastExtract) Archiver.togglePause();
         else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) Archiver.start();
         else return;
         e.accepted = true;
@@ -155,62 +144,68 @@ Rectangle {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        height: (Ui.material ? 88 : 74) * win.s
+        height: (win.mat ? 88 : 84) * win.s
 
         AppTitle {
             anchors.left: parent.left
             anchors.leftMargin: win.pad
             anchors.verticalCenter: parent.verticalCenter
             s: win.s
-            maxW: header.width - 2 * win.pad - 130 * win.s
+            large: !win.mat
+            maxW: header.width - 2 * win.pad - 150 * win.s
             icon: Archiver.extractMode ? "download" : "archive"
             title: Archiver.extractMode ? "Extraire" : "Archiver"
-            subtitle: Archiver.items.length === 0 ? "Glisse des fichiers à archiver, ou des archives à extraire"
+            subtitle: !win.hasItems ? "Les archives sont extraites, le reste est archivé"
                 : Archiver.items.length + " élément" + (Archiver.items.length > 1 ? "s" : "") + " · "
                   + Archiver.totalFiles + " fichier" + (Archiver.totalFiles > 1 ? "s" : "") + " · "
                   + (Archiver.probingAny ? "calcul…" : Archiver.fmtSize(Archiver.totalSize))
         }
-        Row {
+        WinToolbar {
+            s: win.s
             anchors.right: parent.right
             anchors.rightMargin: win.pad
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 6 * win.s
-            Btn { tip: "Ajouter des fichiers"; keys: "Ctrl + O"; icon: "plus"; dim: Archiver.running; onClicked: win.addFiles() }
-            Btn { tip: "Ajouter un dossier"; keys: "Ctrl + Maj + O"; icon: "folder"; dim: Archiver.running; onClicked: win.addDir() }
-            Btn { tip: "Vider la liste"; keys: "Ctrl + Suppr"; icon: "trash"; danger: true; dim: Archiver.running || Archiver.items.length === 0; onClicked: Archiver.clear() }
+            Btn { bar: true; tip: "Ajouter des fichiers"; keys: "Ctrl + O"; icon: "plus"; dim: Archiver.running; onClicked: win.addFiles() }
+            Btn { bar: true; tip: "Ajouter un dossier"; keys: "Ctrl + Maj + O"; icon: "folder"; dim: Archiver.running; onClicked: win.addDir() }
+            Btn { bar: true; tip: "Vider la liste"; keys: "Ctrl + Suppr"; icon: "trash"; danger: true; dim: Archiver.running || Archiver.items.length === 0; onClicked: Archiver.clear() }
         }
-        Rectangle { visible: !Ui.flat; anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Ui.flat ? "transparent" : Theme.hair }
     }
 
-    // ── Liste
-    ListView {
-        id: list
+    // ── Liste : une carte (Material : bloc tonal, lignes qui s'arrondissent au survol ; iOS : carte groupée, lignes séparées par des filets)
+    WinCard {
+        id: listCard
+        s: win.s
         anchors.top: header.bottom
-        anchors.bottom: opts.top
         anchors.left: parent.left
         anchors.right: parent.right
+        anchors.leftMargin: win.pad
+        anchors.rightMargin: win.pad
+        // Hauteur des lignes, plafonnée par la place que laissent les réglages
+        height: Math.min(opts.y - listCard.y - 10 * win.s, list.contentHeight + (win.mat ? 16 : 0) * win.s)
+        visible: Archiver.items.length > 0
+    ListView {
+        id: list
+        anchors.fill: parent
+        anchors.margins: win.mat ? 8 * win.s : 0
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         model: Archiver.items
-        visible: Archiver.items.length > 0
         delegate: Rectangle {
             id: row
             required property var modelData
             required property int index
             width: list.width
-            height: 46 * win.s
-            color: rowArea.containsMouse ? Theme.frameBg : (index % 2 ? Theme.hairSoft : "transparent")
+            height: (win.mat ? 58 : 54) * win.s
+            radius: win.mat ? 16 * win.s : 0
+            color: rowArea.containsMouse ? (win.mat ? Ui.stateLayer(Theme.cream, true, false) : Qt.rgba(1, 1, 1, 0.06)) : "transparent"
             MouseArea { id: rowArea; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
-            GlyphIcon {
+            WinIcon {
                 id: rowIcon
+                s: win.s
                 anchors.left: parent.left
-                anchors.leftMargin: win.pad
+                anchors.leftMargin: win.ip
                 anchors.verticalCenter: parent.verticalCenter
-                width: 15 * win.s
-                height: 15 * win.s
                 name: win.kindIcon(row.modelData)
-                color: Theme.iconDim
-                stroke: 1.7
             }
             Column {
                 anchors.left: rowIcon.right
@@ -222,7 +217,7 @@ Rectangle {
                 Cell { width: parent.width; text: row.modelData.name; color: Theme.cream; elide: Text.ElideMiddle }
                 Cell {
                     width: parent.width
-                    font.pixelSize: 9.5 * win.s
+                    font.pixelSize: 10 * win.s
                     color: Ui.faintText
                     elide: Text.ElideMiddle
                     text: (row.modelData.dir ? row.modelData.files + " fichier" + (row.modelData.files > 1 ? "s" : "") + " · " : "")
@@ -241,7 +236,7 @@ Rectangle {
             Item {
                 id: rowDel
                 anchors.right: parent.right
-                anchors.rightMargin: win.pad
+                anchors.rightMargin: win.ip
                 anchors.verticalCenter: parent.verticalCenter
                 width: 24 * win.s
                 height: 24 * win.s
@@ -263,22 +258,32 @@ Rectangle {
                     onClicked: Archiver.remove(row.index)
                 }
             }
-            Rectangle { anchors.bottom: parent.bottom; anchors.left: parent.left; anchors.right: parent.right; anchors.leftMargin: win.pad; anchors.rightMargin: win.pad; height: 1; color: Ui.flat ? "transparent" : Theme.hair }
+            // Filet iOS, aligné sur le début du texte, sauf après la dernière ligne
+            Rectangle {
+                visible: !win.mat && row.index < Archiver.items.length - 1
+                anchors.bottom: parent.bottom
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.leftMargin: win.ip + rowIcon.width + 12 * win.s
+                height: 1
+                color: Qt.alpha(Theme.cream, 0.13)
+            }
         }
+    }
     }
 
     // ── État vide
-    Rectangle {
+    WinCard {
+        s: win.s
         anchors.top: header.bottom
         anchors.bottom: opts.top
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.margins: win.pad
         visible: Archiver.items.length === 0
-        radius: Ui.rCard
         color: drop.containsDrag ? Qt.alpha(Ui.colorOf("outils"), 0.12) : Ui.card
-        border.width: 1
-        border.color: Ui.flat ? (drop.containsDrag ? Qt.alpha(Ui.colorOf("outils"), 0.6) : "transparent") : (drop.containsDrag ? Qt.alpha(Ui.colorOf("outils"), 0.6) : Theme.border)
+        border.width: drop.containsDrag ? 1.5 : (win.mat ? 0 : 1)
+        border.color: drop.containsDrag ? Qt.alpha(Ui.colorOf("outils"), 0.6) : Ui.cardRim
         Column {
             anchors.centerIn: parent
             spacing: 10 * win.s
@@ -292,7 +297,7 @@ Rectangle {
             }
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: drop.containsDrag ? "Lâche pour ajouter" : "Glisse des fichiers ou des archives ici"
+                text: drop.containsDrag ? "Lâche pour ajouter" : "Glisse des fichiers, dossiers ou archives"
                 color: Theme.cream
                 font.family: Theme.fontUi
                 font.pixelSize: 14 * win.s
@@ -300,7 +305,7 @@ Rectangle {
             }
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: "fichiers ou dossiers depuis Thunar, ou avec +  (Ctrl + O) · Échap pour fermer"
+                text: "depuis Thunar, ou avec +  (Ctrl + O)"
                 color: Ui.faintText
                 font.family: Theme.fontUi
                 font.pixelSize: 10.5 * win.s
@@ -312,19 +317,17 @@ Rectangle {
     }
 
     // ── Réglages : format, empreinte, mot de passe, destination
-    Rectangle {
+    WinCard {
         id: opts
+        s: win.s
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: footer.top
         anchors.leftMargin: win.pad
         anchors.rightMargin: win.pad
-        anchors.bottomMargin: 10 * win.s
-        height: optCol.implicitHeight + 28 * win.s
-        radius: Ui.rCard
-        color: Ui.liquid ? Ui.card : Theme.cardTop
-        border.width: Ui.flat ? (0) : (1)
-        border.color: Ui.cardRim
+        anchors.bottomMargin: win.hasItems ? 10 * win.s : 0
+        visible: win.hasItems
+        height: win.hasItems ? optCol.implicitHeight + 28 * win.s : 0
 
         Column {
             id: optCol
@@ -332,9 +335,9 @@ Rectangle {
             anchors.right: parent.right
             anchors.top: parent.top
             anchors.topMargin: 14 * win.s
-            anchors.leftMargin: 16 * win.s
-            anchors.rightMargin: 16 * win.s
-            spacing: 12 * win.s
+            anchors.leftMargin: win.ip + 2 * win.s
+            anchors.rightMargin: win.ip + 2 * win.s
+            spacing: (win.mat ? 12 : 8) * win.s
 
             // Format
             Row {
@@ -359,111 +362,58 @@ plain: true
                     font.pixelSize: 10.5 * win.s
                 }
             }
+            Sep { visible: !win.mat && !Archiver.extractMode }
 
             // Empreinte
             Row {
                 visible: !Archiver.extractMode
                 spacing: 14 * win.s
                 Label { width: win.lw; anchors.verticalCenter: parent.verticalCenter; text: "Empreinte" }
-                Rectangle {
-                    id: sw
+                LinkToggle {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 34 * win.s
-                    height: 18 * win.s
-                    radius: height / 2
-                    color: Archiver.checksum ? Qt.alpha(Theme.vermLit, 0.45) : Theme.frameBg
-                    border.width: 1
-                    border.color: Archiver.checksum ? Qt.alpha(Theme.vermLit, 0.7) : Theme.frameBorder
-                    Behavior on color { ColorAnimation { duration: Motion.fast } }
-                    Rectangle {
-                        width: parent.height - 6 * win.s
-                        height: width
-                        radius: width / 2
-                        y: 3 * win.s
-                        x: Archiver.checksum ? parent.width - width - 3 * win.s : 3 * win.s
-                        color: Theme.cream
-                        Behavior on x { NumberAnimation { duration: Motion.fast; easing.type: Motion.easeStandard } }
-                    }
-                    MouseArea {
-                        anchors.fill: parent
-                        enabled: !Archiver.running
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: Archiver.checksum = !Archiver.checksum
-                    }
+                    s: win.s
+                    enabled: !Archiver.running
+                    on: Archiver.checksum
+                    onToggled: Archiver.checksum = !Archiver.checksum
                 }
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    elide: Text.ElideRight
-                    width: Math.max(60 * win.s, Math.min(implicitWidth, optCol.width - win.lw - 110 * win.s))
-                    text: Archiver.checksum
-                        ? "Fichier .sha256 à côté : vérifie plus tard que l'archive n'est pas abîmée (sha256sum -c)"
-                        : "Sans empreinte : impossible de vérifier l'archive plus tard"
-                    color: Theme.subtle
-                    font.family: Theme.fontUi
-                    font.pixelSize: 10.5 * win.s
+                Hint {
+                    reserve: 130
+                    clickable: !Archiver.running
+                    onActivated: Archiver.checksum = !Archiver.checksum
+                    text: Archiver.checksum ? "Crée un fichier .sha256 à côté de l'archive" : "Pas de fichier .sha256"
                 }
             }
+            Sep { visible: !win.mat && !Archiver.extractMode }
 
-            // Fermer après l'archivage : toute la ligne est cliquable (avant,
-            // seulement le petit interrupteur → clic sur le texte sans effet)
-            Item {
-                width: autoCloseRow.implicitWidth
-                height: autoCloseRow.implicitHeight
-                Row {
-                    id: autoCloseRow
-                    spacing: 14 * win.s
-                    Label { width: win.lw; anchors.verticalCenter: parent.verticalCenter; text: "Après" }
-                    Rectangle {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 34 * win.s
-                        height: 18 * win.s
-                        radius: height / 2
-                        color: Flags.archiveAutoClose ? Qt.alpha(Theme.vermLit, 0.45) : Theme.frameBg
-                        border.width: 1
-                        border.color: Flags.archiveAutoClose ? Qt.alpha(Theme.vermLit, 0.7) : Theme.frameBorder
-                        Behavior on color { ColorAnimation { duration: Motion.fast } }
-                        Rectangle {
-                            width: parent.height - 6 * win.s
-                            height: width
-                            radius: width / 2
-                            y: 3 * win.s
-                            x: Flags.archiveAutoClose ? parent.width - width - 3 * win.s : 3 * win.s
-                            color: Theme.cream
-                            Behavior on x { NumberAnimation { duration: Motion.fast; easing.type: Motion.easeStandard } }
-                        }
-                    }
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        elide: Text.ElideRight
-                        width: Math.max(60 * win.s, Math.min(implicitWidth, optCol.width - win.lw - 110 * win.s))
-                        text: Flags.archiveAutoClose
-                            ? "Fermer la fenêtre dès que c'est fini (la notification reste)"
-                            : "Garder la fenêtre ouverte à la fin"
-                        color: Theme.subtle
-                        font.family: Theme.fontUi
-                        font.pixelSize: 10.5 * win.s
-                    }
+            // À la fin : fermer la fenêtre ou la garder ouverte (la notification reste dans les deux cas)
+            Row {
+                spacing: 14 * win.s
+                Label { width: win.lw; anchors.verticalCenter: parent.verticalCenter; text: "À la fin" }
+                LinkToggle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    s: win.s
+                    on: Flags.archiveAutoClose
+                    onToggled: Flags.archiveAutoClose = !Flags.archiveAutoClose
                 }
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: Flags.archiveAutoClose = !Flags.archiveAutoClose
+                Hint {
+                    reserve: 130
+                    clickable: true
+                    onActivated: Flags.archiveAutoClose = !Flags.archiveAutoClose
+                    text: Flags.archiveAutoClose ? "Fermer la fenêtre" : "Garder la fenêtre ouverte"
                 }
             }
+            Sep { visible: !win.mat }
 
             // Mot de passe : 7z à créer, ou archive protégée à extraire
             Row {
                 visible: Archiver.extractMode ? Archiver.needPassword : Archiver.format === "7z"
                 spacing: 14 * win.s
                 Label { width: win.lw; anchors.verticalCenter: parent.verticalCenter; text: "Mot de passe" }
-                Rectangle {
+                WinField {
+                    s: win.s
+                    focused: pwField.activeFocus
                     anchors.verticalCenter: parent.verticalCenter
-                    width: Math.min(260 * win.s, optCol.width - win.lw - 14 * win.s)
-                    height: 30 * win.s
-                    radius: height / 2
-                    color: Theme.frameBg
-                    border.width: 1
-                    border.color: pwField.activeFocus ? Qt.alpha(Theme.vermLit, 0.6) : Theme.frameBorder
+                    width: Math.min(190 * win.s, optCol.width - win.lw - 14 * win.s)
                     TextInput {
                         id: pwField
                         anchors.left: parent.left
@@ -511,18 +461,15 @@ plain: true
                         MouseArea { id: eyeArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.showPw = !win.showPw }
                     }
                 }
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    elide: Text.ElideRight
-                    width: Math.max(60 * win.s, Math.min(implicitWidth, optCol.width - win.lw - 110 * win.s))
+                Hint {
+                    reserve: 215
                     text: Archiver.extractMode ? "Puis Entrée pour réessayer"
-                        : Archiver.password.length ? "AES-256 · noms des fichiers cachés aussi · à ne pas perdre, aucune récupération possible"
+                        : Archiver.password.length ? "AES-256, noms cachés · aucune récupération possible"
                                                    : "Vide = archive non chiffrée"
                     color: !Archiver.extractMode && Archiver.password.length ? Theme.vermLit : Theme.subtle
-                    font.family: Theme.fontUi
-                    font.pixelSize: 10.5 * win.s
                 }
             }
+            Sep { visible: !win.mat && (Archiver.extractMode ? Archiver.needPassword : Archiver.format === "7z") }
 
             // Destination
             Row {
@@ -550,7 +497,9 @@ plain: true
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        height: 96 * win.s
+        height: win.footerOn ? (win.mat ? 104 : 100) * win.s : 0
+        visible: height > 1
+        Behavior on height { NumberAnimation { duration: Motion.standard; easing.type: Motion.easeStandard } }
         color: Theme.sheen
         Rectangle { visible: !Ui.flat; anchors.top: parent.top; width: parent.width; height: 1; color: Ui.flat ? "transparent" : Theme.hair }
 
@@ -566,9 +515,9 @@ plain: true
                 : win.done && Archiver.lastExtract ? "✓ Extrait · " + (Archiver.lastCount > 1 ? Archiver.lastCount + " archives" : Archiver.lastOut.substring(Archiver.lastOut.lastIndexOf("/") + 1))
                 : win.done ? "✓ Archive créée · " + Archiver.lastOut.substring(Archiver.lastOut.lastIndexOf("/") + 1)
                     + (Archiver.lastSha.length ? "  ·  SHA-256 " + Archiver.lastSha.substring(0, 16) + "…" : "")
+                : Archiver.running && Archiver.paused ? "En pause · " + Archiver.currentName
                 : Archiver.running ? (Archiver.phase === "checksum" ? "Calcul de l'empreinte…"
                     : Archiver.phase === "extract" ? "Extraction · " + Archiver.currentName : "Archivage…")
-                : Archiver.items.length === 0 ? "Ajoute des fichiers ou des dossiers"
                 : Archiver.probingAny ? "Calcul de la taille…"
                 : Archiver.extractMode ? "Extraire " + Archiver.items.length + " archive" + (Archiver.items.length > 1 ? "s" : "")
                     + " · " + Archiver.fmtSize(Archiver.totalSize)
@@ -629,14 +578,11 @@ plain: true
                 font.family: Theme.fontUi
                 font.pixelSize: 10.5 * win.s
             }
-            Rectangle {
+            WinField {
+                s: win.s
+                focused: nameField.activeFocus
                 anchors.verticalCenter: parent.verticalCenter
-                width: footer.width - 2 * win.pad - (win.narrow ? 0 : 110 * win.s) - actionBtn.width - 20 * win.s - (win.done ? 42 * win.s : 0)
-                height: 32 * win.s
-                radius: height / 2
-                color: Theme.frameBg
-                border.width: 1
-                border.color: nameField.activeFocus ? Qt.alpha(Theme.vermLit, 0.6) : Theme.frameBorder
+                width: footer.width - 2 * win.pad - (win.narrow ? 0 : 110 * win.s) - actionBtn.width - 20 * win.s - (win.done ? win.btnStep : 0) - (pauseBtn.visible ? win.btnStep : 0)
                 opacity: Archiver.extractMode ? 0 : (Archiver.items.length && !Archiver.running ? 1 : 0.45)
                 TextInput {
                     id: nameField
@@ -683,13 +629,23 @@ plain: true
                 onClicked: Archiver.show(Archiver.lastOut)
             }
             Btn {
-                id: actionBtn
+                id: pauseBtn
+                visible: Archiver.running && Archiver.lastExtract
                 anchors.verticalCenter: parent.verticalCenter
                 tipAt: "above"
-                tip: Archiver.running ? "Annuler" : Archiver.extractMode ? "Extraire" : "Archiver"
+                tip: Archiver.paused ? "Reprendre" : "Pause"
+                keys: "Espace"
+                icon: Archiver.paused ? "play" : "pause"
+                onClicked: Archiver.togglePause()
+            }
+            WinPrimary {
+                id: actionBtn
+                s: win.s
+                anchors.verticalCenter: parent.verticalCenter
+                text: Archiver.running ? "Annuler" : Archiver.extractMode ? "Extraire" : "Archiver"
+                tip: Archiver.running ? "Annuler l'opération en cours" : ""
                 keys: Archiver.running ? "Échap deux fois" : "Entrée"
                 icon: Archiver.running ? "close" : Archiver.extractMode ? "download" : "archive"
-                primary: !Archiver.running
                 danger: Archiver.running
                 dim: !Archiver.running && !Archiver.canStart
                 onClicked: Archiver.running ? Archiver.cancel() : Archiver.start()

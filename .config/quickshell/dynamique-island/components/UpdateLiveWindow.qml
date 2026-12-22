@@ -163,7 +163,7 @@ Rectangle {
             title: "Mises à jour en direct"
             subtitle: win.active ? (win.pc ? Updates.stepLabel : "Homelab") + (win.pLine.length ? " · " + win.pLine : "")
                 : (win.pLine.length ? win.pLine : "Aucune mise à jour en cours")
-            maxW: header.width - (win.active ? 100 : (win.pc ? 330 : 330 + (Homelab.toReboot > 0 ? 130 : 0))) * win.s
+            maxW: header.width - (win.active ? 100 : 330) * win.s
         }
         Chip {
             id: closeChip
@@ -184,19 +184,6 @@ Rectangle {
                 hint: "Cherche les mises à jour disponibles"
                 enabled: win.pc ? !Updates.busy : !Homelab.busy
                 onClicked: { if (win.pc) Updates.check(); else Homelab.check(); }
-            }
-            // Redémarrage des serveurs qui l'attendent : deux clics (le second confirme dans les 6 s), un serveur occupé est reporté.
-            Chip {
-                id: rebootChip
-                property bool armed: false
-                visible: !win.pc && Homelab.toReboot > 0
-                label: armed ? "Confirmer : redémarrer " + Homelab.toReboot : "Redémarrer · " + Homelab.toReboot
-                hint: "Serveurs qui attendent un redémarrage : " + Homelab.rebootList.map(function (x) { return x.name; }).join(", ")
-                    + ". Un serveur occupé (torrent, film) est reporté."
-                on: armed
-                enabled: !Homelab.busy && !Homelab.locked
-                onClicked: { if (armed) { armed = false; Homelab.reboot(); } else { armed = true; armTimer.restart(); } }
-                Timer { id: armTimer; interval: 6000; onTriggered: rebootChip.armed = false }
             }
             Chip {
                 readonly property int n: win.pc ? Updates.count : Homelab.toUpdate

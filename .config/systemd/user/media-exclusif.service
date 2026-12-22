@@ -1,0 +1,12 @@
+[Unit]
+Description=Un seul média à la fois : pause des autres lecteurs quand l'un démarre
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=%h/.config/Scripts/system/appareils/media-exclusif.py
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=graphical-session.target

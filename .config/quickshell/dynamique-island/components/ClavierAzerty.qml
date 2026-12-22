@@ -131,7 +131,7 @@ Column {
                                 text: key.id_
                                 color: key.sel ? Theme.cardBot : key.taken ? Theme.bright : Theme.subtle
                                 font.family: Theme.fontUi
-                                font.pixelSize: key.id_.length > 3 ? 9 : 11
+                                font.pixelSize: 11
                                 font.weight: key.taken ? Font.Bold : Font.Normal
                             }
                             MouseArea {
@@ -177,7 +177,7 @@ Column {
                 text: "Accent = déjà prise · neutre = libre. Pour en changer une : onglet Liste, clic sur sa touche."
                 color: Theme.faint
                 font.family: Theme.fontUi
-                font.pixelSize: 10
+                font.pixelSize: 11
             }
         }
     }

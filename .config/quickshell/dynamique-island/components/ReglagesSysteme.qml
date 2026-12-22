@@ -85,11 +85,11 @@ Column {
                 width: parent.width - 24
                 anchors.verticalCenter: parent.verticalCenter
                 height: 4
-                radius: 2
+                radius: Ui.shape(2)
                 color: Theme.threadBg
                 Rectangle {
                     height: parent.height
-                    radius: 2
+                    radius: Ui.shape(2)
                     width: parent.width * (Updates.total > 0 ? Updates.done / Updates.total : 0)
                     color: Theme.vermLit
                     Behavior on width { NumberAnimation { duration: Motion.fast } }
@@ -152,7 +152,7 @@ Column {
                         anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
                         text: ligne.modelData.src
                         color: ligne.modelData.src === "Système" ? Theme.subtle : Dyn.primary
-                        font.family: Theme.fontUi; font.pixelSize: 10; font.weight: Font.DemiBold
+                        font.family: Theme.fontUi; font.pixelSize: 11; font.weight: Font.DemiBold
                     }
                 }
             }

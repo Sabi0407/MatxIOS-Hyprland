@@ -76,6 +76,22 @@ Singleton {
         var p = n ? (n.properties || {}) : {};
         var keys = [p["application.id"], p["pipewire.access.portal.app_id"], p["application.process.binary"],
                     p["application.icon-name"], p["application.icon_name"], p["application.name"]];
+        // Cache : une seule recherche par appli tant que la liste des entrées de bureau ne change pas.
+        var ck = keys.join("|");
+        var c = root._iconCache;
+        if (ck in c) return c[ck];
+        var r = root._iconUncached(p, keys);
+        if (DesktopEntries.applications.values.length > 0) c[ck] = r;
+        return r;
+    }
+
+    property var _iconCache: ({})
+    Connections {
+        target: DesktopEntries.applications
+        function onValuesChanged() { root._iconCache = ({}); }
+    }
+
+    function _iconUncached(p, keys) {
         for (var i = 0; i < keys.length; i++) {
             var k = keys[i];
             if (!k) continue;

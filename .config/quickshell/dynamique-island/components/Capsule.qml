@@ -28,7 +28,9 @@ Rectangle {
      *  coins du haut plats et même hauteur. Hors Bande, rien ne change (26 px, arrondi complet). */
     readonly property bool strip: Flags.mainDisplay === "stripmin"
     /** Hauteur de repos de la bulle (les bulles qui s'ouvrent l'ajoutent à leur contenu). */
-    readonly property real baseH: strip && restH > 0 ? restH : (Ui.liquid ? 28 : 26) * s
+    /** Bulle à la taille des bulles rondes quand l'affichage Bubble est actif. */
+    property bool bigger: false
+    readonly property real baseH: strip && restH > 0 ? restH : (bigger && Flags.mainDisplay === "minimal" ? 30 : (Ui.liquid ? 28 : 26)) * s
     anchors.top: parent ? parent.top : undefined
     /** Reste affichée (taille et place normales) quand l'île se replie (masquage automatique) : le survol déplie la bulle sans faire sortir l'île, comme le débit VPN. */
     property bool keepOnHide: false

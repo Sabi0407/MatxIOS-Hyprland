@@ -695,7 +695,7 @@ Item {
                 text: tile.appClass
                 color: Theme.faint
                 font.family: Theme.font
-                font.pixelSize: 8 * tile.s
+                font.pixelSize: 10 * tile.s
             }
         }
 
@@ -743,7 +743,7 @@ Item {
             text: mins >= 60 ? Math.floor(mins / 60) + "h" : mins + "min"
             color: Theme.faint
             font.family: Theme.font
-            font.pixelSize: 8.5 * tile.s
+            font.pixelSize: 10 * tile.s
             font.weight: Font.DemiBold
             font.features: { "tnum": 1 }
         }
@@ -815,7 +815,7 @@ Item {
                     text: tile.label
                     color: Theme.cream
                     font.family: Theme.font
-                    font.pixelSize: 8 * tile.s
+                    font.pixelSize: 10 * tile.s
                     font.weight: Font.Medium
                 }
             }

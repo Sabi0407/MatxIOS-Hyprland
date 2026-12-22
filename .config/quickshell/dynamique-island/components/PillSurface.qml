@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import "../Singletons"
 
 /**
@@ -56,10 +57,17 @@ Item {
     anchors.bottomMargin: mBottom * s
 
     enabled: open
-    opacity: open ? (settled ? 1 : Math.pow(morphCloseness, 1.3)) : 0
-    visible: opacity > 0.01
-
-    Behavior on opacity {
-        NumberAnimation { duration: Motion.standard; easing.type: Motion.easeStandard }
+    // Le contenu suit la forme : visible au rythme de la taille à l'ouverture, effacé avant que la boîte ne rétrécisse.
+    property real gate: open ? 1 : 0
+    Behavior on gate { NumberAnimation { duration: Motion.ms(90) } }
+    opacity: gate * (settled || !open ? 1 : Math.pow(morphCloseness, 1.3))
+    // Verre liquide : le contenu arrive flou et devient net quand la forme se pose.
+    layer.enabled: Motion.island && open && !settled && opacity > 0.01
+    layer.effect: MultiEffect {
+        autoPaddingEnabled: false
+        blurEnabled: true
+        blurMax: 32
+        blur: Math.max(0, Math.min(1, 1 - surface.morphCloseness))
     }
+    visible: opacity > 0.01
 }

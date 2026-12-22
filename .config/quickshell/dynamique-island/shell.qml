@@ -44,10 +44,7 @@ ShellRoot {
     // après une veille) et la notification à l'heure programmée doivent
     // tourner sans attendre l'ouverture de la page Réglages › Filtre de nuit.
     readonly property var _nightLightWarm: NightLight
-    // Idem pour Walls : son Timer de rotation auto (Flags.wallpaperAutoRotate)
-    // ne tourne que si le singleton existe déjà — sans cette ligne, activer
-    // le bascule ne fait rien tant qu'on n'a jamais ouvert la bande de fonds
-    // d'écran (Wallpaper.qml/ThemeSurface.qml, seuls autres points qui touchent Walls).
+    // Idem pour Walls : son état (liste des fonds, ajustement) doit exister avant l'ouverture du sélecteur.
     readonly property var _wallsWarm: Walls
 
     /**
@@ -154,6 +151,10 @@ ShellRoot {
         void WindowEvents.ready; // événements de fenêtres (remplace window-events-daemon.py et scratchpad-autohide.py)
         void DndMute.ready;      // Ne pas déranger coupe aussi le son
         void DimGuard.ready;     // rend la luminosité si l'assombrissement d'inactivité est resté coincé
+        void MascotWatch.ready; // mascotte de l'île pendant l'inactivité
+        void Season.ready;    // averses de saison (neige à Noël, feuilles à l'automne…)
+        void PlugWatch.ready; // réaction au branchement (chargeur, casque, USB) dans l'île
+        void Ambiance.ready; // bruits d'ambiance : reprend un son lancé avant un redémarrage de l'île
         void DisplayWatch.ready; // branchement d'écrans (remplace le démon gestion-hotplug-ecrans.sh)
         void BackupUsb.present; // instancie la surveillance de la clé de sauvegarde (branchement, rappel)
         var st = (battStateFile.text() || "").trim().split(/\s+/);
@@ -494,6 +495,98 @@ ShellRoot {
         if (root.openSurface === "overview") root.close();
     }
 
+    /**
+     * Geste à trois doigts (input.lua, verre liquide) : la vue d'ensemble suit les doigts. Vers le haut elle sort de l'île,
+     * vers le bas elle y rentre ; en lâchant, elle finit le chemin ou revient selon la distance et l'élan.
+     * Hyprland envoie « ile-vue debut », « ile-vue suite <montée> », « ile-vue fin <montée> <annulé> ».
+     */
+    property string gestureMon: ""
+    property real gestureP: -1
+    property bool gestureDragging: false
+    property int gestureDir: 0 // 1 = ouvre, -1 = referme, 2 = ignoré, 0 = pas encore décidé
+    property real gestureStep: 0
+    readonly property real gestureSpan: 240
+
+    function overviewGesture(msg) {
+        var a = msg.split(" ");
+        var d = Number(a[1] || 0);
+        if (a[0] === "debut") {
+            gestureAnim.stop();
+            root.gestureEnd();
+            root.gestureDir = 0;
+            return;
+        }
+        if (root.gestureDir === 0) {
+            if (a[0] !== "suite" || Math.abs(d) < 8) return;
+            var open = root.openSurface === "overview";
+            if (!Ui.liquid || !((d > 0 && root.openSurface === "") || (d < 0 && open))) { root.gestureDir = 2; return; }
+            var mon = open ? root.openMon : root.resolveFocusedMonitor();
+            root.gestureDir = d > 0 ? 1 : -1;
+            root.gestureStep = 0;
+            root.gestureP = open ? 1 : 0;
+            root.gestureDragging = true;
+            root.gestureMon = mon;
+            if (!open) { root.openMon = mon; root.openSurface = "overview"; }
+        }
+        if (!root.gestureDragging) return;
+        if (a[0] === "suite") {
+            var p = Math.max(0, Math.min(1.05, (root.gestureDir > 0 ? 0 : 1) + d / root.gestureSpan));
+            root.gestureStep = p - root.gestureP;
+            root.gestureP = p;
+            gestureGuard.restart();
+        } else if (a[0] === "fin") {
+            var keep = a[2] === "1" ? root.gestureDir < 0
+                : (root.gestureStep > 0.025 || (root.gestureStep > -0.025 && root.gestureP > (root.gestureDir > 0 ? 0.4 : 0.6)));
+            gestureAnim.to = keep ? 1 : 0;
+            gestureAnim.restart();
+        }
+    }
+    function gestureEnd() {
+        gestureGuard.stop();
+        if (!root.gestureDragging) return;
+        if (root.gestureP < 0.5) root.closeOverview();
+        root.gestureDragging = false;
+        root.gestureP = -1;
+        root.gestureMon = "";
+    }
+    NumberAnimation {
+        id: gestureAnim
+        target: root; property: "gestureP"
+        duration: Motion.ms(to > 0 ? 300 : 220)
+        easing.type: to > 0 ? Easing.OutBack : Easing.OutCubic
+        easing.overshoot: 0.8
+        onFinished: root.gestureEnd()
+    }
+    // Fin jamais reçue (capot fermé en plein geste…) : l'île ne reste pas à mi-chemin.
+    Timer { id: gestureGuard; interval: 6000; onTriggered: root.gestureEnd() }
+    Connections {
+        target: Hyprland
+        function onRawEvent(event) {
+            if (event.name !== "custom") return;
+            if (event.data.indexOf("ile-vue ") === 0)
+                root.overviewGesture(event.data.slice(8));
+            else if (event.data.indexOf("ile ") === 0)
+                root.ipcEvent(event.data.slice(4));
+        }
+    }
+
+    /** Raccourcis Hyprland sans processus (22/12/2026) : keybindings.lua envoie « ile <fonction> <args…> » en événement
+     *  Hyprland au lieu de lancer `qs ipc call dynamique-island …` (~25 ms et un processus par appui). Mêmes fonctions que
+     *  l'IpcHandler ci-dessous ; "" = texte vide, un nombre entier devient un nombre (windows "" -1). */
+    function ipcEvent(txt) {
+        const args = [];
+        const re = /"([^"]*)"|(\S+)/g;
+        let m;
+        while ((m = re.exec(txt)) !== null)
+            args.push(m[1] !== undefined ? m[1] : (/^-?\d+$/.test(m[2]) ? parseInt(m[2], 10) : m[2]));
+        const fn = args.shift();
+        if (typeof fn !== "string" || !/^[a-zA-Z]\w*$/.test(fn) || typeof ileIpc[fn] !== "function") {
+            console.warn("[ipcEvent] fonction inconnue :", txt);
+            return;
+        }
+        ileIpc[fn].apply(ileIpc, args);
+    }
+
     /** Lecture en cours pour l'écran de verrouillage : réécrit à
      *  chaque changement (un retour string par IPC échoue sur cette version). */
     readonly property string nowPlayingJson: JSON.stringify({
@@ -509,6 +602,7 @@ ShellRoot {
     }
 
     IpcHandler {
+        id: ileIpc
         target: "dynamique-island"
         function calendar(mon: string): void { root.toggleSurface(mon, "calendar"); }
         /** Aperçu de l'animation de changement d'écran : `ipc call dynamique-island displayFx etendu|externe-seul|interne-seul|plug|unplug`. */
@@ -555,7 +649,7 @@ ShellRoot {
         }
         /** Mod+Shift+N : ouvrir la dernière notification ; Mod+Ctrl+N : l'effacer. */
         function notifOpen(): void { Notifs.openNewest(); }
-        /** Mod+N : le bloc Notifications seul (onglets Actives / Journal), dans tous les styles d'île. La carte du centre de contrôle reste sur Mod+Alt+Entrée / clic sur l'île. */
+        /** Mod+N : le bloc Notifications seul, dans tous les styles d'île. La carte du centre de contrôle reste sur Mod+Alt+Entrée / clic sur l'île. */
         function notifCenter(mon: string): void { root.toggleSurface(mon, "notif"); }
         function notifDismiss(): void { Notifs.dismissNewest(); }
 
@@ -565,6 +659,9 @@ ShellRoot {
          *  aussi sur ce même bouton) : un raccourci dédié qui ne fait QUE
          *  arrêter, sans ambiguïté si un autre état était actif. */
         function recordStop(mon: string): void { ScreenRec.stop(); }
+        /** Sélecteur de zone en mode vidéo (HyprQuickShot) : rend la cible choisie (nom d'écran ou « LxH+X+Y »), ou abandonne. */
+        function recordTarget(token: string): void { ScreenRec.targetReady(token); }
+        function recordAbort(): void { ScreenRec.targetAborted(); }
 
         /**
          * Quick-record keybind (SUPER+D): one button cycles the whole flow with no
@@ -591,20 +688,19 @@ ShellRoot {
                 ScreenRec.quickChoosing = true;
             }
         }
-        /** Mod+S. Deux écrans : la carte de choix ; un second appui lance la zone. Un seul : l'outil de capture, comme avant. */
+        /** Mod+S : l'outil de capture (zone, fenêtre, écran, texte) s'ouvre directement, quel que soit le nombre d'écrans. Plus de carte de choix d'écran (retirée le 12/12/2026). */
         function quickShot(mon: string): void {
-            if (ScreenRec.quickChoosing && ScreenRec.quickKind === "photo") {
-                ScreenRec.quickChoosing = false;
-                Shot.capture("region", 0);
-            } else if (Quickshell.screens.length < 2 || ScreenRec.recording || ScreenRec.counting) {
-                Quickshell.execDetached([Quickshell.env("HOME") + "/.config/Scripts/system/ile/hyprquickshot-launch.sh"]);
-            } else {
-                ScreenRec.quickMon = mon && mon.length ? mon : root.resolveFocusedMonitor();
-                ScreenRec.quickKind = "photo";
-                ScreenRec.quickChoosing = true;
-            }
+            Quickshell.execDetached([Quickshell.env("HOME") + "/.config/Scripts/system/ile/hyprquickshot-launch.sh"]);
         }
         function sysmon(mon: string): void { root.toggleSurface(mon, "sysmon"); }
+        /** Averse de saison d'essai : noel, nouvelan, halloween, automne, printemps ; `stop` l'arrête. */
+        function seasonFx(kind: string): void { Season.preview(kind); }
+        /** Bruits d'ambiance : `ambiance pluie` lance/arrête un son, `ambiance stop` coupe tout, sans argument ouvre la fenêtre. */
+        function ambiance(name: string): void {
+            if (name === "stop") Ambiance.stop();
+            else if (name === "") root.ambianceWinOpen = !root.ambianceWinOpen;
+            else Ambiance.toggle(name);
+        }
         function system(mon: string): void { root.toggleSurface(mon, "sysmon"); }
         function clipboard(mon: string): void { root.toggleSurface(mon, "clipboard"); }
         /** Rouvre la carte de la dernière capture (annoter, flouter, épingler après coup) ; lanceur : « > Dernière capture ». */
@@ -648,6 +744,20 @@ ShellRoot {
         /** Opens any surface by name, settings sub-pages included; dev and scripting door. */
         function page(mon: string, name: string): void { root.toggleSurface(mon, name); }
 
+        /** Ouvre une fenêtre d'appli (archiver, fusion) ; déjà ouverte, elle reprend le focus au lieu de se fermer. Porte du lanceur. */
+        function showWindow(name: string): void {
+            if (name === "archiver") { if (root.archiveWinOpen) root.focusWindowTitled("Archiver"); else root.archiveWinOpen = true; }
+            else if (name === "fusion") { if (root.mergeWinOpen) root.focusWindowTitled("Fusion vidéo"); else root.mergeWinOpen = true; }
+            else if (name === "calculatrice") { if (root.calcWinOpen) root.focusWindowTitled("Calculatrice"); else root.calcWinOpen = true; }
+            else if (name === "ambiance") { if (root.ambianceWinOpen) root.focusWindowTitled("Ambiance"); else root.ambianceWinOpen = true; }
+        }
+        /** Ouvre / ferme la fenêtre « Calculatrice ». */
+        function calculatorWindow(): void { root.calcWinOpen = !root.calcWinOpen; }
+        /** Mascotte d'essai : `mascot sleep` (bâille puis dort), `mascot peek` (sort la tête), `mascot off` (retour à la normale). */
+        function mascot(state: string): void { if (state === "off") MascotWatch.clear(); else MascotWatch.demo(state === "peek" ? "peek" : "sleep"); }
+        /** Ouvre / ferme la fenêtre « Ambiance » (Super+Alt+Z). */
+        function ambianceWindow(): void { root.ambianceWinOpen = !root.ambianceWinOpen; }
+
         /** Fenêtre « Archiver » (Mod+Alt+A). */
         function archiveWindow(): void { root.archiveWinOpen = !root.archiveWinOpen; }
         /** Ouvre / ferme la grande fenêtre « Fusion vidéo » (Mod+Alt+F). */
@@ -657,7 +767,6 @@ ShellRoot {
             VideoMerge.add(paths.split("\n").filter(function (p) { return p.length > 0; }));
             root.mergeWinOpen = true;
         }
-        /** Ajoute des chemins (un par ligne) à Archiver et ouvre la fenêtre (Thunar). */
         /** Clic droit Thunar → Extraire ici : extrait à côté de chaque archive dans une
          *  petite fenêtre (progression, pause, annulation). Rend « ok », ou « busy » /
          *  « notarchive » : Thunar retombe alors sur thunar-extract.sh. */
@@ -678,8 +787,9 @@ ShellRoot {
             SeriesRename.add(list);
             root.renameWinOpen = true;
         }
-        /** Ouvre la petite fenêtre Extraction (détail, mot de passe) : clic sur la bulle. */
-        function extractWindow(): void { root.extractWinOpen = true; }
+        /** Ouvre la fenêtre Archiver (détail, mot de passe, pause) : clic sur la bulle Extraction. */
+        function extractWindow(): void { root.archiveWinOpen = true; }
+        /** Ajoute des chemins (un par ligne) à Archiver et ouvre la fenêtre (Thunar). */
         function archiveAdd(paths: string): void {
             Archiver.add(paths.split("\n").filter(function (l) { return l.length > 0; }));
             root.archiveWinOpen = true;
@@ -911,8 +1021,15 @@ ShellRoot {
         }
     }
 
+    /** Donne le focus à la fenêtre de l'île qui porte ce titre exact (voir showWindow). */
+    function focusWindowTitled(title) {
+        Quickshell.execDetached(["hyprctl", "dispatch", "hl.dsp.focus({ window = \"title:^" + title + "$\" })"]);
+    }
+
     /** Fenêtre « Archiver » (Mod+Alt+A, clic droit Thunar → Archiver…). */
     property bool archiveWinOpen: false
+    /** « Extraire ici » demandé : l'extraction démarre dès que les tailles sont connues (voir archiveWin.tryStart). */
+    property bool extractPending: false
     FloatingWindow {
         id: archiveWin
         visible: root.archiveWinOpen
@@ -920,7 +1037,8 @@ ShellRoot {
         implicitWidth: 560
         implicitHeight: 620
         color: Ui.winWindow
-        onVisibleChanged: if (!visible) root.archiveWinOpen = false
+        // Fermée en pause : l'extraction reprend (suspendue et invisible, elle resterait bloquée).
+        onVisibleChanged: if (!visible) { root.archiveWinOpen = false; if (Archiver.running && Archiver.paused) Archiver.togglePause(); }
         // Fermeture demandée par Hyprland (killactive) : sans ça, la liaison
         // visible: root.archiveWinOpen rouvrait la fenêtre aussitôt.
         onClosed: root.archiveWinOpen = false
@@ -932,7 +1050,23 @@ ShellRoot {
         // (avec « Afficher dans le dossier ») reste là.
         Connections {
             target: Archiver
-            function onSucceeded() { if (Flags.archiveAutoClose) root.archiveWinOpen = false; }
+            function onSucceeded() { root.extractPending = false; if (Flags.archiveAutoClose) root.archiveWinOpen = false; }
+        }
+        // « Extraire ici » (Thunar) : les tailles se calculent d'abord, l'extraction part quand tout est prêt, sans ouvrir la fenêtre
+        // (la bulle de l'île montre la progression). Elle ne s'ouvre que pour un mot de passe, ou au clic sur la bulle.
+        // Une liste qui n'est pas faite que d'archives n'est pas extraite ici.
+        Connections {
+            target: Archiver
+            // callLater : démarrer depuis ce signal modifiait canStart pendant son propre calcul.
+            function onCanStartChanged() { Qt.callLater(archiveWin.tryStart); }
+            function onExtractModeChanged() { Qt.callLater(archiveWin.tryStart); }
+            function onNeedPasswordChanged() { if (Archiver.needPassword && Archiver.lastExtract) root.archiveWinOpen = true; }
+        }
+        function tryStart() {
+            if (!root.extractPending || !Archiver.canStart) return;
+            root.extractPending = false;
+            if (!Archiver.extractMode) { Archiver.clear(); return; }
+            Archiver.start();
         }
     }
 
@@ -955,6 +1089,39 @@ ShellRoot {
         }
     }
 
+    /** Fenêtre « Calculatrice » (lanceur, voir CalculatorWindow.qml). */
+    property bool ambianceWinOpen: false
+    FloatingWindow {
+        id: ambianceWin
+        visible: root.ambianceWinOpen
+        title: "Ambiance"
+        implicitWidth: 560
+        implicitHeight: 570
+        color: Ui.winWindow
+        onVisibleChanged: if (!visible) root.ambianceWinOpen = false
+        onClosed: root.ambianceWinOpen = false
+        AmbianceWindow {
+            anchors.fill: parent
+            onCloseRequested: root.ambianceWinOpen = false
+        }
+    }
+
+    property bool calcWinOpen: false
+    FloatingWindow {
+        id: calcWin
+        visible: root.calcWinOpen
+        title: "Calculatrice"
+        implicitWidth: 340
+        implicitHeight: 560
+        color: Ui.winWindow
+        onVisibleChanged: if (!visible) root.calcWinOpen = false
+        onClosed: root.calcWinOpen = false
+        CalculatorWindow {
+            anchors.fill: parent
+            onCloseRequested: root.calcWinOpen = false
+        }
+    }
+
     /** Fenêtre « Renommer une série » (voir SeriesRenameWindow.qml). */
     property bool renameWinOpen: false
     FloatingWindow {
@@ -969,46 +1136,6 @@ ShellRoot {
         SeriesRenameWindow {
             anchors.fill: parent
             onCloseRequested: root.renameWinOpen = false
-        }
-    }
-
-    /** Petite fenêtre « Extraction » (Thunar → Extraire ici) : progression, pause, annulation. */
-    property bool extractWinOpen: false
-    property bool extractPending: false
-    FloatingWindow {
-        id: extractWin
-        visible: root.extractWinOpen
-        title: "Extraction"
-        implicitWidth: 400
-        implicitHeight: 180
-        color: Ui.winWindow
-        // Fermée en pause : l'extraction reprend (suspendue et invisible, elle resterait bloquée).
-        onVisibleChanged: if (!visible) { root.extractWinOpen = false; if (Archiver.running && Archiver.paused) Archiver.togglePause(); }
-        onClosed: root.extractWinOpen = false
-        ExtractWindow {
-            anchors.fill: parent
-            onCloseRequested: root.extractWinOpen = false
-        }
-        // Les tailles se calculent d'abord ; l'extraction part quand tout est prêt.
-        // Une liste qui n'est pas faite que d'archives n'est pas extraite ici.
-        Connections {
-            target: Archiver
-            // callLater : démarrer depuis ce signal modifiait canStart pendant son propre calcul.
-            function onCanStartChanged() { Qt.callLater(extractWin.tryStart); }
-            function onExtractModeChanged() { Qt.callLater(extractWin.tryStart); }
-        }
-        function tryStart() {
-            if (!root.extractPending || !Archiver.canStart) return;
-            root.extractPending = false;
-            if (!Archiver.extractMode) { Archiver.clear(); root.extractWinOpen = false; return; }
-            Archiver.start();
-        }
-        Connections {
-            target: Archiver
-            // Succès : la fenêtre se ferme seule (ExtractWindow), la liste est déjà vide.
-            function onSucceeded() { root.extractPending = false; }
-            // Archive protégée : la fenêtre s'ouvre pour demander le mot de passe.
-            function onNeedPasswordChanged() { if (Archiver.needPassword && Archiver.lastExtract) root.extractWinOpen = true; }
         }
     }
 
@@ -1028,9 +1155,17 @@ ShellRoot {
     DisplayFx {}
     // Zoom / dézoom de l'écran externe (instantané qui rétrécit puis revient) au même moment.
     ScreenZoom {}
+    // Coins d'écran arrondis.
+    ScreenCorners {}
     // Anneaux autour du curseur (souris secouée ou `ipc call dynamique-island findCursor`).
     CursorFinder { id: cursorFinder }
 
+
+    /** Cadre de l'enregistrement vidéo : voile + grand chiffre pendant le compte à rebours, liseré rouge autour de la zone ensuite. */
+    Variants {
+        model: Quickshell.screens
+        RecFrame {}
+    }
 
     /** Pluie à l'écran quand il pleut (RainAlert.fxLevel) : plein écran, au-dessus des fenêtres, sans prendre ni souris ni clavier ; coupée en plein écran. */
     Variants {
@@ -1052,7 +1187,7 @@ ShellRoot {
             }
 
             screen: modelData
-            visible: (SkyFx.active || weatherFx.busy) && !rainWin.fullscreenHere && !Cours.active
+            visible: (SkyFx.active || Season.active || weatherFx.busy) && !rainWin.fullscreenHere && !Cours.active
             color: "transparent"
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Overlay
@@ -1203,6 +1338,7 @@ ShellRoot {
 
                 // Capsule OSD affichée : elle se règle à la souris.
                 Region { item: osdPopup.active ? osdPopup : null }
+                Region { item: sideLevel.active ? sideLevel : null }
 
                 // Bulles d'activité (mise à jour système, homelab, téléchargements…) restées affichées pendant le repli : leur survol les déplie sans faire sortir l'île.
                 Region {
@@ -1317,6 +1453,7 @@ ShellRoot {
 
                 // Capsule OSD affichée : elle se règle à la souris.
                 Region { item: osdPopup.active ? osdPopup : null }
+                Region { item: sideLevel.active ? sideLevel : null }
             }
 
             /**
@@ -1343,6 +1480,7 @@ ShellRoot {
 
                 // Capsule OSD affichée : elle se règle à la souris.
                 Region { item: osdPopup.active ? osdPopup : null }
+                Region { item: sideLevel.active ? sideLevel : null }
             }
             Region {
                 id: fullRegion
@@ -1492,13 +1630,13 @@ ShellRoot {
                     return hoverPos.x >= x0 && hoverPos.x <= x1 && hoverPos.y >= y0 && hoverPos.y <= y1;
                 }
                 readonly property bool overWifiZone: pillHoverHandler.hovered && (
-                    (pill.wifiBubbleItem && pill.wifiBubbleItem.shown && insideItem(pill.wifiBubbleItem, 20 * pill.s, 20 * pill.s))
+                    (pill.wifiBubbleItem && pill.wifiBubbleItem.shown && insideItem(pill.wifiBubbleItem, pill.bubGap, pill.bubGap))
                     || (pill.wifiCardItem && pill.wifiCardItem.opacity > 0.01 && insideItem(pill.wifiCardItem, 0, 0))
                     || (pill.wifiSideItem && pill.wifiSideItem.visible && insideItem(pill.wifiSideItem, 0, 0)))
                 /** Même raisonnement que overWifiZone, miroir à gauche pour
                  *  la bulle/carte média. */
                 readonly property bool overMediaZone: pillHoverHandler.hovered && (
-                    (pill.mediaBubbleItem && pill.mediaBubbleItem.shown && insideItem(pill.mediaBubbleItem, 20 * pill.s, 20 * pill.s))
+                    (pill.mediaBubbleItem && pill.mediaBubbleItem.shown && insideItem(pill.mediaBubbleItem, pill.bubGap, pill.bubGap))
                     || (pill.mediaCardItem && pill.mediaCardItem.opacity > 0.01 && insideItem(pill.mediaCardItem, 0, 0)))
                 /** Même chose pour la bulle/carte transfert Jellyfin, qui
                  *  vit aussi à gauche mais indépendamment de mediaBubble
@@ -1688,6 +1826,18 @@ ShellRoot {
                     }
                 }
 
+                // Mascotte : sous l'île (ou dessus si l'île est en bas), dessinée avant elle pour sortir de derrière
+                Mascot {
+                    s: overlay.s
+                    atBottom: overlay.atBottom
+                    allowed: pill.mode === "rest" && !overlay.monFullscreen && !overlay.modal && !Flags.autoHide
+                    anchors.horizontalCenter: pill.horizontalCenter
+                    anchors.top: overlay.atBottom ? undefined : pill.bottom
+                    anchors.bottom: overlay.atBottom ? pill.top : undefined
+                    anchors.topMargin: -9 * overlay.s
+                    anchors.bottomMargin: -9 * overlay.s
+                }
+
                 Pill {
                     id: pill
                     anchors.top: overlay.atBottom ? undefined : parent.top
@@ -1724,19 +1874,23 @@ ShellRoot {
                     screenName: overlay.modelData.name
                     barWindow: overlay
                     surface: overlay.surface
+                    dragging: root.gestureDragging && root.gestureMon === overlay.modelData.name
+                    dragP: root.gestureMon === overlay.modelData.name ? root.gestureP : -1
                     forcePinned: root.peekMon === overlay.modelData.name
                     fullscreenMon: overlay.monFullscreen
                     wifiCardForced: root.wifiCardMon === overlay.modelData.name
                     wifiCardViewReq: root.wifiCardMon === overlay.modelData.name ? root.wifiCardViewReq : ""
                     jellyOffer: root.jellyOfferMon === overlay.modelData.name ? root.jellyOfferFiles : []
 
-                    opacity: (overlay.monFullscreen && !pill.fullscreenAllowed) ? 0 : (osdPopup.active ? 0 : 1)
+                    opacity: (overlay.monFullscreen && !pill.fullscreenAllowed) ? 0 : (osdPopup.shown && !pill.osdSoft ? 0 : 1)
+                    osdShown: osdPopup.shown
                     Behavior on opacity {
+                        enabled: !osdPopup.swap
                         NumberAnimation {
                             // Capsule OSD (bureau, volume…) qui apparaît : l'île s'efface
                             // tout de suite, sinon on voit l'heure derrière la capsule
                             // pendant leur chevauchement. Retour en douceur ensuite.
-                            duration: osdPopup.active ? 60 : Motion.morph
+                            duration: Motion.morph
                             easing.type: Motion.easeMorph
                             easing.bezierCurve: Motion.morphCurve
                         }
@@ -1798,12 +1952,23 @@ ShellRoot {
                     screenName: overlay.modelData.name
                     expanded: pill.expanded
                     topFlat: pill.stripBar ? 1 : 0
+                    notch: pill.stripBar
+                    restRadius: pill.restCorner
                     /** Carte wifi ouverte : ses curseurs luminosité/volume
                      *  montrent déjà la valeur, pas de capsule OSD au centre
                      *  par-dessus. */
                     suppressed: overlay.surfaceOpen || pill.held || pill.quickChoosing
                         || pill.quickCounting || (pill.toastActive && (Notifs.toastCritical || BackupUsb.confirmPending))
                         || pill.wifiCardOpen || overlay.battAlertShown
+                    sideHover: sideLevel.hovered
+                }
+
+                SideLevel {
+                    id: sideLevel
+                    core: osdPopup.core
+                    active: osdPopup.sideActive
+                    s: overlay.s
+                    y: Math.round((overlay.height - height) / 2)
                 }
 
                 /**
@@ -1920,7 +2085,7 @@ ShellRoot {
                     visible: overlay.netTestShown
                     width: 900
                     height: 600
-                    radius: 26 * pill.s
+                    radius: 16 * pill.s
                     border.width: 1.5
                     border.color: Ui.liquid ? "transparent" : "black"
                     GlassRim {}
@@ -1964,7 +2129,7 @@ ShellRoot {
                     // une fente illisible (aucune fenêtre ouverte, etc.).
                     height: Math.min(580, Math.max(200, overviewLoader.item ? overviewLoader.item.naturalHeight : 580))
                     Behavior on height { NumberAnimation { duration: Motion.fast; easing.type: Motion.easeStandard } }
-                    radius: 26 * pill.s
+                    radius: 16 * pill.s
                     border.width: 1.5
                     border.color: Ui.liquid ? "transparent" : "black"
                     GlassRim {}

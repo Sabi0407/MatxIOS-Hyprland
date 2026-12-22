@@ -312,11 +312,11 @@ Item {
                 clip: true
 
                 gradient: Gradient {
-                    GradientStop { position: 0.0; color: Theme.cardTop }
-                    GradientStop { position: 1.0; color: Theme.cardBot }
+                    GradientStop { position: 0.0; color: Ui.liquid ? Ui.cardGlassTop : Theme.cardTop }
+                    GradientStop { position: 1.0; color: Ui.liquid ? Ui.cardGlassBot : Theme.cardBot }
                 }
                 border.width: 1
-                border.color: Theme.border
+                border.color: Ui.liquid ? Ui.cardRim : Theme.border
 
                 property int expandedIdx: -1
 

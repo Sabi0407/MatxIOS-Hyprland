@@ -172,7 +172,7 @@ SettingsSurface {
                                         text: modelData[1].toUpperCase()
                                         color: Theme.faint
                                         font.family: Theme.font
-                                        font.pixelSize: 8 * root.s
+                                        font.pixelSize: 10 * root.s
                                         font.weight: Font.DemiBold
                                         font.letterSpacing: 0.6 * root.s
                                     }

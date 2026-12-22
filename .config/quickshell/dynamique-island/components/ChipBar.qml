@@ -106,10 +106,11 @@ Item {
                         text: chip.modelData.length > 2 ? chip.modelData[2] : ""
                         color: chip.on ? Theme.vermLit : Ui.label3
                         font.family: Theme.font
-                        font.pixelSize: 9 * bar.s
+                        font.pixelSize: 10 * bar.s
                         font.features: { "tnum": 1 }
                     }
                 }
+                transform: PressScale { item: chip; pressed: area.pressed }
                 MouseArea {
                     id: area
                     anchors.fill: parent

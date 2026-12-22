@@ -35,8 +35,6 @@ Singleton {
     property int images: 0
     property var toUpdateNames: []
     property int toUpdate: 0
-    property var rebootList: []
-    property int toReboot: 0
     property var pve: ({})
     property int down: 0
     property var notUpToDateNames: null
@@ -45,7 +43,6 @@ Singleton {
     property var qml: null
     function openWindow() { return 0; }
     function closeWindow() { return 0; }
-    function reboot() { return 0; }
     function check() { return 0; }
     function checkPending() { return 0; }
     function clean() { return 0; }

@@ -46,7 +46,7 @@ PanelWindow {
     /** Dynamic « Complet » : même forme que l'île du haut (détachée du bord, même marge, arrondie partout). En Barre : collée au bord. */
     readonly property bool floating: DockPins.floating
     readonly property real lift: DockPins.lift(win.screen)
-    readonly property real gap: floating && win.screen ? 0 * Flags.gapFor(win.screen.name) * (win.screen.height / 1080) * Flags.scaleFor(win.screen.name) : 0
+    readonly property real gap: floating && win.screen ? 8 * Flags.gapFor(win.screen.name) * (win.screen.height / 1080) * Flags.scaleFor(win.screen.name) : 0
 
     /** Adaptation à la largeur de l'écran : au-delà de la place disponible, la carte se réduit (jamais en dessous de 60 %). */
     readonly property real fit: win.screen ? Math.max(0.6, Math.min(1, (win.screen.width / 2 - 400) / Math.max(1, card.width))) : 1
@@ -55,6 +55,8 @@ PanelWindow {
     property bool open: false
     /** Choix du mode de capture affiché dans la carte. */
     property bool picking: false
+    /** Retardateur avant la capture, en secondes (0 = tout de suite). */
+    property int delaySec: 0
     onOpenChanged: if (!open) picking = false
     onEnabledCornerChanged: if (!enabledCorner) { open = false; picking = false; }
 
@@ -90,6 +92,7 @@ PanelWindow {
         }
         // Au repos : la forme du coin ; elle s'efface pendant un enregistrement (la pastille rouge prend sa place).
         DockHandle {
+            glassFill: DockPins.fillLeft
             anchors.left: parent.left
             anchors.leftMargin: win.lift
             anchors.bottom: parent.bottom
@@ -109,15 +112,16 @@ PanelWindow {
     // ── Pastille d'enregistrement (visible tant qu'on enregistre)
     Rectangle {
         id: recPill
-        readonly property bool shown: win.rec && win.wanted
+        readonly property bool shown: win.rec && win.wanted && win.fullscreenHere
         anchors.left: parent.left
-        anchors.leftMargin: 16
+        anchors.leftMargin: Math.max(8, win.gap)
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: win.open ? (win.floating ? 92 + win.gap : 76) : (win.pinned ? 56 * DockPins.zoomFor(win.screen) + win.gap + 8 : 8)
+        anchors.bottomMargin: win.open ? (win.floating ? 64 + 2 * win.gap : 64) : (win.pinned ? 56 * DockPins.zoomFor(win.screen) + win.gap + 8 : Math.max(8, win.gap))
         Behavior on anchors.bottomMargin { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
-        width: recRow.implicitWidth + 24
-        height: 30
-        radius: 16
+        width: recRow.implicitWidth + 32
+        // Même hauteur que l'île au repos.
+        height: win.screen ? 38 * (win.screen.height / 1080) * Flags.scaleFor(win.screen.name) : 38
+        radius: height / 2
         visible: opacity > 0.01
         opacity: shown ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Motion.fast } }
@@ -137,7 +141,7 @@ PanelWindow {
                     NumberAnimation { to: 1; duration: Motion.ms(600) }
                 }
             }
-            Text {
+            RollText {
                 anchors.verticalCenter: parent.verticalCenter
                 text: ScreenRec.counting ? String(ScreenRec.countdown) : win.fmtTime(ScreenRec.elapsed)
                 color: "white"
@@ -151,7 +155,7 @@ PanelWindow {
                 text: "STOP"
                 color: "white"
                 font.family: Theme.font
-                font.pixelSize: 10
+                font.pixelSize: 11
                 font.weight: Font.Bold
                 font.letterSpacing: 1.2
                 opacity: 0.85
@@ -164,26 +168,26 @@ PanelWindow {
         }
     }
 
-    // ── Bouton rond + étiquette (comme le Cadre)
+    // ── Tuile (la même que sur le dock) : icône seule, nom en info-bulle
     component CornerButton: Item {
         id: btn
         property string glyph: ""
         property string label: ""
         property color tint: Theme.cream
         property bool filled: false
+        property bool active: false
         signal activated()
-        width: 64
-        height: 62
+        width: 40
+        height: 40
 
-
-        // Animation façon Cadre : les boutons « popent » en cascade (rebond), le survol grossit, l'appui écrase.
+        // Les boutons arrivent un par un, sans rebond.
         property int order: Positioner.index
         property real appear: 0
-        property real pressTarget: (ma.pressed ? 0.92 : (ma.containsMouse ? 1.07 : 1))
-        property real press: pressTarget
+        property real press: ma.pressed ? 0.92 : (ma.containsMouse ? 1.07 : 1)
         scale: appear * press
-        Behavior on press { NumberAnimation { duration: Motion.ms(160); easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
+        Behavior on press { NumberAnimation { duration: Motion.ms(160); easing.type: Easing.OutCubic } }
         opacity: Math.min(1, appear * 1.4)
+        z: ma.containsMouse ? 3 : 0
         Connections {
             target: win
             function onOpenChanged() { if (win.open) popAnim.restart(); else { popAnim.stop(); btn.appear = 0; } }
@@ -193,34 +197,21 @@ PanelWindow {
             id: popAnim
             PropertyAction { target: btn; property: "appear"; value: 0 }
             PauseAnimation { duration: Motion.ms(90 + btn.order * 50) }
-            NumberAnimation { target: btn; property: "appear"; to: 1; duration: Motion.ms(420); easing.type: Easing.OutBack; easing.overshoot: 1.5 }
+            NumberAnimation { target: btn; property: "appear"; to: 1; duration: Motion.ms(300); easing.type: Easing.OutCubic }
         }
         Rectangle {
-            id: disc
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.top: parent.top
-            width: 40; height: 40; radius: 20
-            color: btn.filled ? Qt.alpha(Theme.stateBad, 0.30) : (ma.containsMouse || ma.pressed ? Ui.tileOn : Ui.tileOff)
+            anchors.fill: parent
+            radius: 14
+            color: btn.filled ? Qt.alpha(Theme.stateBad, 0.30) : btn.active ? Ui.deepOn : (ma.containsMouse || ma.pressed ? Ui.tileOn : Ui.tileOff)
             Behavior on color { ColorAnimation { duration: Motion.fast } }
-            GlyphIcon {
-                forceMaterial: true
-                anchors.centerIn: parent
-                width: 18; height: 18
-                name: btn.glyph
-                color: btn.filled ? Theme.stateBad : btn.tint
-                stroke: 1.8
-            }
         }
-        Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.top: disc.bottom
-            anchors.topMargin: 4
-            text: btn.label
-            color: btn.filled ? Theme.stateBad : Theme.subtle
-            font.family: Theme.font
-            font.pixelSize: 9
-            font.weight: Font.Bold
-            font.letterSpacing: 1
+        GlyphIcon {
+            forceMaterial: true
+            anchors.centerIn: parent
+            width: 18; height: 18
+            name: btn.glyph
+            color: btn.filled ? Theme.stateBad : btn.active ? Theme.vermLit : btn.tint
+            stroke: 1.8
         }
         MouseArea {
             id: ma
@@ -228,6 +219,14 @@ PanelWindow {
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: btn.activated()
+        }
+        DockTip {
+            visible: ma.containsMouse
+            anchors.bottom: parent.top
+            anchors.bottomMargin: 14
+            // Centrée sur le bouton, sans sortir de l'écran à gauche.
+            x: Math.max(-btn.x - 8, (btn.width - width) / 2)
+            text: btn.label
         }
     }
 
@@ -247,10 +246,8 @@ PanelWindow {
         transformOrigin: Item.BottomLeft
         scale: DockPins.zoomFor(win.screen)
         visible: win.pinned && win.enabledCorner && !win.open
-        color: DockPins.fill
-        border.width: 1
-        border.color: Ui.liquid ? "transparent" : Ui.edge
-        GlassRim {}
+        color: DockPins.fillLeft
+        border.width: 0
         HoverHandler {
             enabled: capsule.visible
             onHoveredChanged: if (hovered) { closeTimer.stop(); win.open = true; }
@@ -287,44 +284,51 @@ PanelWindow {
 
         Rectangle {
             id: card
-            width: (win.picking ? modes.implicitWidth : row.implicitWidth) + 24
-            Behavior on width { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
-            height: 84
+            width: (win.picking ? modes.implicitWidth : row.implicitWidth) + 16
+            Behavior on width { NumberAnimation { duration: Motion.morph; easing.type: Motion.easeMorph; easing.bezierCurve: Motion.morphCurve } }
+            height: 56
             anchors.left: parent.left
             // En Barre : collé au coin bas gauche ; en « Complet » : détaché des bords et arrondi partout (voir floating).
             anchors.leftMargin: win.gap
             anchors.bottom: parent.bottom
             anchors.bottomMargin: win.open ? win.gap : -(height + 4)
-            Behavior on anchors.bottomMargin { NumberAnimation { duration: (win.open || win.previewing) ? 420 : 260; easing.type: (win.open || win.previewing) ? Easing.OutQuart : Easing.InCubic } }
+            Behavior on anchors.bottomMargin { NumberAnimation { duration: win.open ? 420 : 260; easing.type: win.open ? Easing.OutQuart : Easing.InCubic } }
             opacity: win.open ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Motion.fast } }
-            // Effet Dynamic Island : la carte se déploie depuis le coin bas gauche, avec un léger rebond.
+            // La carte se déploie depuis le coin, avec la courbe de l'île (sans rebond).
             transformOrigin: Item.BottomLeft
             scale: (win.open ? 1 : 0.55) * win.fit
-            Behavior on scale { NumberAnimation { duration: win.open ? 520 : 240; easing.type: win.open ? Easing.OutBack : Easing.InCubic; easing.overshoot: 1.6 } }
+            Behavior on scale { NumberAnimation { duration: win.open ? Motion.morph : Motion.ms(240); easing.type: Motion.easeMorph; easing.bezierCurve: Motion.morphCurve } }
             radius: 28
             topLeftRadius: win.floating ? 28 : 0
             topRightRadius: 28
             bottomLeftRadius: win.floating ? 28 : 0
             bottomRightRadius: win.floating ? 28 : 0
             color: Ui.material ? Ui.surface : Theme.cardTop
-            border.width: 1
-            border.color: Ui.edge
+            gradient: Ui.liquid ? leftFill : null
+            border.width: 0
+            Gradient {
+                id: leftFill
+                GradientStop { position: 0; color: Ui.cornerGlass(Flags.opaqueLeft, false) }
+                GradientStop { position: 1; color: Ui.cornerGlass(Flags.opaqueLeft, true) }
+            }
 
             Row {
                 id: row
-                visible: !win.picking
                 anchors.centerIn: parent
-                spacing: 6
+                spacing: 8
+                opacity: win.picking ? 0 : 1
+                visible: opacity > 0.01
+                Behavior on opacity { NumberAnimation { duration: Motion.ms(140) } }
 
                 CornerButton {
                     glyph: "camera"
-                    label: "CAPTURE"
+                    label: "Capture"
                     onActivated: win.picking = true
                 }
                 CornerButton {
                     glyph: win.rec ? "close" : "record"
-                    label: win.rec ? "STOP" : "ENREG."
+                    label: win.rec ? "Arrêter" : "Enregistrer"
                     filled: win.rec
                     onActivated: {
                         win.open = false;
@@ -333,36 +337,41 @@ PanelWindow {
                 }
             }
 
-            // ── Choix du mode de capture
+            // ── Choix du mode de capture : la carte s'élargit pour l'accueillir
             Row {
                 id: modes
-                visible: win.picking
                 anchors.centerIn: parent
-                spacing: 6
+                spacing: 8
+                opacity: win.picking ? 1 : 0
+                visible: opacity > 0.01
+                enabled: win.picking
+                Behavior on opacity { NumberAnimation { duration: Motion.ms(140) } }
 
                 CornerButton {
                     glyph: "chevron-left"
-                    label: "RETOUR"
-                    width: 52
+                    label: "Retour"
                     onActivated: win.picking = false
                 }
                 CornerButton {
                     glyph: "cursor"
-                    label: "SÉLECTION"
-                    width: 76
-                    onActivated: { win.open = false; Shot.capture("region", 0); }
+                    label: "Sélection"
+                    onActivated: { win.open = false; Shot.capture("region", win.delaySec); }
                 }
                 CornerButton {
                     glyph: "app-window"
-                    label: "FENÊTRE"
-                    width: 68
-                    onActivated: { win.open = false; Shot.capture("window", 0); }
+                    label: "Fenêtre"
+                    onActivated: { win.open = false; Shot.capture("window", win.delaySec); }
                 }
                 CornerButton {
                     glyph: "monitor"
-                    label: "ÉCRAN"
-                    width: 60
-                    onActivated: { win.open = false; Shot.capture("screen", 0); }
+                    label: "Écran"
+                    onActivated: { win.open = false; Shot.capture("screen", win.delaySec); }
+                }
+                CornerButton {
+                    glyph: "stopwatch"
+                    label: win.delaySec > 0 ? "Retardateur : 3 secondes" : "Retardateur : non"
+                    active: win.delaySec > 0
+                    onActivated: win.delaySec = win.delaySec > 0 ? 0 : 3
                 }
             }
         }

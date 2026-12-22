@@ -33,6 +33,38 @@ Column {
         stdout: StdioCollector { onStreamFinished: { try { page.lockSeconds = JSON.parse(this.text).seconds === true; } catch (e) {} } }
     }
 
+    // ─── Curseur : thèmes installés (miniatures générées par cursor-list.py) ───
+    property var cursors: []
+    readonly property string styleCursor: Ui.material ? "material_dark_cursors" : "macOS"
+    function cursorOf(name) {
+        for (var i = 0; i < page.cursors.length; i++)
+            if (page.cursors[i].name === name) return page.cursors[i];
+        return null;
+    }
+    /** Chaque style garde son propre choix de pointeur ; vide = celui du style (Material / macOS). */
+    readonly property string chosenCursor: Ui.material ? Flags.cursorTheme : Flags.cursorThemeGlass
+    readonly property var cursorSizes: {
+        var theme = page.cursorOf(page.chosenCursor || page.styleCursor);
+        var voulues = [24, 32, 40, 48, 64];
+        if (!theme) return voulues;
+        var dispo = voulues.filter(function (n) { return theme.sizes.indexOf(n) >= 0; });
+        return dispo.length > 0 ? dispo : theme.sizes;
+    }
+    /** Taille réellement affichée quand celle choisie n'existe pas dans le thème. */
+    readonly property int cursorNearest: page.cursorSizes.reduce(function (best, n) {
+        return Math.abs(n - Flags.cursorSize) < Math.abs(best - Flags.cursorSize) ? n : best;
+    }, page.cursorSizes[0])
+    function applyCursor(theme, size) {
+        // Tout passe en argument : flags.json n'est peut-être pas encore écrit.
+        Quickshell.execDetached([Quickshell.env("HOME") + "/.config/Scripts/system/appareils/apply-current-cursor.sh",
+                                 Ui.material ? "material" : "classic", String(size), theme || "auto"]);
+    }
+    Process {
+        running: page.showTheme
+        command: ["python3", Quickshell.env("HOME") + "/.config/Scripts/system/appareils/cursor-list.py"]
+        stdout: StdioCollector { onStreamFinished: { try { page.cursors = JSON.parse(this.text); } catch (e) {} } }
+    }
+
     readonly property bool showTheme: only !== "ile"
     readonly property bool showAspect: only === "ile" && tab !== "comportement"
     readonly property bool showComport: only === "ile" && (tab === "comportement" || tab === "ile")
@@ -50,10 +82,10 @@ Column {
     readonly property var engines: [{ label: "Matugen", value: "matugen" }].concat(backends)
     // Styles de palette matugen (types de schéma Material).
     readonly property var matugenSchemes: [
-        { label: "Tonal spot", value: "scheme-tonal-spot" }, { label: "Vibrant", value: "scheme-vibrant" },
-        { label: "Expressive", value: "scheme-expressive" }, { label: "Fidelity ★", value: "scheme-fidelity" },
-        { label: "Content", value: "scheme-content" }, { label: "Neutral", value: "scheme-neutral" },
-        { label: "Rainbow", value: "scheme-rainbow" }, { label: "Fruit salad", value: "scheme-fruit-salad" },
+        { label: "Ton sur ton (Android)", value: "scheme-tonal-spot" }, { label: "Vif", value: "scheme-vibrant" },
+        { label: "Expressif", value: "scheme-expressive" }, { label: "Fidèle au fond", value: "scheme-fidelity" },
+        { label: "Contenu", value: "scheme-content" }, { label: "Neutre", value: "scheme-neutral" },
+        { label: "Arc-en-ciel", value: "scheme-rainbow" }, { label: "Salade de fruits", value: "scheme-fruit-salad" },
         { label: "Monochrome", value: "scheme-monochrome" }
     ]
     // Moteur choisi (écrit par wal-backend-selector.sh), relu à chaque changement.
@@ -76,25 +108,15 @@ Column {
             info: "Material : surfaces pleines et couleurs tonales. Verre liquide : cartes translucides avec flou. Les fichiers de style (GTK, kitty, mpv…) sont régénérés à chaque changement."
             status: Ui.material ? "Material actif" : "Verre liquide actif"
             icon: "palette"
-            SettingsSeg {
-plain: true
-                options: [{ label: "Material", value: "material" }, { label: "Verre liquide", value: "classic" }]
+            // Deux vignettes avec aperçu au lieu d'un bouton segmenté (22/12/2026).
+            UiStyleTiles {
                 value: Ui.material ? "material" : "classic"
                 onPicked: (v) => Ui.setStyle(v)
             }
         }
         SettingsRow {
-            visible: Ui.material
-            name: "Intensité du fond"
-            icon: "layers"
-            SettingsSeg {
-                plain: true
-                options: [{ label: "Léger", value: 0 }, { label: "Normal", value: 1 }, { label: "Marqué", value: 2 }]
-                value: Flags.materialDepth
-                onPicked: (v) => Flags.materialDepth = v
-            }
-        }
-        SettingsRow {
+            info: "Activé : surfaces en noir pur (AMOLED). Désactivé : les surfaces Material d'Android, tirées du fond d'écran et de plus en plus claires selon leur niveau."
+            flag: "deepBlack"
             visible: Ui.material
             name: "Noir profond"
             icon: "moon"
@@ -104,6 +126,8 @@ plain: true
             }
         }
         SettingsRow {
+            info: "Chaque page des Réglages prend sa propre teinte, dérivée de l'accent. Désactivé : une seule couleur d'accent partout."
+            flag: "categoryColors"
             visible: Ui.material
             name: "Couleurs par catégorie"
             icon: "palette"
@@ -113,22 +137,15 @@ plain: true
             }
         }
         SettingsRow {
-            name: "Densité des Réglages"
-            icon: "grid"
+            visible: !Ui.material
+            name: "Clarté du verre"
+            info: "Lisible : verre plus dense et flou assombri. Vitre : plus transparent. Agit sur l'île, kitty, Thunar et le flou."
+            icon: "eye"
             SettingsSeg {
-                plain: true
-                options: [{ label: "Confortable", value: false }, { label: "Compacte", value: true }]
-                value: Flags.settingsDense
-                onPicked: (v) => Flags.settingsDense = v
-            }
-        }
-        SettingsRow {
-            visible: Ui.material
-            name: "Progression ondulée"
-            icon: "waves"
-            LinkToggle {
-                on: Flags.waveShape
-                onToggled: Flags.waveShape = !Flags.waveShape
+plain: true
+                options: [{ label: "Lisible", value: "lisible" }, { label: "Équilibré", value: "equilibre" }, { label: "Vitre", value: "vitre" }]
+                value: Flags.glassClarity
+                onPicked: (v) => Ui.setClarity(v)
             }
         }
         SettingsRow {
@@ -146,10 +163,156 @@ plain: true
     }
 
     ReglagesGroupe {
+        visible: page.showTheme && Ui.liquid
+        title: "Transparence · Verre liquide"
+
+        SettingsRow {
+            info: "En verre liquide : l'île laisse voir le fond à travers elle, ou reste opaque."
+            flag: "opaqueIsland"
+            name: "Île dynamique"
+            icon: "eye"
+            SettingsSeg {
+                plain: true
+                options: [{ label: "Transparent", value: false }, { label: "Opaque", value: true }]
+                value: Flags.opaqueIsland
+                onPicked: (v) => Flags.opaqueIsland = v
+            }
+        }
+        SettingsRow {
+            info: "En verre liquide : le dock du bas laisse voir le fond, ou reste opaque."
+            flag: "opaqueDock"
+            name: "Dock central"
+            icon: "eye"
+            SettingsSeg {
+                plain: true
+                options: [{ label: "Transparent", value: false }, { label: "Opaque", value: true }]
+                value: Flags.opaqueDock
+                onPicked: (v) => Flags.opaqueDock = v
+            }
+        }
+        SettingsRow {
+            info: "En verre liquide : le coin bas gauche laisse voir le fond, ou reste opaque."
+            flag: "opaqueLeft"
+            name: "Dock gauche"
+            icon: "eye"
+            SettingsSeg {
+                plain: true
+                options: [{ label: "Transparent", value: false }, { label: "Opaque", value: true }]
+                value: Flags.opaqueLeft
+                onPicked: (v) => Flags.opaqueLeft = v
+            }
+        }
+        SettingsRow {
+            info: "En verre liquide : le coin son (bas droit) laisse voir le fond, ou reste opaque."
+            flag: "opaqueRight"
+            name: "Dock droit"
+            icon: "eye"
+            last: true
+            SettingsSeg {
+                plain: true
+                options: [{ label: "Transparent", value: false }, { label: "Opaque", value: true }]
+                value: Flags.opaqueRight
+                onPicked: (v) => Flags.opaqueRight = v
+            }
+        }
+    }
+
+    ReglagesGroupe {
+        visible: page.showTheme
+        title: Ui.material ? "Curseur · Material" : "Curseur · Verre liquide"
+
+        SettingsRow {
+            flag: "cursorSize"
+            name: "Taille du curseur"
+            info: "Les applications déjà ouvertes la prennent à leur prochain lancement."
+            icon: "cursor"
+            SettingsSeg {
+                plain: true
+                options: page.cursorSizes.map(function (n) { return { label: String(n), value: n }; })
+                value: page.cursorSizes.indexOf(Flags.cursorSize) >= 0 ? Flags.cursorSize : page.cursorNearest
+                onPicked: (v) => { Flags.cursorSize = v; page.applyCursor(page.chosenCursor, v); }
+            }
+        }
+
+        Item {
+            width: parent ? parent.width : 0
+            height: cursorFlow.height + 20
+
+            Flow {
+                id: cursorFlow
+                x: 10
+                y: 10
+                width: parent.width - 20
+                spacing: 10
+
+                Repeater {
+                    // Première vignette : le curseur suit le style d'interface.
+                    model: [{ name: "", label: "Selon le style", preview: (page.cursorOf(page.styleCursor) || {}).preview || "" }].concat(page.cursors)
+
+                    delegate: Rectangle {
+                        id: cursorTile
+                        required property var modelData
+                        readonly property bool chosen: page.chosenCursor === modelData.name
+                        width: 168
+                        height: 84
+                        radius: Ui.material ? 16 : 13
+                        color: chosen ? Qt.alpha(Ui.accent, 0.22) : (tileArea.containsMouse ? Theme.frameBg : "transparent")
+                        border.width: chosen ? 2 : 1
+                        border.color: chosen ? Ui.accent : Qt.alpha(Theme.cream, 0.18)
+
+                        Rectangle {
+                            // Fond gris moyen : les curseurs noirs comme les blancs restent visibles.
+                            x: 8
+                            y: 8
+                            width: parent.width - 16
+                            height: 46
+                            radius: Ui.shape(8)
+                            color: "#7d7d85"
+                            Image {
+                                anchors.centerIn: parent
+                                width: parent.width - 8
+                                height: parent.height - 2
+                                fillMode: Image.PreserveAspectFit
+                                smooth: true
+                                asynchronous: true
+                                source: cursorTile.modelData.preview ? "file://" + cursorTile.modelData.preview : ""
+                            }
+                        }
+                        Text {
+                            x: 8
+                            width: parent.width - 16
+                            anchors.bottom: parent.bottom
+                            anchors.bottomMargin: 8
+                            horizontalAlignment: Text.AlignHCenter
+                            elide: Text.ElideRight
+                            text: cursorTile.modelData.label
+                            color: Theme.cream
+                            font.family: Theme.fontUi
+                            font.pixelSize: 12
+                        }
+                        MouseArea {
+                            id: tileArea
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                if (Ui.material) Flags.cursorTheme = cursorTile.modelData.name;
+                                else Flags.cursorThemeGlass = cursorTile.modelData.name;
+                                page.applyCursor(cursorTile.modelData.name, Flags.cursorSize);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    ReglagesGroupe {
         visible: page.showTheme
         title: "Couleurs"
 
         SettingsRow {
+            info: "Dynamique : les couleurs suivent le fond d'écran. Manuel : tu choisis toi-même la teinte."
             name: "Thème"
             icon: "palette"
             SettingsSeg {
@@ -161,6 +324,7 @@ plain: true
         }
 
         SettingsRow {
+            info: "Teinte de base des couleurs, en mode manuel."
             visible: Flags.paletteMode === "manual"
             name: "Teinte"
             icon: "sparkles"
@@ -172,7 +336,7 @@ plain: true
                     anchors.verticalCenter: parent.verticalCenter
                     width: parent.width
                     height: 10
-                    radius: 4
+                    radius: Ui.shape(4)
                     gradient: Gradient {
                         orientation: Gradient.Horizontal
                         GradientStop { position: 0.0; color: Qt.hsla(0, 0.75, 0.6, 1) }
@@ -187,7 +351,7 @@ plain: true
                 Rectangle {
                     width: 16
                     height: 16
-                    radius: 8
+                    radius: Ui.shape(8)
                     anchors.verticalCenter: parent.verticalCenter
                     x: Flags.manualHue / 359 * (parent.width - width)
                     color: Qt.hsla(Flags.manualHue / 360, Math.max(0.35, Flags.manualSat), 0.6, 1)
@@ -208,6 +372,7 @@ plain: true
         }
 
         SettingsRow {
+            info: "Façon de tirer les couleurs du fond d'écran. « Ton sur ton » est celle d'Android ; les autres sont plus vives, plus neutres ou plus variées."
             name: "Style de palette"
             icon: "sparkles"
             ReglagesSelect {
@@ -228,6 +393,7 @@ plain: true
             }
         }
         SettingsRow {
+            info: "Recalcule tout de suite les couleurs (île, applis, terminal) avec le style de palette choisi."
             name: "Générer les couleurs"
             icon: "refresh"
             ReglagesBouton {
@@ -240,7 +406,8 @@ plain: true
         }
 
         SettingsRow {
-            name: "Matugen pour l'île"
+            flag: "islandMatugen"
+            name: "Couleurs du fond d'écran pour l'île"
             info: "Coupé : l'île garde la palette actuelle et ne suit plus le fond d'écran."
             icon: "sparkles"
             LinkToggle {
@@ -249,6 +416,8 @@ plain: true
             }
         }
         SettingsRow {
+            info: "Mélange un peu de la couleur d'accent dans les fonds de l'île et des cartes."
+            flag: "tintSurfaces"
             last: !Flags.tintSurfaces
             name: "Teinter les surfaces"
             icon: "palette"
@@ -258,6 +427,8 @@ plain: true
             }
         }
         SettingsRow {
+            info: "Force de ce mélange : plus haut, plus les fonds prennent la couleur d'accent."
+            flag: "tintAmount"
             last: true
             visible: Flags.tintSurfaces
             name: "Intensité de la teinte"
@@ -290,6 +461,7 @@ plain: true
         title: "Version"
 
         SettingsRow {
+            flag: "autoHide"
             last: Quickshell.screens.length <= 1
             name: "Affichage principal"
             info: "Complet : pilule avec l'heure ; au survol une petite carte (heure, date, lecture, espaces) ; au clic, l'île devient le centre de contrôle. Bubble : l'heure avec une bulle Wi-Fi (anneau de batterie) à droite et une bulle média à gauche quand un lecteur joue, sans carte au survol. Barre : même capsule, collée au bord de l'écran (coins du haut droits, sans marge), avec l'heure seule."
@@ -300,6 +472,8 @@ plain: true
             }
         }
         SettingsRow {
+            info: "Écran où s'affiche l'île : tous les écrans, ou un seul."
+            flag: "islandScreen"
             last: true
             visible: Quickshell.screens.length > 1
             name: "Écran de l'île"
@@ -317,6 +491,8 @@ plain: true
         title: "Heure"
 
         SettingsRow {
+            info: "Heure sur 24 h ou sur 12 h."
+            flag: "time12h"
             name: "Format de l'heure"
             icon: "clock"
             SettingsSeg {
@@ -327,7 +503,9 @@ plain: true
             }
         }
         SettingsRow {
-            name: "Secondes · île du portable"
+            flag: "clockSeconds"
+            name: "Secondes · île"
+            info: "Portable et écran externe."
             icon: "stopwatch"
             LinkToggle {
                 on: Flags.clockSeconds
@@ -335,25 +513,11 @@ plain: true
             }
         }
         SettingsRow {
-            name: "Secondes · île de l'écran externe"
-            icon: "stopwatch"
-            LinkToggle { on: Flags.extClockSeconds; onToggled: Flags.extClockSeconds = !Flags.extClockSeconds }
-        }
-        SettingsRow {
             name: "Secondes · écran verrouillé"
-            icon: "lock"
-            LinkToggle { on: page.lockSeconds; onToggled: page.setLockSeconds(!page.lockSeconds) }
-        }
-        SettingsRow {
-            name: "Secondes · écran verrouillé externe"
+            info: "Portable et écran externe."
             icon: "lock"
             last: true
-            SettingsSeg {
-                plain: true
-                options: [{ label: "Comme le portable", value: "auto" }, { label: "Oui", value: "on" }, { label: "Non", value: "off" }]
-                value: Flags.extLockSeconds
-                onPicked: (v) => Flags.extLockSeconds = v
-            }
+            LinkToggle { on: page.lockSeconds; onToggled: page.setLockSeconds(!page.lockSeconds) }
         }
     }
 
@@ -362,6 +526,8 @@ plain: true
         title: "Espaces de travail"
 
         SettingsRow {
+            info: "Forme des repères de bureaux dans l'île : chiffres, points ou kanji."
+            flag: "wsStyle"
             name: "Style des espaces de travail"
             icon: "grid"
             ReglagesSelect {
@@ -372,16 +538,22 @@ plain: true
             }
         }
         SettingsRow {
+            info: "Chaque repère de bureau montre combien de fenêtres il contient."
+            flag: "wsFill"
             name: "Anneau de fenêtres"
             icon: "layers"
             LinkToggle { on: Flags.wsFill; onToggled: Flags.wsFill = !Flags.wsFill }
         }
         SettingsRow {
+            info: "Chaque bureau prend une teinte un peu différente."
+            flag: "wsColorful"
             name: "Une nuance par espace"
             icon: "palette"
             LinkToggle { on: Flags.wsColorful; onToggled: Flags.wsColorful = !Flags.wsColorful }
         }
         SettingsRow {
+            info: "Animation du repère quand tu changes de bureau."
+            flag: "wsAnim"
             name: "Animation du changement"
             icon: "sparkles"
             ReglagesSelect{
@@ -392,6 +564,8 @@ plain: true
             }
         }
         SettingsRow {
+            info: "Affiche aussi les bureaux qui n'ont aucune fenêtre."
+            flag: "wsShowEmpty"
             last: true
             name: "Montrer les espaces vides"
             icon: "windows"
@@ -404,6 +578,8 @@ plain: true
         title: "Comportement"
 
         SettingsRow {
+            info: "L'île ne réserve plus de place en haut de l'écran : les fenêtres montent jusqu'en haut, sous elle."
+            flag: "autoHide"
             name: "Masquage automatique"
             icon: "chevron-up"
             LinkToggle {
@@ -412,6 +588,7 @@ plain: true
             }
         }
         SettingsRow {
+            flag: "xferHideWithIsland"
             visible: Flags.autoHide
             name: "Masquer aussi les transferts"
             info: "Torrents, Jellysync, copies : leurs bulles se replient avec l'île au lieu de rester affichées. Elles reviennent quand l'île sort."
@@ -422,6 +599,7 @@ plain: true
             }
         }
         SettingsRow {
+            flag: "memorySaver"
             last: !Flags.memorySaver
             name: "Économie de mémoire"
             info: "Décharge de la mémoire les pages de l'île fermées après le délai choisi."
@@ -432,6 +610,8 @@ plain: true
             }
         }
         SettingsRow {
+            info: "Avec l'économie de mémoire, une carte fermée est libérée après ce délai ; la rouvrir prend alors un instant de plus."
+            flag: "unloadSec"
             last: true
             visible: Flags.memorySaver
             name: "Délai"
@@ -449,6 +629,7 @@ plain: true
         title: "Activité dans l'île"
 
         SettingsRow {
+            flag: "xferIsland"
             name: "Transferts dans l'île"
             info: "Les transferts (téléchargements, torrents, copies, extractions) restent dans l'île : nom, pourcentage et minutes restantes, avec une fine ligne de progression. Aucune bulle flottante. Coupé : les anciennes bulles reviennent."
             icon: "clock"
@@ -459,6 +640,8 @@ plain: true
             }
         }
         SettingsRow {
+            info: "Montre dans l'île la progression des téléchargements des navigateurs."
+            flag: "downloadsOn"
             name: "Suivre les téléchargements"
             icon: "download"
             LinkToggle {
@@ -467,6 +650,8 @@ plain: true
             }
         }
         SettingsRow {
+            info: "Montre dans l'île la progression des torrents en cours."
+            flag: "torrentsOn"
             name: "Suivre les torrents"
             icon: "download"
             LinkToggle {
@@ -475,10 +660,10 @@ plain: true
             }
         }
         SettingsRow {
+            info: "Quand afficher le débit Internet près de l'île : toujours, avec l'île, au survol seulement, ou jamais."
             name: "Débit Internet"
             icon: "gauge"
-            SettingsSeg {
-                plain: true
+            ReglagesSelect {
                 options: [{ label: "Toujours", value: "always" }, { label: "Avec l'île", value: "island" }, { label: "Au survol", value: "hover" }, { label: "Jamais", value: "off" }]
                 value: !Flags.netSpeedOn ? "off" : Flags.netHoverOnly ? "hover" : Flags.netAutoHide ? "island" : "always"
                 onPicked: (v) => {
@@ -489,6 +674,21 @@ plain: true
             }
         }
         SettingsRow {
+            visible: page.isStrip
+            name: "Débit dans l'encoche"
+            info: "Affiche le débit ↓/↑ et le VPN, soudés au côté droit de l'encoche."
+            icon: "gauge"
+            LinkToggle {
+                on: Flags.stripNetSpeed && Flags.netSpeedOn
+                onToggled: {
+                    var v = !(Flags.stripNetSpeed && Flags.netSpeedOn);
+                    Flags.stripNetSpeed = v;
+                    if (v) Flags.netSpeedOn = true;
+                }
+            }
+        }
+        SettingsRow {
+            flag: "netAvoidWindows"
             name: "Débit : s'effacer sous une fenêtre"
             info: "Quand une fenêtre passe sous la bulle de débit (en haut à droite), elle disparaît et laisse passer les clics : plus de gêne sur les extensions et le menu du navigateur."
             icon: "eye"
@@ -498,6 +698,8 @@ plain: true
             }
         }
         SettingsRow {
+            info: "La bulle d'envoi vers Jellyfin ne s'affiche qu'au survol de l'île, au lieu d'être toujours visible."
+            flag: "jellyHoverOnly"
             name: "Jellysync au survol seulement"
             icon: "eye"
             LinkToggle {
@@ -506,6 +708,8 @@ plain: true
             }
         }
         SettingsRow {
+            info: "Avec l'affichage Barre : survoler l'île montre le morceau en cours."
+            flag: "stripHoverMedia"
             visible: page.isStrip
             name: "Lecture au survol (Barre)"
             icon: "play"
@@ -515,6 +719,7 @@ plain: true
             }
         }
         SettingsRow {
+            flag: "jellyWatch"
             last: true
             name: "Visionnage Jellyfin"
             info: "Interroge ton serveur Jellyfin toutes les 10 s. Coupé : aucune requête réseau."
@@ -533,6 +738,8 @@ plain: true
         folded: true
 
         SettingsRow {
+            info: "Taille de l'île et de ses cartes."
+            flag: "uiScale"
             name: "Échelle"
             icon: "scaling"
             ReglagesSlider {
@@ -543,17 +750,21 @@ plain: true
             }
         }
         SettingsRow {
+            info: "Opacité du fond de l'île en verre liquide."
+            flag: "pillOpacity"
             visible: !Ui.material
             name: "Opacité"
             icon: "eye"
             ReglagesSlider {
-                from: 0.4; to: 1; step: 0.05
+                from: 0.3; to: 1; step: 0.05
                 format: function (v) { return Math.round(v * 100) + " %"; }
                 value: Flags.pillOpacity
                 onCommitted: (v) => Flags.pillOpacity = v
             }
         }
         SettingsRow {
+            info: "Bord de l'écran où se place l'île : en haut ou en bas."
+            flag: "islandEdge"
             name: "Position de l'île"
             icon: "layers"
             SettingsSeg {
@@ -564,6 +775,8 @@ plain: true
             }
         }
         SettingsRow {
+            info: "Distance entre l'île et le bord de l'écran."
+            flag: "topGap"
             visible: !page.isStrip
             name: "Marge"
             icon: "arrow-down"
@@ -575,6 +788,8 @@ plain: true
             }
         }
         SettingsRow {
+            info: "Place laissée entre l'île et les fenêtres en dessous."
+            flag: "appGap"
             last: true
             name: "Écart avec les fenêtres"
             icon: "app-window"
@@ -594,6 +809,7 @@ plain: true
         folded: true
 
         SettingsRow {
+            info: "Vitesse des animations de l'île ; « Réduite » coupe la plupart des mouvements."
             name: "Vitesse de l'île"
             icon: "gauge"
             ReglagesSelect{
@@ -606,6 +822,30 @@ plain: true
             }
         }
         SettingsRow {
+            info: "Un petit personnage apparaît dans l'île quand tu ne touches plus à rien."
+            flag: "mascot"
+            name: "Mascotte quand je ne fais rien"
+            status: "Sort la tête après 45 s, dort après 2 min"
+            icon: "sparkles"
+            Row {
+                spacing: 10
+                ReglagesBouton {
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: Flags.mascot
+                    label: "Voir"
+                    icon: "play"
+                    onClicked: MascotWatch.demo("sleep")
+                }
+                LinkToggle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    on: Flags.mascot
+                    onToggled: Flags.mascot = !Flags.mascot
+                }
+            }
+        }
+        SettingsRow {
+            info: "Caractère des animations de l'île : douces, avec un rebond, ou vives."
+            flag: "islandEasing"
             last: true
             name: "Mouvement de l'île"
             icon: "waves"
@@ -624,16 +864,22 @@ plain: true
         title: "Fenêtres masquées"
 
         SettingsRow {
+            info: "Prévient dans l'île quand des fenêtres sont masquées."
+            flag: "hiddenNotify"
             name: "Témoin dans l'île"
             icon: "bell"
             LinkToggle { on: Flags.hiddenNotify; onToggled: Flags.hiddenNotify = !Flags.hiddenNotify }
         }
         SettingsRow {
+            info: "Montre les fenêtres masquées dans l'île, pour les faire revenir d'un clic."
+            flag: "hiddenTray"
             name: "Plateau dans l'île"
             icon: "app-window"
             LinkToggle { on: Flags.hiddenTray; onToggled: Flags.hiddenTray = !Flags.hiddenTray }
         }
         SettingsRow {
+            info: "Rappelle une fenêtre masquée depuis plus de ce délai quand tu reviens sur son bureau."
+            flag: "hiddenRemindMin"
             last: true
             name: "Rappeler après"
             status: Flags.hiddenNotify ? "Masquée depuis plus de " + Flags.hiddenRemindMin + " min" : "Rappel désactivé"

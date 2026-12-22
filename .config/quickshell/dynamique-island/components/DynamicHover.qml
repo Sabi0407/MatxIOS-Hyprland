@@ -110,7 +110,7 @@ Item {
             id: cover
             visible: dh.hasMedia && !dh.vinyl
             width: mediaBlock.slot; height: width
-            radius: 18 * dh.s
+            radius: 16 * dh.s
             color: Qt.rgba(1, 1, 1, 0.06)
             clip: true
             border.width: 1
@@ -151,51 +151,26 @@ Item {
                 opacity: dh.playing ? 0 : 1
                 Behavior on opacity { NumberAnimation { duration: Motion.ms(320) } }
             }
-            // Source (YouTube, Mpv, Firefox…)
-            Rectangle {
-                visible: srcLabel.text.length > 0
-                anchors.left: parent.left; anchors.bottom: parent.bottom
-                anchors.leftMargin: 8 * dh.s; anchors.bottomMargin: 8 * dh.s
-                width: srcLabel.implicitWidth + 12 * dh.s
-                height: 16 * dh.s
-                radius: height / 2
-                color: Qt.alpha("black", 0.45)
-                border.width: 1
-                border.color: Qt.alpha("white", 0.14)
-                Text {
-                    id: srcLabel
-                    anchors.centerIn: parent
-                    text: dh.jelly ? "Jellyfin" : Players.serviceLabel.length > 0 ? Players.serviceLabel : (Players.has ? Players.labelOf(Players.active) : "")
-                    color: Theme.cream
-                    font.family: Theme.font
-                    font.pixelSize: 8.5 * dh.s
-                    font.weight: Font.Bold
-                    font.letterSpacing: 0.4
-                }
-            }
-            // Égaliseur : quatre barres qui dansent en lecture
+            // Égaliseur : quatre barres qui suivent le vrai son (AudioLevel), en bas à droite de la pochette pendant la lecture
             Row {
+                id: eqBars
                 anchors.right: parent.right; anchors.bottom: parent.bottom
                 anchors.rightMargin: 9 * dh.s; anchors.bottomMargin: 9 * dh.s
                 spacing: 2 * dh.s
-                opacity: dh.playing ? 1 : 0.35
-                Behavior on opacity { NumberAnimation { duration: Motion.ms(250) } }
+                visible: dh.live && dh.playing
+                readonly property bool on: eqBars.visible
+                onOnChanged: AudioLevel.want("hoverCover", on)
+                Component.onDestruction: AudioLevel.want("hoverCover", false)
                 Repeater {
                     model: 4
                     delegate: Rectangle {
-                        id: bar
                         required property int index
-                        width: 2.5 * dh.s
-                        height: 4 * dh.s
+                        width: 3 * dh.s
+                        height: (3 + 12 * (AudioLevel.levels[index] || 0)) * dh.s
                         anchors.bottom: parent.bottom
                         radius: width / 2
-                        color: dh.tint
-                        SequentialAnimation on height {
-                            running: dh.playing && dh.live
-                            loops: Animation.Infinite
-                            NumberAnimation { to: (7 + (bar.index * 3) % 6) * dh.s; duration: 280 + bar.index * 90; easing.type: Easing.InOutSine }
-                            NumberAnimation { to: 3 * dh.s; duration: 320 + bar.index * 70; easing.type: Easing.InOutSine }
-                        }
+                        color: Theme.cream
+                        Behavior on height { NumberAnimation { duration: 70 } }
                     }
                 }
             }
@@ -291,6 +266,12 @@ Item {
                         }
                     }
                 }
+
+                // Deux médias actifs : un bouton avec le logo de l'autre, un clic bascule (voir MediaSwitch).
+                MediaSwitch {
+                    s: dh.s
+                    live: dh.live
+                }
             }
 
             // Progression : temps écoulé, barre cliquable (déplacement dans la lecture), durée ; « EN DIRECT » pour un flux sans fin.
@@ -334,7 +315,7 @@ Item {
                     text: progress.fmt(progress.shown)
                     color: Theme.dim
                     font.family: Theme.font
-                    font.pixelSize: 9 * dh.s
+                    font.pixelSize: 10 * dh.s
                 }
                 Text {
                     id: tLen
@@ -344,7 +325,7 @@ Item {
                     text: progress.fmt(progress.len)
                     color: Theme.dim
                     font.family: Theme.font
-                    font.pixelSize: 9 * dh.s
+                    font.pixelSize: 10 * dh.s
                 }
                 Rectangle {
                     id: track
@@ -354,27 +335,13 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     height: seekArea.containsMouse ? 5 * dh.s : 3 * dh.s
                     radius: height / 2
-                    // Material + « Progression ondulée » : la barre droite s'efface, l'onde ci-dessous la remplace.
-                    color: Ui.waveBar ? "transparent" : Qt.rgba(1, 1, 1, 0.14)
+                    color: Qt.rgba(1, 1, 1, 0.14)
                     Behavior on height { NumberAnimation { duration: Motion.fast } }
                     Rectangle {
-                        visible: !Ui.waveBar
                         width: parent.width * progress.frac
                         height: parent.height
                         radius: parent.radius
                         color: dh.tint
-                    }
-                    WavyBar {
-                        visible: Ui.waveBar
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width
-                        height: implicitHeight
-                        s: dh.s
-                        value: progress.frac
-                        fill: dh.tint
-                        track: Qt.rgba(1, 1, 1, 0.14)
-                        flowing: dh.playing
-                        animated: dh.live && !Flags.reduceMotion
                     }
                     Rectangle {
                         visible: seekArea.containsMouse
@@ -403,7 +370,7 @@ Item {
                         text: "EN DIRECT"
                         color: Theme.dim
                         font.family: Theme.font
-                        font.pixelSize: 9 * dh.s
+                        font.pixelSize: 10 * dh.s
                         font.weight: Font.Bold
                         font.letterSpacing: 0.6
                     }
@@ -480,7 +447,7 @@ Item {
         anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
         anchors.leftMargin: 14 * dh.s; anchors.rightMargin: 14 * dh.s; anchors.bottomMargin: 8 * dh.s + dh.privacyH
         height: 34 * dh.s
-        radius: 10 * dh.s
+        radius: 8 * dh.s
         color: Qt.alpha(Theme.cream, eventArea.containsMouse ? 0.12 : 0.07)
 
         Rectangle {
@@ -514,7 +481,7 @@ Item {
                     return when + (dh.events.length > 1 ? "  ·  +" + (dh.events.length - 1) : "");
                 }
                 color: Theme.dim
-                font.family: Theme.font; font.pixelSize: 9.5 * dh.s
+                font.family: Theme.font; font.pixelSize: 10 * dh.s
                 font.features: { "tnum": 1 }
             }
         }
@@ -564,7 +531,7 @@ Item {
                     anchors.fill: parent
                     anchors.leftMargin: 1 * dh.s
                     anchors.rightMargin: 1 * dh.s
-                    radius: 9 * dh.s
+                    radius: 8 * dh.s
                     color: Qt.alpha(Theme.cream, 0.10)
                 }
                 Column {
@@ -575,7 +542,7 @@ Item {
                         text: dayCell.today ? dh.abbrs[dayCell.modelData.w] : dh.letters[dayCell.modelData.w]
                         color: dayCell.today ? Theme.cream : (dayCell.weekend ? Qt.alpha(Theme.stateBad, 0.8) : Theme.faint)
                         font.family: Theme.font
-                        font.pixelSize: 9.5 * dh.s
+                        font.pixelSize: 10 * dh.s
                         font.weight: dayCell.today ? Font.Bold : Font.Medium
                     }
                     Text {

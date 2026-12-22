@@ -129,7 +129,7 @@ Column {
                                 required property var modelData
                                 height: 24
                                 width: chipRow.implicitWidth + 18
-                                radius: 12
+                                radius: Ui.shape(12)
                                 color: Qt.alpha(Theme.cream, 0.10)
                                 Row {
                                     id: chipRow
@@ -240,6 +240,7 @@ Column {
         note: "Enregistre ou restaure tous les réglages de l'île (flags.json) dans ~/Documents."
 
         SettingsRow {
+            info: "Enregistre tous les réglages de l'île dans un fichier, pour les garder ou les remettre sur un autre PC."
             name: "Exporter"
             icon: "download"
             ReglagesBouton {
@@ -277,12 +278,14 @@ Column {
         title: "Liens"
         folded: true
         SettingsRow {
+            info: "Ouvre ton vault Obsidian Perso (notes du homelab et de la configuration)."
             name: "Ma documentation"
             status: "Vault Obsidian ~/Documents/Perso"
             icon: "obsidian"
             ReglagesBouton { label: "Ouvrir"; onClicked: Quickshell.execDetached(["obsidian", Quickshell.env("HOME") + "/Documents/Perso/"]) }
         }
         SettingsRow {
+            info: "Ouvre ton dépôt de configuration (dotfiles)."
             name: "Dépôt dotfiles"
             status: page.info.repo || "GitHub"
             icon: "github"

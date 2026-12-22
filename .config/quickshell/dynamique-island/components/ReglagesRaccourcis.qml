@@ -124,7 +124,7 @@ Column {
         visible: page.listMode
         width: parent.width
         height: 36
-        radius: 12
+        radius: Ui.shape(12)
         color: Theme.cardTop
         border.width: 1
         border.color: rsearch.activeFocus ? Qt.alpha(Theme.vermLit, 0.6) : "transparent"
@@ -154,23 +154,19 @@ Column {
             selectionColor: Theme.vermLit
             clip: true
             onTextEdited: page.filter = text
-            Text {
+            ReglagesNote {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: rsearch.text === ""
                 text: "Chercher une action ou une touche (ex. thunar, Super + E)"
-                color: Theme.faint
                 font: rsearch.font
             }
         }
-        Text {
+        ReglagesNote {
             id: count
             anchors.right: parent.right
             anchors.rightMargin: 12
             anchors.verticalCenter: parent.verticalCenter
             text: loader.running && page.entries.length === 0 ? "Chargement…" : page.shown.length + " raccourcis"
-            color: Theme.faint
-            font.family: Theme.fontUi
-            font.pixelSize: 11
         }
     }
 
@@ -212,7 +208,7 @@ Column {
                         Rectangle {
                             width: keyText.implicitWidth + 20
                             height: 26
-                            radius: 8
+                            radius: Ui.shape(8)
                             color: line.open ? Qt.alpha(Theme.vermLit, 0.18) : (keyArea.containsMouse && line.canEdit ? Theme.frameBg : Theme.cardBot)
                             border.width: 1
                             border.color: line.open ? Qt.alpha(Theme.vermLit, 0.6) : "transparent"
@@ -249,7 +245,7 @@ Column {
                         visible: line.open
                         width: parent.width
                         height: visible ? editRow.childrenRect.height + 20 : 0
-                        radius: 12
+                        radius: Ui.shape(12)
                         color: Theme.cardBot
                         border.width: 1
                         border.color: "transparent"
@@ -273,7 +269,7 @@ Column {
                                     readonly property bool on: page.editMods.indexOf(modChip.modelData.id) >= 0
                                     width: modText.implicitWidth + 20
                                     height: 28
-                                    radius: 8
+                                    radius: Ui.shape(8)
                                     color: modChip.on ? Qt.alpha(Theme.vermLit, 0.18) : "transparent"
                                     border.width: 1
                                     border.color: modChip.on ? Qt.alpha(Theme.vermLit, 0.6) : "transparent"
@@ -306,7 +302,7 @@ Column {
                             Rectangle {
                                 width: 120
                                 height: 28
-                                radius: 8
+                                radius: Ui.shape(8)
                                 color: Theme.cardTop
                                 border.width: 1
                                 border.color: keyInput.activeFocus ? Qt.alpha(Theme.vermLit, 0.6) : "transparent"
@@ -351,15 +347,12 @@ Column {
         }
     }
 
-    Text {
+    ReglagesNote {
         visible: page.listMode
         width: parent.width
         text: "Touche : une lettre ou un chiffre (E, 5), ou un nom de touche : Return, space, Tab, Escape, Delete, Print, F1…F12, left, right, up, down, less. "
             + "Un raccourci déjà pris est refusé. Supprimer désactive la ligne (gardée en commentaire). Chaque changement garde une copie de keybindings.lua dans ~/.local/state/backups."
         wrapMode: Text.WordWrap
-        color: Theme.faint
-        font.family: Theme.fontUi
-        font.pixelSize: 10
         lineHeight: 1.2
     }
 

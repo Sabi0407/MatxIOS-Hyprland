@@ -4,7 +4,8 @@ import "../Singletons"
 /**
  * Titre des applis de l'île (Archiver, Doublons, Git), même
  * DA que la fenêtre Réglages : icône dans une pastille d'accent, titre en
- * gras, phrase d'état en dessous.
+ * gras, phrase d'état en dessous. `large` (style iOS des fenêtres Archiver et
+ * Fusion) : grand titre sans pastille d'icône.
  */
 Row {
     id: t
@@ -14,10 +15,12 @@ Row {
     property string title: ""
     property string subtitle: ""
     property real maxW: 0
+    property bool large: false
 
-    spacing: 12 * t.s
+    spacing: (t.large ? 0 : 12) * t.s
 
     Rectangle {
+        visible: !t.large
         anchors.verticalCenter: parent.verticalCenter
         width: 38 * t.s
         height: width
@@ -39,7 +42,7 @@ Row {
             text: t.title
             color: Theme.bright
             font.family: Theme.fontUi
-            font.pixelSize: 19 * t.s
+            font.pixelSize: (t.large ? 26 : 19) * t.s
             font.weight: Font.Bold
         }
         Text {

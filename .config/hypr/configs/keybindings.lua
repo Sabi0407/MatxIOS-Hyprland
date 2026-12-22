@@ -6,6 +6,25 @@ local mainMod     = vars.mainMod
 local terminal    = vars.terminal
 local fileManager = vars.fileManager
 
+-- Appels de l'île sans processus (22/12/2026) : dans ce fichier, une commande « qs -p …/dynamique-island ipc call
+-- dynamique-island <fonction> <args> » devient un événement Hyprland « ile <fonction> <args> », reçu par shell.qml
+-- (ipcEvent). Environ 25 ms et un processus de moins par appui. Les lignes de raccourcis restent écrites avec la commande
+-- qs : la carte des raccourcis, Réglages › Raccourcis et Réglages › Son les lisent telles quelles.
+-- Restent des processus : les commandes avec un secours (||) ou du shell (Super+S, Super+Alt+Suppr, Super+Ctrl+Espace),
+-- et les cibles dock / son. Remis à l'original en fin de fichier. rawget : inactif dans le lecteur de raccourcis
+-- (hypr-keybinds-data.sh), où hl.dsp.event n'existe pas.
+local exec_cmd_original = hl.dsp.exec_cmd
+if rawget(hl.dsp, "event") then
+    local PREFIXE = "^qs %-p ~/%.config/quickshell/dynamique%-island ipc call dynamique%-island (.+)$"
+    hl.dsp.exec_cmd = function(cmd)
+        local reste = type(cmd) == "string" and cmd:match(PREFIXE)
+        if reste and not reste:find("[|;&$`<>()]") then
+            return hl.dsp.event("ile " .. reste)
+        end
+        return exec_cmd_original(cmd)
+    end
+end
+
 -- ────────────────────────────────────────────────────────────────
 -- Lancements rapides
 -- ────────────────────────────────────────────────────────────────
@@ -33,13 +52,13 @@ hl.bind(mainMod .. " + B",            hl.dsp.exec_cmd("~/.config/Scripts/system/
 hl.bind(mainMod .. " + ALT + B",      hl.dsp.exec_cmd("~/.config/Scripts/system/ile/multi-tap.sh superaltb"))
 hl.bind(mainMod .. " + O",            hl.dsp.exec_cmd("obsidian /home/your-user/Documents/Cours/"))
 hl.bind(mainMod .. " + ALT + O",      hl.dsp.exec_cmd("obsidian /home/your-user/Documents/Perso/"))
--- Presse-papiers : dynamic island (remplace CopyQ, Super+Shift+V ouvre la
--- meme surface).
+-- Presse-papiers : dynamic island (remplace CopyQ).
 hl.bind(mainMod .. " + C",            hl.dsp.exec_cmd("qs -p ~/.config/quickshell/dynamique-island ipc call dynamique-island clipboard \"\""))
--- Écrans : Super+R force le mode étendu (laptop à gauche, MSI à droite) ; Super+Ctrl+Maj+M bascule étendu ↔ externe seul.
--- Les fonctions viennent de configs/monitors.lua (appel direct de l'API Lua, aucun process lancé).
+-- Écrans : les fonctions viennent de configs/monitors.lua (appel direct de l'API Lua, aucun process lancé).
 local monitors = require("configs.monitors")
-hl.bind(mainMod .. " + R",                monitors.etendu)
+-- Force le mode étendu (portable à gauche, MSI à droite).
+hl.bind(mainMod .. " + ALT + R",          monitors.etendu)
+-- Bascule mode étendu ↔ écran externe seul.
 hl.bind(mainMod .. " + CTRL + SHIFT + M", monitors.basculer)
 hl.bind(mainMod .. " + K",            hl.dsp.exec_cmd("~/.config/Scripts/system/alimentation/auto-backlight.sh off"))
 hl.bind(mainMod .. " + Z",            hl.dsp.exec_cmd("zathura"))
@@ -80,18 +99,14 @@ hl.bind(mainMod .. " + D", hl.dsp.exec_cmd("~/.config/Scripts/hypr/toggle_show_d
 -- est réévalué comme du Lua) — on appelle l'API hl.dsp directement.
 hl.bind(mainMod .. " + G",          hl.dsp.group.toggle())
 hl.bind(mainMod .. " + SHIFT + G",  hl.dsp.group.lock({ action = "toggle" }))
--- moveoutofgroup (mod+CTRL+G) et moveintogroup (mod+ALT+G) n'ont AUCUN
--- équivalent dans l'API hl.dsp de ce build Hyprland : impossible à binder
--- proprement, laissés désactivés. Pour grouper/dégrouper, utiliser
--- movewindoworgroup via mod+SHIFT+flèches (défini plus bas).
--- hl.bind(mainMod .. " + CTRL + G",   ...moveoutofgroup indisponible...)
--- hl.bind(mainMod .. " + ALT + G",    ...moveintogroup indisponible...)
+-- Sortir une fenêtre d'un groupe ou l'y ajouter : Super+Maj+flèches (movewindoworgroup, plus bas). Les dispatchers
+-- moveoutofgroup / moveintogroup n'existent pas dans l'API hl.dsp de ce build.
 -- Super+Alt (et non Alt seul) : Alt+H/L restent libres pour les applis (mpv casque.lua).
-hl.bind(mainMod .. " + ALT + H",    hl.dsp.group.prev())
+hl.bind(mainMod .. " + ALT + H",    hl.dsp.exec_cmd("qs -p ~/.config/quickshell/dynamique-island ipc call dynamique-island page \"\" disques"))   -- carte Disques (3 disques du serveur en arc) ; ex group.prev
 hl.bind(mainMod .. " + ALT + L",    hl.dsp.group.next())
 
 -- Layout
-hl.bind(mainMod .. " + P",            hl.dsp.exec_cmd("pavucontrol"))
+hl.bind(mainMod .. " + P",            hl.dsp.exec_cmd("qs -p ~/.config/quickshell/dynamique-island ipc call son toggle"))   -- carte volume et luminosité (pavucontrol : lanceur)
 -- Écrans : ouvre la petite carte des modes d'écran du dock (étendre, dupliquer, externe seul, portable seul, position, fréquence). Déplacer une fenêtre
 -- sur l'autre écran : Super+Alt+flèches (elle passe d'un écran à l'autre au bord).
 hl.bind(mainMod .. " + SHIFT + P",      hl.dsp.exec_cmd("qs -p ~/.config/quickshell/dynamique-island ipc call dock ecrans"))
@@ -99,6 +114,8 @@ hl.bind(mainMod .. " + SHIFT + P",      hl.dsp.exec_cmd("qs -p ~/.config/quicksh
 hl.bind(mainMod .. " + ALT + F",      hl.dsp.exec_cmd("qs -p ~/.config/quickshell/dynamique-island ipc call dynamique-island videoMergeWindow"))
 hl.bind(mainMod .. " + ALT + A",      hl.dsp.exec_cmd("qs -p ~/.config/quickshell/dynamique-island ipc call dynamique-island archiveWindow"))
 hl.bind(mainMod .. " + ALT + W",      hl.dsp.exec_cmd("qs -p ~/.config/quickshell/dynamique-island ipc call dynamique-island renameSeries \"\""))
+-- Bruits d'ambiance (pluie, vent, mer, feu, café…) : fenêtre « Ambiance » (aussi dans le lanceur Mod+Tab). Z comme zen.
+hl.bind(mainMod .. " + ALT + Z",      hl.dsp.exec_cmd("qs -p ~/.config/quickshell/dynamique-island ipc call dynamique-island ambiance \"\""))
 -- Fenêtre Git de l'île : état des dépôts, historique, synchroniser / annuler le dernier commit.
 hl.bind(mainMod .. " + ALT + G",      hl.dsp.exec_cmd("qs -p ~/.config/quickshell/dynamique-island ipc call dynamique-island gitWindow"))
 -- Réglages : fenêtre dédiée (ReglagesPanel.qml), façon impasto
@@ -223,16 +240,13 @@ hl.bind(mainMod .. " + ALT + T",          hl.dsp.exec_cmd("~/.config/Scripts/hyp
 hl.bind(mainMod .. " + ALT + C",          hl.dsp.exec_cmd("~/.config/Scripts/hypr/lancer-ou-focus.sh '^(codium|vscodium)$' codium"))
 hl.bind(mainMod .. " + CTRL + R",         hl.dsp.exec_cmd("~/.config/Scripts/hypr/reload-all.sh"))
 hl.bind(mainMod .. " + CTRL + SHIFT + R", hl.dsp.exec_cmd("~/.config/Scripts/system/ile/restart-island.sh"))
--- Mod+N ouvre la carte wifi rapide (demande explicite : c'est le raccourci
--- que l'utilisateur attend spontanement pour ca). L'inbox de notifications
--- passe donc sur Mod+Alt+N a la place (echange avec l'ancien mapping).
--- Mod+N : bloc Notifications seul (IPC notifCenter), dans tous les styles d'île.
+-- Super+N : bloc Notifications seul (IPC notifCenter), dans tous les styles d'île.
 hl.bind(mainMod .. " + N",               hl.dsp.exec_cmd("qs -p ~/.config/quickshell/dynamique-island ipc call dynamique-island notifCenter \"\""))
 -- Dernière notification : l'ouvrir (Shift) ou l'effacer (Ctrl).
 hl.bind(mainMod .. " + SHIFT + N",       hl.dsp.exec_cmd("qs -p ~/.config/quickshell/dynamique-island ipc call dynamique-island notifOpen"))
 hl.bind(mainMod .. " + CTRL + N",        hl.dsp.exec_cmd("qs -p ~/.config/quickshell/dynamique-island ipc call dynamique-island notifDismiss"))
--- Déplacé de Super+R (repris par le mode étendu) vers Super+Alt+R.
-hl.bind(mainMod .. " + ALT + R",          hl.dsp.exec_cmd("~/.config/Scripts/hypr/gestion-capot-ecrans.sh toggle"))
+-- Basculement du capot : Super+Alt+Maj+R (Super+R = redimensionner, Super+Alt+R = mode étendu).
+hl.bind(mainMod .. " + ALT + SHIFT + R",  hl.dsp.exec_cmd("~/.config/Scripts/hypr/gestion-capot-ecrans.sh toggle"))
 hl.bind(mainMod .. " + CTRL + E",         hl.dsp.exec_cmd("~/.config/Scripts/hypr/espace-travail-hyprland.sh"))
 
 -- Super+Ctrl+Espace : l'île avec l'heure et la date sur l'écran actif (elle se referme seule ; un second appui la ferme).
@@ -278,8 +292,8 @@ hl.bind(mainMod .. " + SHIFT + O", hl.dsp.exec_cmd("~/.config/Scripts/system/sau
 -- Audio & luminosité
 -- ────────────────────────────────────────────────────────────────
 -- Bouton power physique : menu d'alimentation (voir autostart.lua pour logind).
--- Bouton power (appui+relâchement simultanés sur ce PC) : 1 appui = menu Alimentation, 2 = verrouiller,
--- 3 = éteindre après 5 s (compte à rebours dans l'île) (voir multi-tap.sh).
+-- Bouton power (appui+relâchement simultanés sur ce PC) : 1 appui = menu Alimentation, 2 = verrouiller, 3 = veille,
+-- 4 = redémarrer, 5 = éteindre après 5 s (compte à rebours dans l'île) (voir multi-tap.sh).
 hl.bind("XF86PowerOff", hl.dsp.exec_cmd("~/.config/Scripts/system/ile/multi-tap.sh superesc"), { locked = true })
 hl.bind("XF86AudioRaiseVolume",  hl.dsp.exec_cmd("wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+"),          { locked = true, repeating = true })
 hl.bind("XF86AudioLowerVolume",  hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"),          { locked = true, repeating = true })
@@ -289,7 +303,7 @@ hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd("~/.config/Scripts/system/alime
 hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("~/.config/Scripts/system/alimentation/luminosite-ecran.sh down"),             { locked = true, repeating = true })
 -- Même schéma que les touches multimédia physiques, accessible avec Super :
 -- F1 muet · F2/F3 volume −/+ · F4/F5 luminosité −/+ · F6 pavé tactile ·
--- F7 rétroéclairage clavier · F9 micro · F10 caméra. F8 lecture/pause · F11 style Material ↔ Glass · F12 libre.
+-- F7 rétroéclairage clavier · F9 micro · F10 caméra · F11 style Material ↔ Glass.
 hl.bind(mainMod .. " + F1",      hl.dsp.exec_cmd("~/.config/Scripts/system/appareils/toggle_output_mute.sh"), { locked = true })
 hl.bind(mainMod .. " + F2",      hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"),          { locked = true, repeating = true })
 hl.bind(mainMod .. " + F3",      hl.dsp.exec_cmd("wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+"),          { locked = true, repeating = true })
@@ -319,9 +333,8 @@ hl.bind("XF86KbdLightOnOff",     hl.dsp.exec_cmd("~/.config/Scripts/system/alime
 -- volume/luminosité/etc. EN PLUS d'être transmises aux applis (« fallback
 -- FnLock »), ce qui parasitait F5 (actualiser), F3 (suivant), F10... Volume,
 -- luminosité et micro passent par les touches multimédia (Fn+Fx, codes
--- XF86Audio*/XF86MonBrightness* liés plus haut), et Super+F1/F2/F3/F5/F6
+-- XF86Audio*/XF86MonBrightness* liés plus haut), et Super+F1 à F10
 -- restent disponibles au clavier.
-hl.bind(mainMod .. " + SPACE",    hl.dsp.exec_cmd("~/.config/Scripts/system/alimentation/auto-backlight.sh cycle"))
 -- Touche caméra (F10) : active/désactive la caméra.
 hl.bind("XF86WebCam", hl.dsp.exec_cmd("~/.config/Scripts/system/appareils/toggle-camera.sh"), { locked = true })
 hl.bind("XF86TouchpadToggle",     hl.dsp.exec_cmd("~/.config/Scripts/system/appareils/toggle-touchpad.sh"), { locked = true })
@@ -350,11 +363,61 @@ hl.bind(mainMod .. " + parenright",       hl.dsp.exec_cmd(zoomOut),   { repeatin
 hl.bind(mainMod .. " + KP_SUBTRACT",      hl.dsp.exec_cmd(zoomOut),   { repeating = true })
 hl.bind(mainMod .. " + CTRL + ALT + mouse_down", hl.dsp.exec_cmd(zoomIn))
 hl.bind(mainMod .. " + CTRL + ALT + mouse_up",   hl.dsp.exec_cmd(zoomOut))
-hl.bind(mainMod .. " + SHIFT + KP_SUBTRACT", hl.dsp.exec_cmd(zoomReset))
 hl.bind(mainMod .. " + SHIFT + equal",       hl.dsp.exec_cmd(zoomReset))
-hl.bind(mainMod .. " + SHIFT + KP_0",        hl.dsp.exec_cmd(zoomReset))
+
+-- ────────────────────────────────────────────────────────────────
+-- Fenêtres, bureaux et modes à touches
+-- Fenêtre suivante / précédente DU BUREAU COURANT (Alt+Tab, lui, suit la récence sur tous les bureaux).
+hl.bind(mainMod .. " + U",              hl.dsp.window.cycle_next({ next = true }))
+-- Fenêtre précédente du bureau courant.
+hl.bind(mainMod .. " + SHIFT + U",      hl.dsp.window.cycle_next({ next = false }))
+-- Envoie la fenêtre active au bureau suivant SANS la suivre (pour trier pendant qu'on travaille).
+hl.bind(mainMod .. " + ALT + SHIFT + right", hl.dsp.window.move({ workspace = "r+1", follow = false }))
+-- Envoie la fenêtre active au bureau précédent SANS la suivre.
+hl.bind(mainMod .. " + ALT + SHIFT + left",  hl.dsp.window.move({ workspace = "r-1", follow = false }))
+-- Échange les bureaux affichés sur l'écran du portable et sur l'écran externe.
+hl.bind(mainMod .. " + SHIFT + TAB", function()
+    if hl.get_monitor("eDP-1") and hl.get_monitor("HDMI-A-1") then
+        hl.dispatch(hl.dsp.workspace.swap_monitors({ monitor1 = "eDP-1", monitor2 = "HDMI-A-1" }))
+    else
+        hl.notification.create({ text = "Il faut deux écrans allumés pour échanger leurs bureaux", timeout = 2500, icon = 1 })
+    end
+end)
+-- Annule le dernier réglage fait dans Réglages › Fenêtres ; un second appui le rétablit.
+hl.bind(mainMod .. " + CTRL + Z",       hl.dsp.exec_cmd("~/.config/Scripts/hypr/hypr-annuler.sh"))
+-- Colonne plus étroite en scrolling (1/3, 1/2, 2/3, pleine largeur) ou fenêtre maître plus étroite en master.
+hl.bind(mainMod .. " + comma", function()
+    local ws = hl.get_active_workspace()
+    local mode = ws and ws.tiled_layout
+    if mode == "scrolling" then hl.dispatch(hl.dsp.layout("colresize -conf"))
+    elseif mode == "master" then hl.dispatch(hl.dsp.layout("mfact -0.05")) end
+end, { repeating = true })
+-- Colonne plus large en scrolling ou fenêtre maître plus large en master.
+hl.bind(mainMod .. " + semicolon", function()
+    local ws = hl.get_active_workspace()
+    local mode = ws and ws.tiled_layout
+    if mode == "scrolling" then hl.dispatch(hl.dsp.layout("colresize +conf"))
+    elseif mode == "master" then hl.dispatch(hl.dsp.layout("mfact +0.05")) end
+end, { repeating = true })
+
+local modes = require("configs.submaps")
+-- Redimensionner la fenêtre active avec les flèches (Maj = pas fin, Échap = terminer).
+hl.bind(mainMod .. " + R",              modes.redimension)
+-- Volume (haut/bas), luminosité (gauche/droite) et muet (M) au clavier.
+hl.bind(mainMod .. " + CTRL + V",       modes.reglages_son)
+-- Mémoriser la fenêtre active : Super+Maj+A puis une lettre.
+hl.bind(mainMod .. " + SHIFT + A",      modes.marque_poser)
+-- Revenir à une fenêtre mémorisée : Super+A puis sa lettre.
+hl.bind(mainMod .. " + A",              modes.marque_aller)
+-- Lanceur par lettre : F Firefox, B Brave, T Thunar, C VSCodium, K terminal, O Obsidian, D Vesktop, Z Zathura, S Spotify, G Signal.
+hl.bind(mainMod .. " + SHIFT + RETURN", modes.lanceur)
+-- Mode concentration : notifications coupées, fenêtres autour assombries ; second appui = retour.
+hl.bind(mainMod .. " + CTRL + F",       require("configs.concentration"))
 
 -- Raccourcis multi-appuis ajoutés depuis Réglages
 pcall(require, "configs.runtime.custom-taps")
+
+-- Fin des appels de l'île sans processus (voir en haut du fichier).
+hl.dsp.exec_cmd = exec_cmd_original
 
 

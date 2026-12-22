@@ -1,0 +1,9 @@
+[Unit]
+Description=Vaultwarden vers les clés chiffrées : se déclenche quand une clé USB est montée
+
+[Path]
+PathChanged=/run/media/%u
+Unit=vw-vers-cle.service
+
+[Install]
+WantedBy=default.target

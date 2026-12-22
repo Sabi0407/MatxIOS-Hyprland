@@ -57,14 +57,12 @@ Column {
         setter.running = true;
     }
 
-    Text {
+    ReglagesNote {
+        bad: true
         visible: page.message.length > 0
         width: parent.width
         text: page.message
         wrapMode: Text.WordWrap
-        color: Theme.stateBad
-        font.family: Theme.fontUi
-        font.pixelSize: 11
     }
 
     ReglagesGroupe {
@@ -72,6 +70,7 @@ Column {
         title: "Forme des fenêtres"
 
         SettingsRow {
+            info: "Écart entre deux fenêtres côte à côte."
             name: "Espace entre les fenêtres"
             icon: "layers"
             ReglagesSlider {
@@ -82,6 +81,7 @@ Column {
             }
         }
         SettingsRow {
+            info: "Écart entre les fenêtres et les bords de l'écran."
             name: "Marge autour de l'écran"
             icon: "expand"
             ReglagesSlider {
@@ -92,6 +92,7 @@ Column {
             }
         }
         SettingsRow {
+            info: "Épaisseur du contour de la fenêtre active."
             name: "Épaisseur de la bordure"
             icon: "app-window"
             ReglagesSlider {
@@ -102,15 +103,30 @@ Column {
             }
         }
         SettingsRow {
+            info: "Rayon des coins des fenêtres."
             name: "Arrondi des coins"
             icon: "scaling"
-            last: true
             ReglagesSlider {
                 from: 0; to: 24; step: 1
                 format: function (v) { return Math.round(v) + " px"; }
                 value: page.look.rounding === undefined ? 0 : page.look.rounding
                 onCommitted: (v) => page.set("rounding", Math.round(v))
             }
+        }
+        SettingsRow {
+            flag: "bottomDock"
+            name: "Dock central"
+            icon: "power"
+            info: "Affiche le dock du bas (même réglage que Réglages › Dock › Dock du bas, le coin son suit)."
+            LinkToggle { on: Flags.bottomDock; onToggled: Flags.bottomDock = !Flags.bottomDock }
+        }
+        SettingsRow {
+            flag: "dockPinned"
+            name: "Dock central permanent"
+            icon: "power"
+            info: "Le dock central reste affiché en permanence et les fenêtres lui laissent la place (même réglage que Réglages › Dock › Masquage automatique › Dock central, inversé)."
+            last: true
+            LinkToggle { on: Flags.dockPinned; onToggled: Flags.dockPinned = !Flags.dockPinned }
         }
     }
 
@@ -120,6 +136,7 @@ Column {
         title: "Fenêtres"
 
         SettingsRow {
+            info: "Opacité de la fenêtre active (1 = opaque)."
             name: "Fenêtre active"
             icon: "app-window"
             ReglagesSlider {
@@ -130,6 +147,7 @@ Column {
             }
         }
         SettingsRow {
+            info: "Opacité des fenêtres qui n'ont pas le focus."
             name: "Fenêtres inactives"
             icon: "layers"
             ReglagesSlider {
@@ -152,6 +170,7 @@ Column {
             }
         }
         SettingsRow {
+            info: "Les fenêtres sans le focus sont légèrement assombries."
             name: "Assombrir les fenêtres inactives"
             icon: "moon"
             last: !page.look.dim_inactive
@@ -161,6 +180,7 @@ Column {
             }
         }
         SettingsRow {
+            info: "Force de cet assombrissement."
             visible: !!page.look.dim_inactive
             name: "Force de l'assombrissement"
             icon: "sun"
@@ -195,6 +215,7 @@ Column {
         title: "Ambiance"
 
         SettingsRow {
+            info: "Caractère des animations : douces, avec un rebond, vives ou en ressort."
             name: "Ambiance des animations"
             icon: "sparkles"
             last: true
@@ -214,6 +235,7 @@ Column {
         title: "Fenêtres et bureaux (Hyprland)"
 
         SettingsRow {
+            info: "Active ou coupe toutes les animations des fenêtres et des bureaux."
             name: "Animations"
             icon: "sparkles"
             last: !page.look.animations
@@ -223,6 +245,7 @@ Column {
             }
         }
         SettingsRow {
+            info: "Vitesse des animations des fenêtres."
             visible: !!page.look.animations
             name: "Vitesse des fenêtres"
             icon: "gauge"
@@ -234,13 +257,13 @@ plain: true
             }
         }
         SettingsRow {
+            info: "Animation à l'ouverture et à la fermeture des fenêtres."
             visible: !!page.look.animations
             name: "Mouvement des fenêtres"
             icon: "waves"
             last: true
-            SettingsSeg {
-plain: true
-                options: [{ label: "Doux", value: "doux" }, { label: "Rebond", value: "rebond" }, { label: "Vif", value: "vif" }]
+            ReglagesSelect {
+                options: [{ label: "Doux", value: "doux" }, { label: "Ressort", value: "ressort" }, { label: "Rebond", value: "rebond" }, { label: "Vif", value: "vif" }]
                 value: page.look.anim_curve
                 onPicked: (v) => page.set("anim_curve", v)
             }
@@ -286,6 +309,7 @@ plain: true
         folded: true
 
         SettingsRow {
+            info: "Opacité du terminal (kitty)."
             name: "Terminal"
             icon: "terminal"
             ReglagesSlider {
@@ -296,6 +320,7 @@ plain: true
             }
         }
         SettingsRow {
+            info: "Opacité des navigateurs et du lecteur PDF."
             name: "Navigateur et PDF"
             icon: "eye"
             last: true
@@ -315,6 +340,7 @@ plain: true
         folded: true
 
         SettingsRow {
+            info: "Floute ce qui se trouve derrière les fenêtres transparentes."
             name: "Flou derrière les fenêtres"
             icon: "sparkles"
             last: !page.look.blur
@@ -324,6 +350,7 @@ plain: true
             }
         }
         SettingsRow {
+            info: "Nombre de passes : plus haut, plus le flou est doux (et plus il coûte au processeur graphique)."
             visible: !!page.look.blur
             name: "Force du flou"
             icon: "waves"
@@ -335,6 +362,7 @@ plain: true
             }
         }
         SettingsRow {
+            info: "Taille du flou."
             visible: !!page.look.blur
             name: "Rayon"
             icon: "expand"
@@ -346,6 +374,7 @@ plain: true
             }
         }
         SettingsRow {
+            info: "Saturation des couleurs vues à travers le flou."
             visible: !!page.look.blur
             name: "Couleurs"
             icon: "palette"
@@ -357,6 +386,7 @@ plain: true
             }
         }
         SettingsRow {
+            info: "Luminosité de ce qui est flouté."
             visible: !!page.look.blur
             name: "Luminosité"
             icon: "sun"
@@ -368,6 +398,7 @@ plain: true
             }
         }
         SettingsRow {
+            info: "Contraste de ce qui est flouté."
             visible: !!page.look.blur
             name: "Contraste"
             icon: "gauge"
@@ -379,6 +410,7 @@ plain: true
             }
         }
         SettingsRow {
+            info: "Léger bruit ajouté au flou, pour éviter les dégradés en escalier."
             visible: !!page.look.blur
             name: "Grain"
             icon: "sparkles"

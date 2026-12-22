@@ -51,6 +51,7 @@ Column {
         title: "Profil d'énergie"
 
         SettingsRow {
+            info: "Économie, Équilibré ou Performance : le PC privilégie la batterie ou la puissance."
             name: "Profil"
             status: Energy.label
             icon: Energy.glyph
@@ -72,12 +73,8 @@ plain: true
             name: "PC actif depuis " + Uptime.text
             status: "Allumé " + Uptime.since
             icon: "clock"
-            Text {
+            ReglagesTitre {
                 text: Uptime.text
-                color: Theme.cream
-                font.family: Theme.fontUi
-                font.pixelSize: 13
-                font.weight: Font.DemiBold
             }
         }
         SettingsRow {
@@ -98,6 +95,7 @@ plain: true
         title: "Veille et verrouillage"
 
         SettingsRow {
+            info: "Délais d'extinction de l'écran, de verrouillage et de veille (Verrouillage › Inactivité)."
             name: "Délais d'inactivité"
             icon: "clock"
             last: true
@@ -126,15 +124,12 @@ plain: true
             status: Math.round(Battery.capacityWh) + " Wh sur " + Math.round(Battery.energyFullDesign) + " Wh d'origine"
             icon: "gauge"
             last: !ChargeLimit.supported
-            Text {
+            ReglagesTitre {
                 text: Math.round(100 * Battery.capacityWh / Math.max(1, Battery.energyFullDesign)) + " %"
-                color: Theme.cream
-                font.family: Theme.fontUi
-                font.pixelSize: 13
-                font.weight: Font.DemiBold
             }
         }
         SettingsRow {
+            info: "Arrête la charge à ce pourcentage pour ménager la batterie."
             visible: ChargeLimit.supported
             name: "Limite de charge"
             status: ChargeLimit.error.length ? ChargeLimit.error : "Charger moins haut ménage la batterie quand le PC reste branché"
@@ -155,6 +150,7 @@ plain: true
         title: "Bouton d'alimentation"
 
         SettingsRow {
+            info: "Ce que fait le bouton d'alimentation selon le nombre d'appuis."
             name: "Actions du bouton"
             icon: "shutdown"
             last: true

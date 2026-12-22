@@ -68,7 +68,8 @@ Rectangle {
     height: fixedH > 0 ? fixedH : (showTitle ? 68 : 48) * host.s
     radius: asPill ? height / 2 : Ui.shape(20) * host.s
     /** Verre neutre (pas de teinte pleine) : luminosité et volume sont presque toujours « actifs ». */
-    color: asPill ? "transparent" : (host.ccV2 ? Qt.rgba(1, 1, 1, sliderHover.hovered ? 0.12 : 0.09) : Ui.material ? (Qt.alpha(Theme.cream, sliderHover.hovered ? 0.10 : 0.07)) : (Ui.liquid ? (sliderHover.hovered ? Ui.tileOffHover : Ui.tileOff) : Ui.slab(sliderHover.hovered ? 0.75 : 0.55)))
+    // Material (22/12/2026) : rôle « surface_container_highest » + couche d'état M3 au survol, comme les tuiles.
+    color: asPill ? "transparent" : (Ui.material ? Qt.tint(Dyn.surfaceContainerHighest, Ui.stateLayer(Theme.cream, sliderHover.hovered, false)) : host.ccV2 ? Qt.rgba(1, 1, 1, sliderHover.hovered ? 0.12 : 0.09) : (Ui.liquid ? (sliderHover.hovered ? Ui.tileOffHover : Ui.tileOff) : Ui.slab(sliderHover.hovered ? 0.75 : 0.55)))
     border.width: (Ui.flat || asPill) ? 0 : 1
     border.color: Ui.liquid ? Ui.tileEdge : Theme.frameBorder
     clip: true
@@ -158,12 +159,25 @@ Rectangle {
         anchors.right: parent.right
         anchors.leftMargin: sliderTile.asPill ? 0 : 12 * host.s
         anchors.rightMargin: sliderTile.asPill ? 0 : 12 * host.s
-        anchors.verticalCenter: sliderTile.headed ? undefined : parent.verticalCenter
-        anchors.bottom: sliderTile.headed ? parent.bottom : undefined
-        anchors.bottomMargin: sliderTile.headed ? (sliderTile.slim ? 7 : 10) * host.s : 0
+        // Placée par `y` et non par des ancres conditionnelles : à l'ouverture, deux ancres actives en même temps écrasaient
+        // la hauteur, et la barre restait à 12 px dans une case de 40.
+        y: sliderTile.headed ? parent.height - height - (sliderTile.slim ? 7 : 10) * host.s : (parent.height - height) / 2
         height: sliderTile.asPill ? sliderTile.height : (sliderTile.slim ? (host.ccV2 ? 21 : 18) : (Ui.bold ? 32 : 28)) * host.s
-        radius: height / 2
-        color: mat ? "transparent" : ((Ui.liquid && sliderTile.asPill) ? Ui.trackColor : Qt.alpha(Theme.cream, host.ccV2 ? 0.26 : (sliderTile.asPill ? 0.14 : 0.12)))
+        /** Verre liquide : grosse barre arrondie façon centre de contrôle iOS (remplissage blanc, icône dedans, sans poignée),
+         *  qui grossit à l'appui et s'étire un peu quand on tire au-delà d'un bout. */
+        readonly property bool ios: Ui.liquid && sliderTile.asPill
+        property real over: 0
+        property real grip: ios && barArea.pressed ? 1.07 : 1
+        Behavior on over { enabled: !barArea.pressed; NumberAnimation { duration: Motion.ms(420); easing.type: Easing.OutBack; easing.overshoot: 2.4 } }
+        Behavior on grip { NumberAnimation { duration: Motion.ms(180); easing.type: Easing.OutBack } }
+        transform: Scale {
+            origin.x: bar.over >= 0 ? 0 : bar.width
+            origin.y: bar.height / 2
+            xScale: 1 + Math.abs(bar.over) / Math.max(1, bar.width)
+            yScale: bar.grip - Math.abs(bar.over) / 110
+        }
+        radius: ios ? height * 0.42 : height / 2
+        color: mat ? "transparent" : ios ? Qt.rgba(1, 1, 1, 0.16) : Qt.alpha(Theme.cream, host.ccV2 ? 0.26 : (sliderTile.asPill ? 0.14 : 0.12))
         clip: true
 
         /** Curseur Material 3 (pilule du centre de contrôle) : piste active, espace, poignée verticale, espace, piste
@@ -196,10 +210,11 @@ Rectangle {
             height: bar.trackH
             anchors.verticalCenter: parent.verticalCenter
             width: bar.mat ? Math.max(height, bar.hx - bar.hw / 2 - bar.hgap) : Math.max(height, parent.width * sliderTile.clamped)
-            radius: height / 2
-            topRightRadius: bar.mat ? 3 * host.s : height / 2
-            bottomRightRadius: bar.mat ? 3 * host.s : height / 2
-            color: sliderTile.warn ? Theme.stateBad : (sliderTile.on ? (host.ccV2 ? Theme.vermLit : Ui.sliderFill) : Qt.alpha(Theme.cream, 0.32))
+            radius: bar.ios ? bar.radius : height / 2
+            // iOS : bord droit presque franc, arrondi seulement quand la barre est pleine.
+            topRightRadius: bar.mat ? 3 * host.s : bar.ios ? (width >= bar.width - 1 ? bar.radius : 5 * host.s) : height / 2
+            bottomRightRadius: topRightRadius
+            color: sliderTile.warn ? Theme.stateBad : (sliderTile.on ? (bar.ios ? Qt.rgba(1, 1, 1, 0.90) : host.ccV2 ? Theme.vermLit : Ui.sliderFill) : Qt.alpha(Theme.cream, 0.32))
             Behavior on width { enabled: !sliderTile.holding && !sliderTile.instant && !bar.mat; NumberAnimation { duration: Motion.fast } }
             Behavior on color { ColorAnimation { duration: Motion.fast } }
         }
@@ -218,7 +233,14 @@ Rectangle {
             anchors.fill: parent
             preventStealing: true
             cursorShape: Qt.PointingHandCursor
-            function setFrom(x) { sliderTile.emitMoved(bar.mat ? (x - bar.hMin) / (bar.hMax - bar.hMin) : x / bar.width); }
+            function setFrom(x) {
+                sliderTile.emitMoved(bar.mat ? (x - bar.hMin) / (bar.hMax - bar.hMin) : x / bar.width);
+                // Au-delà d'un bout : étirement amorti, de plus en plus résistant.
+                var d = x > bar.width ? x - bar.width : x < 0 ? x : 0;
+                bar.over = bar.ios && !Flags.reduceMotion ? Math.sign(d) * Math.min(12 * host.s, Math.sqrt(Math.abs(d)) * 1.6 * host.s) : 0;
+            }
+            onReleased: bar.over = 0
+            onCanceled: bar.over = 0
             onPressed: (m) => setFrom(m.x)
             onPositionChanged: (m) => { if (pressed) setFrom(m.x); }
             onWheel: (w) => sliderTile.emitMoved(sliderTile.clamped + (w.angleDelta.y > 0 ? 0.02 : -0.02))
@@ -239,7 +261,8 @@ Rectangle {
                 width: sliderTile.asPill ? Math.max(15 * host.s, Math.min(22 * host.s, sliderTile.height * 0.5)) : (sliderTile.slim ? 12 : (Ui.bold ? 19 : 16)) * host.s
                 height: width
                 name: sliderTile.glyph === "speaker" ? (sliderTile.value < 0.005 ? "speaker-off" : Casque.onHeadphones ? "headphones" : (sliderTile.value < 0.34 ? "speaker-low" : "speaker")) : sliderTile.glyph
-                color: (sliderTile.on || sliderTile.warn) ? sliderTile.onFillText : Theme.cream
+                color: sliderTile.warn && bar.ios ? Theme.bright : (sliderTile.on && bar.ios) ? Qt.rgba(0.08, 0.08, 0.10, 0.88)
+                    : (sliderTile.on || sliderTile.warn) ? sliderTile.onFillText : Theme.cream
                 stroke: 1.9
             }
         }
@@ -284,20 +307,7 @@ Rectangle {
                 }
             }
         }
-        // Verre liquide (pilule) : poignée claire au bout du remplissage (comme les curseurs de l'OSD) et liseré fin sur tout
-        // le contour, par-dessus le remplissage, comme les tuiles voisines. Sans poignée quand le remplissage est trop court
-        // (elle chevaucherait l'icône : le bout arrondi du remplissage fait alors office de poignée).
-        Rectangle {
-            readonly property real d: bar.height * 0.58
-            visible: Ui.liquid && sliderTile.asPill && fillRect.width > bar.height * 1.9
-            width: d
-            height: d
-            radius: d / 2
-            x: fillRect.width - d - (bar.height - d) / 2
-            anchors.verticalCenter: parent.verticalCenter
-            color: Theme.bright
-            opacity: 0.92
-        }
+        // Liseré fin sur tout le contour, par-dessus le remplissage, comme les tuiles voisines.
         Rectangle {
             anchors.fill: parent
             radius: parent.radius

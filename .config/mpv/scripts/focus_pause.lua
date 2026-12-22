@@ -47,6 +47,15 @@ local function is_effectively_focused()
     return focused and not minimized
 end
 
+-- Sans son (muet, volume à 0 ou pas de piste audio) : la vidéo continue même sans le focus
+local function sans_son()
+    if mp.get_property_native("mute") or mp.get_property_native("ao-mute") then return true end
+    if (mp.get_property_number("volume") or 100) <= 0 then return true end
+    local systeme = mp.get_property_number("ao-volume")
+    if systeme and systeme <= 0 then return true end
+    return not mp.get_property_native("current-tracks/audio")
+end
+
 local function pause_if_needed()
     pending_timer = nil
     if not enabled then
@@ -57,7 +66,7 @@ local function pause_if_needed()
     end
     local focused = is_effectively_focused()
     local pause_state = mp.get_property_native("pause")
-    if focused or pause_state then
+    if focused or pause_state or sans_son() then
         return
     end
     set_pause(true)

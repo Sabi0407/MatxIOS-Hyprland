@@ -15,7 +15,7 @@ blur_brightness, blur_vibrancy (nombres), et dans windowrules.lua les
 opacités « active inactive » des groupes : op_apps (DIM : Thunar, Obsidian,
 scratchpads…), op_term (kitty), op_web (navigateurs).
 Clés « animations » : animations (true/false), anim_speed (rapide|normal|lent),
-anim_curve (doux|rebond|vif), ws_style (slide|slidefade|fade|slidevert|
+anim_curve (doux|rebond|vif|ressort), ws_style (slide|slidefade|fade|slidevert|
 slidefadevert), win_in et win_out (zoom|zoomfort|slide|gnomed|fondu),
 sp_style (scratchpads : slidefadevert|slidevert|slide|slidefade|fade),
 layer_style (menus et couches : fade|leger|zoom|slide).
@@ -59,7 +59,7 @@ NORMAL = {"windows": 3, "windowsIn": 2.4, "windowsOut": 1.8, "windowsMove": 3,
           "layers": 2.4, "layersIn": 2.4, "layersOut": 1.8}
 SPEEDS = {"rapide": 0.6, "normal": 1.0, "lent": 1.5}
 # Courbe des mouvements visibles ; « doux » = courbes d'origine de chaque animation.
-DOUX = {"windowsIn": "ease_out_quint", "windowsMove": "smooth_step", "workspaces": "ease_out_quint",
+DOUX = {"windows": "smooth_step", "windowsIn": "ease_out_quint", "windowsMove": "smooth_step", "workspaces": "ease_out_quint",
         "workspacesIn": "ease_out_quint", "workspacesOut": "ease_out_quint", "specialWorkspaceIn": "ease_out_quint"}
 CURVES = {"rebond": "over_shoot", "vif": "smooth_out"}
 WS = {"slide": "slide", "slidefade": "slidefade 12%", "fadefort": "slidefade 30%", "fade": "fade",
@@ -168,7 +168,10 @@ def anim_state(text):
     if "windowsIn" in a:
         out["win_in"] = key_of(WIN_IN, field(a["windowsIn"][2], "style"))
         bz = field(a["windowsIn"][2], "bezier")
-        out["anim_curve"] = next((k for k, v in CURVES.items() if v == bz), "doux")
+        if field(a["windowsIn"][2], "spring"):
+            out["anim_curve"] = "ressort"
+        else:
+            out["anim_curve"] = next((k for k, v in CURVES.items() if v == bz), "doux")
     if "windowsOut" in a:
         out["win_out"] = key_of(WIN_OUT, field(a["windowsOut"][2], "style"))
     if "workspaces" in a:
@@ -196,11 +199,12 @@ def anim_edits(text, key, raw):
             if leaf in a:
                 ed[leaf] = sub_field(a[leaf][2], "speed", fmt(base * SPEEDS[raw]), False)
     elif key == "anim_curve":
-        if raw not in ("doux",) + tuple(CURVES):
+        if raw not in ("doux", "ressort") + tuple(CURVES):
             return None
         for leaf, orig in DOUX.items():
             if leaf in a:
-                ed[leaf] = sub_field(a[leaf][2], "bezier", orig if raw == "doux" else CURVES[raw], True)
+                new = 'spring = "ressort"' if raw == "ressort" else 'bezier = "%s"' % (orig if raw == "doux" else CURVES[raw])
+                ed[leaf] = re.sub(r'\b(bezier|spring)\s*=\s*"[^"]*"', lambda m: new, a[leaf][2], count=1)
     elif key == "ws_style":
         if raw not in WS:
             return None

@@ -45,10 +45,11 @@ Flow {
                 text: actPill.modelData.text
                 color: actPill.index === 0 ? Theme.vermLit : Theme.dim
                 font.family: Theme.font
-                font.pixelSize: 9.5 * root.s
+                font.pixelSize: 10 * root.s
                 font.weight: Font.DemiBold
             }
 
+            transform: PressScale { item: actPill; pressed: actPillArea.pressed }
             MouseArea {
                 id: actPillArea
                 anchors.fill: parent

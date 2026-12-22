@@ -71,10 +71,10 @@ Item {
         height: column.implicitHeight + 14 * root.s
         radius: 8 * root.s
         border.width: 1
-        border.color: Theme.frameBorder
+        border.color: Ui.liquid ? Ui.cardRim : Theme.frameBorder
         gradient: Gradient {
-            GradientStop { position: 0.0; color: Theme.cardTop }
-            GradientStop { position: 1.0; color: Theme.cardBot }
+            GradientStop { position: 0.0; color: Ui.liquid ? Qt.alpha(Ui.cardGlassTop, 0.94) : Theme.cardTop }
+            GradientStop { position: 1.0; color: tail.fond }
         }
 
         layer.enabled: true
@@ -112,6 +112,10 @@ Item {
     }
 
     Canvas {
+        id: tail
+        // La pointe reprend exactement la couleur du bas de la bulle.
+        readonly property color fond: Ui.liquid ? Qt.alpha(Ui.cardGlassBot, 0.94) : Theme.cardBot
+        onFondChanged: requestPaint()
         width: 11 * root.s
         height: root.pointerH
         anchors.horizontalCenter: root.align === "center" ? parent.horizontalCenter : undefined
@@ -122,7 +126,7 @@ Item {
         onPaint: {
             var ctx = getContext("2d");
             ctx.reset();
-            ctx.fillStyle = Theme.cardBot;
+            ctx.fillStyle = tail.fond;
             ctx.beginPath();
             if (root.below) {
                 ctx.moveTo(0, height);

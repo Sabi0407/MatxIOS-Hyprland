@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""Dossiers Papirus à la couleur de l'accent de l'île (équivalent de papirus-folders, sans droits root).
-Crée/maj le thème utilisateur « Papirus-Island » (~/.local/share/icons) : il hérite de Papirus-Dark et ne contient que des
-liens vers les icônes de dossiers de la couleur Papirus la plus proche de l'accent (~/.cache/dynamique-island/colors.json,
-clé « primary »). Lancé par palette-apply.sh à chaque changement de fond ; `island-folders.py <couleur>` force une couleur.
-Si une IMAGE est donnée (`island-folders.py --image fond.jpg`, ce que fait palette-apply.sh), la couleur vient de la teinte dominante
-du fond d'écran (pondérée par saturation × luminosité), pas de l'accent matugen : celui-ci est volontairement pastel/neutre
-(ex. #ccc2df sur un fond rouge) et donnait toujours des dossiers gris."""
+"""Dossiers Papirus à la couleur EXACTE de l'accent de l'île (équivalent de papirus-folders, sans droits root).
+Crée/maj le thème utilisateur « Papirus-Island » (~/.local/share/icons) : il hérite de Papirus-Dark et ne contient que les
+icônes de dossiers. Les icônes bleues de Papirus sont recoloriées avec l'accent (~/.cache/dynamique-island/colors.json,
+clé « primary »), et les noms d'origine pointent vers ces copies. Sans palette lisible, ou avec `island-folders.py <couleur>`,
+de simples liens vers une couleur Papirus. Lancé par palette-apply.sh à chaque changement de fond.
+Avec `--image fond.jpg` et sans palette, la couleur vient de la teinte dominante du fond d'écran."""
 import json, os, re, sys, shutil, subprocess, time
 
 SRC = "/usr/share/icons/Papirus"
@@ -53,15 +52,37 @@ def from_image(path):
     r, g, b = colorsys.hsv_to_rgb(hue, max(sat, 0.55), 0.85)
     return nearest("#%02x%02x%02x" % (round(r * 255), round(g * 255), round(b * 255)))
 
+def accent():
+    """Accent exact du thème (celui des sélections et des boutons), ou None si la palette est illisible."""
+    try:
+        c = json.load(open(os.path.expanduser("~/.cache/dynamique-island/colors.json")))["primary"]
+    except Exception:
+        return None
+    return c.lower() if re.fullmatch(r"#[0-9a-fA-F]{6}", c or "") else None
+
+def shade(hexc, k):
+    return "#" + "".join("%02x" % round(int(hexc[i:i + 2], 16) * k) for i in (1, 3, 5))
+
+def recolor(src, dst, color):
+    """Copie une icône bleue Papirus en remplaçant ses trois bleus (face, dos, symbole) par des tons de `color`."""
+    svg = open(src, encoding="utf-8").read()
+    for old, new in (("#5294e2", color), ("#4877b1", shade(color, 0.76)), ("#1d344f", shade(color, 0.30))):
+        svg = re.sub(old, new, svg, flags=re.I)
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    open(dst, "w", encoding="utf-8").write(svg)
+
 def main():
-    if len(sys.argv) > 2 and sys.argv[1] == "--image":
+    exact = None if len(sys.argv) > 1 and sys.argv[1] in COLORS else accent()
+    if exact:
+        color = exact
+    elif len(sys.argv) > 2 and sys.argv[1] == "--image":
         try: color = from_image(sys.argv[2])
         except Exception as e: print("island-folders: image illisible :", e, file=sys.stderr); return 1
     elif len(sys.argv) > 1 and sys.argv[1] in COLORS: color = sys.argv[1]
     else:
         try: color = nearest(json.load(open(os.path.expanduser("~/.cache/dynamique-island/colors.json")))["primary"])
         except Exception as e: print("island-folders: palette illisible :", e, file=sys.stderr); return 1
-    stamp = os.path.join(DST, ".color"); want = color + " v2"
+    stamp = os.path.join(DST, ".color"); want = color + " v4"
     if os.path.exists(stamp) and open(stamp).read().strip() == want: return 0
     # Construction dans un dossier voisin puis échange atomique : GTK ne voit jamais un thème à moitié construit (il garderait
     # alors des icônes bleues en mémoire).
@@ -85,10 +106,22 @@ def main():
             if not os.path.islink(p): continue
             real = os.path.realpath(p); m = blue.match(os.path.basename(real))
             if not m: continue
-            colored = os.path.join(os.path.dirname(real), m.group(1) + color + m.group(2))
-            if not os.path.exists(colored): continue
-            out = os.path.join(NEW, os.path.relpath(root, SRC)); os.makedirs(out, exist_ok=True)
+            out = os.path.join(NEW, os.path.relpath(root, SRC))
+            if exact:
+                # Lien relatif : il reste bon après le renommage de NEW en DST.
+                colored = os.path.join(NEW, "_teinte", os.path.relpath(real, SRC))
+                if not os.path.exists(colored): recolor(real, colored, color)
+                colored = os.path.relpath(colored, out)
+            else:
+                colored = os.path.join(os.path.dirname(real), m.group(1) + color + m.group(2))
+                if not os.path.exists(colored): continue
+            os.makedirs(out, exist_ok=True)
             os.symlink(colored, os.path.join(out, f)); n += 1
+    # Thunar affiche l'icône « image manquante » (⊘) sous la barre latérale quand aucune image n'est sélectionnée :
+    # une version transparente la rend invisible sans couper l'aperçu (16/12/2026).
+    os.makedirs(NEW + "/16x16/actions", exist_ok=True)
+    open(NEW + "/16x16/actions/image-missing.svg", "w", encoding="utf-8").write(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"/>\n')
     open(NEW + "/.color", "w").write(want + "\n")
     os.system("gtk-update-icon-cache -q -f %s >/dev/null 2>&1" % NEW)
     if os.path.isdir(DST): os.rename(DST, OLD)

@@ -3,7 +3,7 @@
 #
 #   island-shot.sh annotate <fichier>               annotation (satty), réécrit le fichier
 #   island-shot.sh blur <fichier>                   floute emails / IP / jetons détectés (OCR)
-#   island-shot.sh post <fichier> [mode]            habillage « beau » des captures de fenêtre (flag shotBeautify : coins, ombre)
+#   island-shot.sh post <fichier> [mode]            habillage « beau » des captures de fenêtre (flag shotBeautify : coins, liseré, ombre ; fond en option)
 #   island-shot.sh pin <fichier>                    épingle la capture à l'écran (petite fenêtre flottante)
 #   island-shot.sh text <fichier>                   texte lu sur une capture enregistrée -> presse-papier
 #   island-shot.sh pick                             pipette : couleur hex -> presse-papier
@@ -47,21 +47,37 @@ previewclip(){  # $1 = identifiant cliphist
   qs -p "$HOME/.config/quickshell/dynamique-island" ipc call dynamique-island imageView "$f" "$(focused_mon)" >/dev/null 2>&1
 }
 
-# Habillage « beau » (Réglages › Captures) : une capture de FENÊTRE reçoit des coins arrondis transparents et une
-# ombre douce, ce qui rend bien mieux dans un document. Réécrit le fichier en place ; sans effet sur zone / écran.
+# Habillage « beau » (flag shotBeautify) : une capture de FENÊTRE reçoit des coins arrondis aux rayons de Hyprland, un liseré
+# clair d'1 px et une ombre en deux couches (large et douce + contact serré), ce qui rend bien mieux dans un document.
+# Fond optionnel : `bg=gradient` dans ~/.local/state/dynamique-island/shot-beau.conf pose la fenêtre sur un dégradé tiré de la
+# palette (primary_container -> surface) avec une marge ; `bg=none` (défaut) laisse le fond transparent.
+# Réécrit le fichier en place ; sans effet sur zone / écran.
 post(){  # $1 = fichier  $2 = region|window|screen|…
-  local f="$1" mode="${2:-}" W H r tmp
+  local f="$1" mode="${2:-}" W H r tmp bg m sig off PW PH c1 c2 conf="$STATE/dynamique-island/shot-beau.conf"
   [ -f "$f" ] || return 0
   [ "$mode" = window ] && [ "$(flag shotBeautify)" = true ] || return 0
   read -r W H <<<"$(magick identify -format '%w %h' "${f}[0]" 2>/dev/null)"
   [ -n "${W:-}" ] || return 0
   r="$(hyprctl getoption decoration:rounding -j 2>/dev/null | jq -r '.int // empty' 2>/dev/null)"
   case "$r" in ''|*[!0-9]*) r=12 ;; esac
+  bg="$(sed -n 's/^bg=//p' "$conf" 2>/dev/null | head -1)"
+  if [ "$bg" = gradient ]; then m=72; sig=4; off=16; else m=40; sig=3; off=12; fi
+  PW=$((W + 2 * m)); PH=$((H + 2 * m))
+  local base=(-size "${PW}x${PH}" xc:none)
+  if [ "$bg" = gradient ]; then
+    c1="$(jq -r '.primary_container // "#2d6cbe"' "$COLORS" 2>/dev/null)"; c2="$(jq -r '.surface // "#0a0a0a"' "$COLORS" 2>/dev/null)"
+    base=(-size "${PW}x${PH}" xc: -sparse-color Barycentric "0,0 ${c1:-#2d6cbe} ${PW},${PH} ${c2:-#0a0a0a}")
+  fi
   tmp="${f%.png}.beau.png"
   magick "$f" +repage -alpha set \
     \( -size "${W}x${H}" xc:none -fill white -draw "roundrectangle 0,0 $((W - 1)),$((H - 1)) $r,$r" \) -compose DstIn -composite \
-    -compose over \( +clone -resize 25% -background black -shadow 55x4+0+3 -resize 400% \) +swap -background none -layers merge +repage \
-    -define png:compression-level=1 "$tmp" 2>/dev/null \
+    -compose over -fill none -stroke 'rgba(255,255,255,0.14)' -strokewidth 1 -draw "roundrectangle 0.5,0.5 $((W - 1)).5,$((H - 1)).5 $r,$r" +stroke \
+    -bordercolor none -border "${m}x${m}" +repage -write mpr:win +delete \
+    "${base[@]}" \
+    \( mpr:win -background black -alpha shape -resize 25% -blur "0x${sig}" -resize "${PW}x${PH}!" -roll "+0+${off}" -channel A -evaluate multiply 0.50 +channel \) -compose over -composite \
+    \( mpr:win -background black -alpha shape -blur 0x1.5 -roll +0+3 -channel A -evaluate multiply 0.45 +channel \) -compose over -composite \
+    mpr:win -compose over -composite \
+    -depth 8 -define png:compression-level=1 "$tmp" 2>/dev/null \
     && mv -f "$tmp" "$f" || rm -f "$tmp"
 }
 

@@ -581,7 +581,7 @@ PillSurface {
             elide: Text.ElideMiddle
             color: folderHover.hovered ? Theme.subtle : Theme.faint
             font.family: Theme.font
-            font.pixelSize: 9.5 * root.s
+            font.pixelSize: 10 * root.s
             Behavior on color { ColorAnimation { duration: Motion.fast } }
         }
 
@@ -801,7 +801,7 @@ PillSurface {
                         text: tile.resLabel.replace("x", "×")
                         color: Theme.bright
                         font.family: Theme.font
-                        font.pixelSize: 9.5 * root.s
+                        font.pixelSize: 10 * root.s
                         font.features: { "tnum": 1 }
                     }
                 }
@@ -826,7 +826,7 @@ PillSurface {
                         text: "Nouveau"
                         color: Theme.cream
                         font.family: Theme.font
-                        font.pixelSize: 8.5 * root.s
+                        font.pixelSize: 10 * root.s
                         font.weight: Font.DemiBold
                         font.capitalization: Font.AllUppercase
                         font.letterSpacing: 0.6 * root.s
@@ -920,7 +920,7 @@ PillSurface {
                                 text: mrect.modelData.name.replace(/-.*/, "")
                                 color: monHover.hovered ? Ui.tileOnText : Ui.label2
                                 font.family: Theme.font
-                                font.pixelSize: 9.5 * root.s
+                                font.pixelSize: 10 * root.s
                                 font.weight: Font.DemiBold
                                 font.letterSpacing: 0.3 * root.s
                             }

@@ -72,6 +72,13 @@ alias clean='/home/your-user/.config/Scripts/system/outils/cleanup-system.sh'
 alias wall1080='~/.config/Scripts/wallpaper/wallpaper-1080p.sh'
 alias saveusb='~/.config/Scripts/system/sauvegarde/backup-usb.sh'
 alias saveobs='~/.config/Scripts/system/sauvegarde/backup-obsidian.sh'
+# Copie du home sur la clé USB chiffrée SCoffre (sans VM, caches, téléchargements, corbeille ni outils re-téléchargeables)
+savehome() {
+    mountpoint -q /run/media/your-user/s || { echo "Clé USB chiffrée non ouverte (/run/media/your-user/s)."; return 1; }
+    rsync -aHAX --info=progress2 --exclude=vmware --exclude=.cache --exclude=Téléchargements --exclude=.local/share/Trash \
+        --exclude=.rustup --exclude=.npm --exclude=aur --exclude=.local/share/pnpm \
+        ~/ /run/media/your-user/s/sauvegarde-home/
+}
 alias screenlock='sleep 5 && grim -o "$(hyprctl monitors -j | jq -r '"'"'.[0].name'"'"')" hyprlock5.png'
 
 # --- VPN maison WireGuard (alias vpnon / vpnoff) ---

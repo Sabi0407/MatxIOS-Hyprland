@@ -231,75 +231,6 @@ launch_proton_pass() {
   return 0
 }
 
-# Nom affiché dans la notification de redirection (voir redirect_to_normal_workspace).
-app_label() {
-  case "$1" in
-    telegram) echo "Telegram" ;;
-    signal) echo "Signal" ;;
-    zapfast) echo "ZapFast" ;;
-    spotify) echo "Spotify" ;;
-    terminal) echo "Terminal" ;;
-    proton-pass) echo "Proton Pass" ;;
-    localsend) echo "LocalSend" ;;
-    qbittorrent) echo "qBittorrent" ;;
-    veracrypt) echo "VeraCrypt" ;;
-    *) echo "$1" ;;
-  esac
-}
-
-# Un scratchpad différent de celui demandé est déjà affiché (voir le garde
-# dans toggle_or_launch) : plutôt que de remplacer le special affiché — donc
-# de perdre de vue celui qu'on est en train de consulter — on ouvre/montre
-# l'appli demandée sur le bureau normal courant du moniteur focus, en tuile
-# (même logique de retrait du flottant forcé que detach_toggle), et on
-# notifie laquelle + où.
-redirect_to_normal_workspace() {
-  local app="$1" workspace_name="$2" class_regex="$3"
-  command -v jq >/dev/null 2>&1 || return 0
-
-  local mon_json target_ws addr i
-  mon_json="$(hyprctl -j monitors 2>/dev/null || true)"
-  target_ws="$(printf '%s' "$mon_json" | jq -r '(.[] | select(.focused==true) | .activeWorkspace.id) // empty' 2>/dev/null)"
-  [[ -n "$target_ws" && "$target_ws" != "null" ]] || target_ws="1"
-
-  if ! has_window_class "$class_regex"; then
-    case "$app" in
-      telegram) launch_telegram ;;
-      signal) launch_signal ;;
-      zapfast) launch_zapfast ;;
-      spotify) launch_spotify ;;
-      terminal) kitty --class="kitty-scratch" --title="Terminal" >/dev/null 2>&1 & ;;
-      proton-pass) launch_proton_pass ;;
-      localsend) launch_localsend ;;
-      qbittorrent) launch_qbittorrent ;;
-      veracrypt) launch_veracrypt ;;
-    esac
-    i=0
-    while [[ $i -lt 150 ]]; do
-      sleep 0.1
-      has_window_class "$class_regex" && break
-      i=$((i + 1))
-    done
-  fi
-
-  addr="$(hyprctl -j clients 2>/dev/null | jq -r --arg re "$class_regex" '[.[] | select((.class // "") | test($re))][0].address // empty' 2>/dev/null)"
-  [[ -n "$addr" ]] || return 0
-
-  # follow = false (et PAS de focus() explicite derrière) : le but est que le
-  # scratchpad affiché reste affiché. Bouger la fenêtre vers le bureau normal
-  # EN y faisant suivre le clavier compte pour Hyprland comme un changement
-  # de bureau actif, qui referme le special affiché (binds:hide_special_on_
-  # workspace_change) — le symétrique exact du bug qu'on corrige ici.
-  hyprctl eval "hl.dispatch(hl.dsp.window.move({ workspace = '${target_ws}', window = 'address:${addr}', follow = false }))" >/dev/null 2>&1 || true
-  hyprctl eval "hl.dispatch(hl.dsp.window.float({ action = 'off', window = 'address:${addr}' }))" >/dev/null 2>&1 || true
-
-  if command -v notify-send >/dev/null 2>&1; then
-    notify-send -a "Hyprland" -u low -i window-new \
-      "$(app_label "$app")" "Ouvert sur le bureau ${target_ws} (scratchpad déjà occupé)" \
-      -t 2500 >/dev/null 2>&1 || true
-  fi
-}
-
 # Le scratchpad s'ouvre sur l'écran où se trouve le curseur (et non sur celui qui a le focus clavier). Désactivable :
 # scratchFollowCursor = false dans flags.json. Donner le focus à un écran fait sauter le curseur au centre : on le remet où il était.
 follow_cursor_monitor() {
@@ -371,23 +302,8 @@ toggle_or_launch() {
       ;;
   esac
 
-  # Un AUTRE scratchpad est actuellement AFFICHÉ (pas juste focus clavier :
-  # togglespecialworkspace peut laisser le focus sur une fenêtre du bureau
-  # normal pendant qu'un special reste visible à l'écran — activewindow ne
-  # suffit donc pas ici, il faut le specialWorkspace du moniteur, comme
-  # show_special_if_hidden) : rediriger vers le bureau normal plutôt que de
-  # remplacer le scratchpad affiché. Rappuyer sur la MÊME touche que celui
-  # déjà affiché passe ici en dessous comme avant (bascule normale, donc le
-  # cache).
-  local cur_special=""
-  if command -v jq >/dev/null 2>&1; then
-    cur_special="$(hyprctl -j monitors 2>/dev/null | jq -r '(.[] | select(.focused==true) | .specialWorkspace.name) // empty' 2>/dev/null)"
-  fi
-  if [[ "$cur_special" == special:* && "$cur_special" != "special:${workspace_name}" ]]; then
-    redirect_to_normal_workspace "$app" "$workspace_name" "$class_regex"
-    exit 0
-  fi
-
+  # Un seul scratchpad à la fois : si un autre est affiché, Hyprland le remplace par celui demandé
+  # (même touche que celui affiché = il se cache).
   return_from_beside "$app" "$workspace_name" && exit 0
 
   if has_window_class "$class_regex"; then

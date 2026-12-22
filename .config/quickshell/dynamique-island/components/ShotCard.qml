@@ -107,7 +107,7 @@ Item {
                     text: card.meta
                     color: Ui.label1
                     font.family: Theme.font
-                    font.pixelSize: 9.5 * card.s
+                    font.pixelSize: 10 * card.s
                     font.features: { "tnum": 1 }
                 }
             }

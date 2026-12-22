@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "../Singletons"
+import "../lib/format.js" as Fmt
 
 /**
  * Contenu de la grande fenêtre « Fusion vidéo » (Mod+Alt+F) : même logique
@@ -17,6 +18,9 @@ import "../Singletons"
  * d'attente (bandeau au-dessus du pied), lancée dès que la précédente finit.
  * Toute la fenêtre accepte le glisser-déposer depuis Thunar. Boutons en
  * icônes seules (infobulle = nom + raccourci) ; raccourcis plus bas.
+ * Deux visages suivant l'interrupteur de style : Material (en-tête à pastille, boutons tonals, blocs tonals aux coins de 24,
+ * bouton principal plein) et verre liquide / iOS (grand titre, capsule d'outils, cartes groupées à filets, bouton principal
+ * en capsule). Briques : WinBtn, WinToolbar, WinCard, WinField, WinPrimary.
  */
 Rectangle {
     id: win
@@ -39,51 +43,7 @@ Rectangle {
 
     // ── Briques
     /** Bouton carré, icône seule ; l'infobulle donne le nom et le raccourci. */
-    component Btn: Rectangle {
-        id: b
-        property string tip: ""
-        property string keys: ""
-        property string icon: ""
-        property bool primary: false
-        property bool danger: false
-        property bool dim: false
-        property string tipAt: "below"
-        signal clicked()
-        width: 32 * win.s
-        height: 32 * win.s
-        radius: height / 2
-        opacity: b.dim ? 0.35 : 1
-        color: b.primary ? Qt.alpha(Theme.vermLit, ba.containsMouse && !b.dim ? 0.32 : 0.2)
-                         : (ba.containsMouse && !b.dim ? Theme.frameBg : "transparent")
-        border.width: 1
-        border.color: b.primary ? Qt.alpha(Theme.vermLit, 0.6) : Theme.frameBorder
-        Behavior on color { ColorAnimation { duration: Motion.fast } }
-        GlyphIcon {
-            anchors.centerIn: parent
-            width: 14 * win.s
-            height: 14 * win.s
-            name: b.icon
-            color: b.danger && ba.containsMouse ? Theme.stateBad : (b.primary || ba.containsMouse ? Theme.cream : Theme.iconDim)
-            stroke: 1.8
-        }
-        MouseArea {
-            id: ba
-            anchors.fill: parent
-            hoverEnabled: true
-            enabled: !b.dim
-            cursorShape: Qt.PointingHandCursor
-            onClicked: b.clicked()
-        }
-        HoverHandler { id: bh }
-        Tooltip {
-            s: win.s
-            title: b.tip
-            desc: b.keys
-            show: bh.hovered && b.tip.length > 0
-            placement: b.tipAt
-            align: "right"
-        }
-    }
+    component Btn: WinBtn { s: win.s }
 
     component IconBtn: Item {
         id: ib
@@ -118,13 +78,21 @@ Rectangle {
         }
     }
 
-    component Cell: Text {
-        color: Theme.subtle
-        font.family: Theme.fontUi
-        font.pixelSize: 11 * win.s
-        font.features: { "tnum": 1 }
-        elide: Text.ElideRight
-        verticalAlignment: Text.AlignVCenter
+    component Cell: WinCell { s: win.s }
+
+    /** Fin de ligne d'une liste ordonnée : monter, descendre, retirer (de droite à gauche). `count` : nombre de lignes. */
+    component RowActions: Row {
+        id: ra
+        property int index: 0
+        property int count: 0
+        signal moveUp()
+        signal moveDown()
+        signal removed()
+        layoutDirection: Qt.RightToLeft
+        spacing: 2 * win.s
+        IconBtn { anchors.verticalCenter: parent.verticalCenter; icon: "close"; danger: true; onClicked: ra.removed() }
+        IconBtn { anchors.verticalCenter: parent.verticalCenter; icon: "chevron-down"; dim: ra.index >= ra.count - 1; onClicked: ra.moveDown() }
+        IconBtn { anchors.verticalCenter: parent.verticalCenter; icon: "chevron-up"; dim: ra.index === 0; onClicked: ra.moveUp() }
     }
 
     // Colonnes du tableau (largeurs fixes, le nom prend le reste)
@@ -136,7 +104,14 @@ Rectangle {
     readonly property real cSize: (tier ? 78 : 0) * s
     readonly property real cState: (tier ? 104 : 72) * s
     readonly property real cAct: 84 * s
-    readonly property real pad: (Ui.material ? 24 : 18) * s
+    readonly property bool mat: Ui.material
+    readonly property real pad: (mat ? 24 : 18) * s
+    /** Marge intérieure des lignes, dans les cartes. */
+    readonly property real ip: 14 * s
+    /** Début du contenu d'une ligne, depuis le bord d'une carte (la liste Material a en plus 8 de marge). */
+    readonly property real rowX: ip + (mat ? 8 * s : 0)
+    /** Largeur qu'un bouton rond ajoute à une rangée (bouton + espacement). */
+    readonly property real btnStep: (mat ? 48 : 42) * s
 
     function addFiles() { if (!picker.running) { win.showHistory = false; picker.running = true; } }
     function openOutDir() {
@@ -203,32 +178,34 @@ Rectangle {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        height: (Ui.material ? 88 : 74) * win.s
+        height: (win.mat ? 88 : 84) * win.s
 
         AppTitle {
             anchors.left: parent.left
             anchors.leftMargin: win.pad
             anchors.verticalCenter: parent.verticalCenter
             s: win.s
+            large: !win.mat
             maxW: header.width - 2 * win.pad - 200 * win.s
             icon: "merge"
             title: win.showHistory ? "Fusion vidéo · historique" : "Fusion vidéo"
             subtitle: win.showHistory
                 ? (win.clearArmed ? "Clique encore sur la corbeille pour vider l'historique (les vidéos restent)"
                    : VideoMerge.history.length ? VideoMerge.history.length + " fusion" + (VideoMerge.history.length > 1 ? "s" : "") + " réussie" + (VideoMerge.history.length > 1 ? "s" : "") : "Aucune fusion pour l'instant")
-                : VideoMerge.files.length === 0 ? "Glisse des vidéos dans la fenêtre pour commencer"
+                : VideoMerge.files.length === 0 ? "Mises bout à bout, dans l'ordre de la liste"
                 : VideoMerge.files.length + " vidéo" + (VideoMerge.files.length > 1 ? "s" : "") + " · "
                   + VideoMerge.fmtDur(VideoMerge.totalDur) + " · " + VideoMerge.fmtSize(VideoMerge.totalSize)
         }
 
-        Row {
+        WinToolbar {
+            s: win.s
             anchors.right: parent.right
             anchors.rightMargin: win.pad
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 6 * win.s
-            Btn { visible: !win.showHistory; tip: "Ajouter des vidéos"; keys: "Ctrl + O"; icon: "plus"; onClicked: win.addFiles() }
-            Btn { visible: !win.showHistory; tip: "Vider la liste"; keys: "Ctrl + Suppr"; icon: "trash"; danger: true; dim: VideoMerge.files.length === 0; onClicked: VideoMerge.clear() }
+            Btn { bar: true; visible: !win.showHistory; tip: "Ajouter des vidéos"; keys: "Ctrl + O"; icon: "plus"; onClicked: win.addFiles() }
+            Btn { bar: true; visible: !win.showHistory; tip: "Vider la liste"; keys: "Ctrl + Suppr"; icon: "trash"; danger: true; dim: VideoMerge.files.length === 0; onClicked: VideoMerge.clear() }
             Btn {
+                bar: true
                 visible: win.showHistory
                 tip: win.clearArmed ? "Cliquer encore pour tout supprimer" : "Tout supprimer l'historique"
                 keys: "Ctrl + Suppr"
@@ -238,8 +215,9 @@ Rectangle {
                 dim: VideoMerge.history.length === 0
                 onClicked: win.clearHistory()
             }
-            Btn { tip: "Ouvrir le dossier de sortie"; keys: "Ctrl + D"; icon: "folder"; onClicked: win.openOutDir() }
+            Btn { bar: true; tip: "Ouvrir le dossier de sortie"; keys: "Ctrl + D"; icon: "folder"; onClicked: win.openOutDir() }
             Btn {
+                bar: true
                 tip: win.showHistory ? "Retour à la fusion" : "Historique"
                 keys: "Ctrl + H"
                 icon: win.showHistory ? "merge" : "clock"
@@ -247,8 +225,6 @@ Rectangle {
                 onClicked: win.toggleHistory()
             }
         }
-
-        Rectangle { visible: !Ui.flat; anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Ui.flat ? "transparent" : Theme.hair }
     }
 
     // ── En-tête du tableau
@@ -256,10 +232,10 @@ Rectangle {
         id: thead
         anchors.top: header.bottom
         anchors.left: parent.left
-        anchors.leftMargin: win.pad
-        height: 30 * win.s
+        anchors.leftMargin: win.pad + win.rowX
+        height: 28 * win.s
         visible: VideoMerge.files.length > 0 && !win.showHistory
-        readonly property real nameW: win.width - 2 * win.pad - win.cNum - win.cThumb - win.cDur - win.cRes - win.cCodec - win.cSize - win.cState - win.cAct
+        readonly property real nameW: win.width - 2 * win.pad - 2 * win.rowX - win.cNum - win.cThumb - win.cDur - win.cRes - win.cCodec - win.cSize - win.cState - win.cAct
         Cell { width: win.cNum; height: parent.height; text: "#"; color: Ui.faintText }
         Cell { width: win.cThumb; height: parent.height; text: "Aperçu"; color: Ui.faintText }
         Cell { width: thead.nameW; height: parent.height; text: "Nom"; color: Ui.faintText }
@@ -271,17 +247,25 @@ Rectangle {
         Cell { width: win.cAct; height: parent.height; text: "Ordre"; color: Ui.faintText; horizontalAlignment: Text.AlignRight }
     }
 
-    // ── Liste
-    ListView {
-        id: list
+    // ── Liste : une carte (Material : bloc tonal, lignes qui s'arrondissent au survol ; iOS : carte groupée, lignes séparées par des filets)
+    WinCard {
+        id: listCard
+        s: win.s
         anchors.top: thead.visible ? thead.bottom : header.bottom
-        anchors.bottom: queueBox.top
         anchors.left: parent.left
         anchors.right: parent.right
+        anchors.leftMargin: win.pad
+        anchors.rightMargin: win.pad
+        // Hauteur des lignes, plafonnée par la place au-dessus de la file d'attente et du pied
+        height: Math.min(queueBox.y - listCard.y - 10 * win.s, list.contentHeight + (win.mat ? 16 : 0) * win.s)
+        visible: VideoMerge.files.length > 0 && !win.showHistory
+    ListView {
+        id: list
+        anchors.fill: parent
+        anchors.margins: win.mat ? 8 * win.s : 0
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         model: VideoMerge.files
-        visible: VideoMerge.files.length > 0 && !win.showHistory
 
         delegate: Rectangle {
             id: rowItem
@@ -289,14 +273,15 @@ Rectangle {
             required property int index
             width: list.width
             height: 76 * win.s
-            color: rowArea.containsMouse ? Theme.frameBg : (index % 2 ? Theme.hairSoft : "transparent")
+            radius: win.mat ? 16 * win.s : 0
+            color: rowArea.containsMouse ? (win.mat ? Ui.stateLayer(Theme.cream, true, false) : Qt.rgba(1, 1, 1, 0.06)) : "transparent"
             readonly property bool sameFmt: !VideoMerge.files.length || modelData.sig === VideoMerge.files[0].sig
 
             MouseArea { id: rowArea; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
 
             Row {
                 anchors.left: parent.left
-                anchors.leftMargin: win.pad
+                anchors.leftMargin: win.ip
                 anchors.verticalCenter: parent.verticalCenter
                 height: parent.height
 
@@ -349,18 +334,28 @@ Rectangle {
                         : !rowItem.modelData.ok ? Theme.stateBad
                         : !rowItem.sameFmt ? Theme.vermLit : Theme.stateGood
                 }
-                Row {
+                RowActions {
                     width: win.cAct
                     height: parent.height
-                    layoutDirection: Qt.RightToLeft
-                    spacing: 2 * win.s
-                    IconBtn { anchors.verticalCenter: parent.verticalCenter; icon: "close"; danger: true; onClicked: VideoMerge.remove(rowItem.index) }
-                    IconBtn { anchors.verticalCenter: parent.verticalCenter; icon: "chevron-down"; dim: rowItem.index >= VideoMerge.files.length - 1; onClicked: VideoMerge.move(rowItem.index, 1) }
-                    IconBtn { anchors.verticalCenter: parent.verticalCenter; icon: "chevron-up"; dim: rowItem.index === 0; onClicked: VideoMerge.move(rowItem.index, -1) }
+                    index: rowItem.index
+                    count: VideoMerge.files.length
+                    onMoveUp: VideoMerge.move(rowItem.index, -1)
+                    onMoveDown: VideoMerge.move(rowItem.index, 1)
+                    onRemoved: VideoMerge.remove(rowItem.index)
                 }
             }
-            Rectangle { anchors.bottom: parent.bottom; anchors.left: parent.left; anchors.right: parent.right; anchors.leftMargin: win.pad; anchors.rightMargin: win.pad; height: 1; color: Ui.flat ? "transparent" : Theme.hair }
+            // Filet iOS entre les lignes, sauf après la dernière
+            Rectangle {
+                visible: !win.mat && rowItem.index < VideoMerge.files.length - 1
+                anchors.bottom: parent.bottom
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.leftMargin: win.ip
+                height: 1
+                color: Qt.alpha(Theme.cream, 0.13)
+            }
         }
+    }
     }
 
     // ── Historique
@@ -372,10 +367,10 @@ Rectangle {
         id: hhead
         anchors.top: header.bottom
         anchors.left: parent.left
-        anchors.leftMargin: win.pad
-        height: 30 * win.s
+        anchors.leftMargin: win.pad + win.rowX
+        height: 28 * win.s
         visible: win.showHistory && VideoMerge.history.length > 0
-        readonly property real nameW: win.width - 2 * win.pad - win.hDate - win.cDur - win.cSize - win.hMode - win.hState - win.hAct
+        readonly property real nameW: win.width - 2 * win.pad - 2 * win.rowX - win.hDate - win.cDur - win.cSize - win.hMode - win.hState - win.hAct
         Cell { width: win.hDate; height: parent.height; text: "Date"; color: Ui.faintText }
         Cell { width: hhead.nameW; height: parent.height; text: "Vidéo fusionnée"; color: Ui.faintText }
         Cell { width: win.cDur; height: parent.height; text: "Durée"; color: Ui.faintText }
@@ -384,31 +379,39 @@ Rectangle {
         Cell { width: win.hState; height: parent.height; text: "Fichier"; color: Ui.faintText }
         Cell { width: win.hAct; height: parent.height; text: ""; }
     }
-    ListView {
-        id: hlist
+    WinCard {
+        id: histCard
+        s: win.s
         anchors.top: hhead.bottom
-        anchors.bottom: footer.visible ? footer.top : parent.bottom
         anchors.left: parent.left
         anchors.right: parent.right
+        anchors.leftMargin: win.pad
+        anchors.rightMargin: win.pad
+        height: Math.min((footer.visible ? footer.y : win.height) - histCard.y - win.pad * 0.6, hlist.contentHeight + (win.mat ? 16 : 0) * win.s)
+        visible: win.showHistory && VideoMerge.history.length > 0
+    ListView {
+        id: hlist
+        anchors.fill: parent
+        anchors.margins: win.mat ? 8 * win.s : 0
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         model: VideoMerge.history
-        visible: win.showHistory && VideoMerge.history.length > 0
 
         delegate: Rectangle {
             id: hrow
             required property var modelData
             required property int index
-            readonly property string fname: modelData.out.substring(modelData.out.lastIndexOf("/") + 1).replace(/\s*\n\s*/g, " ")
+            readonly property string fname: Fmt.baseName(modelData.out).replace(/\s*\n\s*/g, " ")
             readonly property string dir: modelData.out.substring(0, modelData.out.lastIndexOf("/"))
             width: hlist.width
             height: 62 * win.s
-            color: hArea.containsMouse ? Theme.frameBg : (index % 2 ? Theme.hairSoft : "transparent")
+            radius: win.mat ? 16 * win.s : 0
+            color: hArea.containsMouse ? (win.mat ? Ui.stateLayer(Theme.cream, true, false) : Qt.rgba(1, 1, 1, 0.06)) : "transparent"
             MouseArea { id: hArea; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
 
             Row {
                 anchors.left: parent.left
-                anchors.leftMargin: win.pad
+                anchors.leftMargin: win.ip
                 height: parent.height
                 Cell { width: win.hDate; height: parent.height; text: VideoMerge.fmtDate(hrow.modelData.date) }
                 Column {
@@ -419,7 +422,7 @@ Rectangle {
                     Cell {
                         width: parent.width
                         rightPadding: 10 * win.s
-                        font.pixelSize: 9.5 * win.s
+                        font.pixelSize: 10 * win.s
                         color: Ui.faintText
                         elide: Text.ElideRight
                         text: hrow.modelData.parts.length
@@ -429,7 +432,7 @@ Rectangle {
                     Cell {
                         width: parent.width
                         rightPadding: 10 * win.s
-                        font.pixelSize: 9.5 * win.s
+                        font.pixelSize: 10 * win.s
                         color: Ui.faintText
                         elide: Text.ElideMiddle
                         text: hrow.dir
@@ -465,11 +468,20 @@ Rectangle {
                     }
                 }
             }
-            Rectangle { anchors.bottom: parent.bottom; anchors.left: parent.left; anchors.right: parent.right; anchors.leftMargin: win.pad; anchors.rightMargin: win.pad; height: 1; color: Ui.flat ? "transparent" : Theme.hair }
+            Rectangle {
+                visible: !win.mat && hrow.index < VideoMerge.history.length - 1
+                anchors.bottom: parent.bottom
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.leftMargin: win.ip
+                height: 1
+                color: Qt.alpha(Theme.cream, 0.13)
+            }
         }
     }
+    }
     Column {
-        anchors.centerIn: hlist
+        anchors.centerIn: hhead
         visible: win.showHistory && VideoMerge.history.length === 0
         spacing: 8 * win.s
         GlyphIcon { anchors.horizontalCenter: parent.horizontalCenter; width: 30 * win.s; height: 30 * win.s; name: "clock"; color: Theme.iconDim; stroke: 1.5 }
@@ -483,17 +495,17 @@ Rectangle {
     }
 
     // ── État vide
-    Rectangle {
+    WinCard {
+        s: win.s
         anchors.top: header.bottom
         anchors.bottom: queueBox.top
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.margins: win.pad
         visible: VideoMerge.files.length === 0 && !win.showHistory
-        radius: Ui.rCard
         color: drop.containsDrag ? Qt.alpha(Ui.colorOf("outils"), 0.12) : Ui.card
-        border.width: 1
-        border.color: Ui.flat ? (drop.containsDrag ? Qt.alpha(Ui.colorOf("outils"), 0.6) : "transparent") : (drop.containsDrag ? Qt.alpha(Ui.colorOf("outils"), 0.6) : Theme.border)
+        border.width: drop.containsDrag ? 1.5 : (win.mat ? 0 : 1)
+        border.color: drop.containsDrag ? Qt.alpha(Ui.colorOf("outils"), 0.6) : Ui.cardRim
         Column {
             anchors.centerIn: parent
             spacing: 10 * win.s
@@ -517,7 +529,7 @@ Rectangle {
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: VideoMerge.running ? "glisse ses vidéos ici, puis Entrée : elle attendra son tour dans la file"
-                    : "depuis Thunar, ou avec +  (Ctrl + O) · mises bout à bout dans l'ordre · Échap pour fermer"
+                    : "depuis Thunar, ou avec +  (Ctrl + O)"
                 color: Ui.faintText
                 font.family: Theme.fontUi
                 font.pixelSize: 10.5 * win.s
@@ -537,7 +549,6 @@ Rectangle {
         readonly property bool shown: VideoMerge.queue.length > 0 && !win.showHistory
         height: shown ? 34 * win.s + Math.min(VideoMerge.queue.length, 3) * 44 * win.s : 0
         visible: shown
-        Rectangle { visible: !Ui.flat; anchors.top: parent.top; width: parent.width; height: 1; color: Ui.flat ? "transparent" : Theme.hair }
         Text {
             id: qTitle
             anchors.left: parent.left
@@ -545,13 +556,13 @@ Rectangle {
             anchors.top: parent.top
             height: 34 * win.s
             verticalAlignment: Text.AlignVCenter
-            text: "FILE D'ATTENTE · " + VideoMerge.queue.length
+            text: (win.mat ? "FILE D'ATTENTE · " : "File d'attente · ") + VideoMerge.queue.length
                 + (VideoMerge.running ? "" : "  —  en pause : ▶ pour lancer")
-            color: Ui.faintText
+            color: win.mat ? Ui.faintText : Theme.cream
             font.family: Theme.fontUi
-            font.pixelSize: 10 * win.s
-            font.weight: Font.DemiBold
-            font.letterSpacing: 1.2 * win.s
+            font.pixelSize: (win.mat ? 10 : 12.5) * win.s
+            font.weight: win.mat ? Font.DemiBold : Font.Medium
+            font.letterSpacing: (win.mat ? 1.2 : 0) * win.s
         }
         ListView {
             anchors.top: qTitle.bottom
@@ -567,7 +578,7 @@ Rectangle {
                 required property int index
                 width: ListView.view.width
                 height: 44 * win.s
-                color: qArea.containsMouse ? Theme.frameBg : (index % 2 ? Theme.hairSoft : "transparent")
+                color: qArea.containsMouse ? (win.mat ? Ui.stateLayer(Theme.cream, true, false) : Qt.rgba(1, 1, 1, 0.06)) : "transparent"
                 MouseArea { id: qArea; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
                 Cell {
                     id: qNum
@@ -587,30 +598,30 @@ Rectangle {
                     spacing: 2 * win.s
                     Cell {
                         width: parent.width
-                        text: qrow.modelData.out.substring(qrow.modelData.out.lastIndexOf("/") + 1)
+                        text: Fmt.baseName(qrow.modelData.out)
                         color: Theme.cream
                         elide: Text.ElideMiddle
                     }
                     Cell {
                         width: parent.width
-                        font.pixelSize: 9.5 * win.s
+                        font.pixelSize: 10 * win.s
                         color: Ui.faintText
                         text: qrow.modelData.files.length + " vidéos · " + VideoMerge.fmtDur(qrow.modelData.dur)
                             + " · " + (qrow.modelData.mode === "copy" ? "sans réencodage" : "réencodage")
-                            + "  —  " + qrow.modelData.files.map(function (f) { return f.substring(f.lastIndexOf("/") + 1); }).join("  ·  ")
+                            + "  —  " + qrow.modelData.files.map(Fmt.baseName).join("  ·  ")
                     }
                 }
-                Row {
+                RowActions {
                     id: qAct
                     anchors.right: parent.right
                     anchors.rightMargin: win.pad
                     height: parent.height
                     width: win.cAct
-                    layoutDirection: Qt.RightToLeft
-                    spacing: 2 * win.s
-                    IconBtn { anchors.verticalCenter: parent.verticalCenter; icon: "close"; danger: true; onClicked: VideoMerge.unqueue(qrow.index) }
-                    IconBtn { anchors.verticalCenter: parent.verticalCenter; icon: "chevron-down"; dim: qrow.index >= VideoMerge.queue.length - 1; onClicked: VideoMerge.moveQueued(qrow.index, 1) }
-                    IconBtn { anchors.verticalCenter: parent.verticalCenter; icon: "chevron-up"; dim: qrow.index === 0; onClicked: VideoMerge.moveQueued(qrow.index, -1) }
+                    index: qrow.index
+                    count: VideoMerge.queue.length
+                    onMoveUp: VideoMerge.moveQueued(qrow.index, -1)
+                    onMoveDown: VideoMerge.moveQueued(qrow.index, 1)
+                    onRemoved: VideoMerge.unqueue(qrow.index)
                 }
             }
         }
@@ -619,12 +630,15 @@ Rectangle {
     // ── Pied : mode, nom de sortie, progression, Fusionner
     Rectangle {
         id: footer
-        // Historique : pied caché, sauf pour suivre une fusion en cours.
-        visible: !win.showHistory || VideoMerge.running
+        // Vide : pas de pied (ni nom grisé, ni bouton). Historique : pied caché, sauf pour suivre une fusion en cours.
+        readonly property bool on: (!win.showHistory || VideoMerge.running)
+            && (VideoMerge.files.length > 0 || done || VideoMerge.running || VideoMerge.queue.length > 0 || VideoMerge.error.length > 0)
+        visible: height > 1
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        height: 96 * win.s
+        height: on ? (win.mat ? 104 : 100) * win.s : 0
+        Behavior on height { NumberAnimation { duration: Motion.standard; easing.type: Motion.easeStandard } }
         color: Theme.sheen
         Rectangle { visible: !Ui.flat; anchors.top: parent.top; width: parent.width; height: 1; color: Ui.flat ? "transparent" : Theme.hair }
 
@@ -637,16 +651,16 @@ Rectangle {
             anchors.leftMargin: win.pad
             anchors.top: parent.top
             anchors.topMargin: 14 * win.s
-            width: parent.width * 0.55
+            width: VideoMerge.running ? parent.width * 0.55 : parent.width - 2 * win.pad
             elide: Text.ElideRight
             text: VideoMerge.error.length ? VideoMerge.error
-                : footer.done ? "✓ Terminé · " + VideoMerge.lastOut.substring(VideoMerge.lastOut.lastIndexOf("/") + 1)
+                : footer.done ? "✓ Terminé · " + Fmt.baseName(VideoMerge.lastOut)
                 : VideoMerge.running ? (VideoMerge.phase === "final" ? "Finalisation…" : VideoMerge.mode === "encode" ? "Réencodage…" : "Fusion sans réencodage…")
-                    + (VideoMerge.job ? " " + VideoMerge.job.out.substring(VideoMerge.job.out.lastIndexOf("/") + 1) : "")
+                    + (VideoMerge.job ? " " + Fmt.baseName(VideoMerge.job.out) : "")
                 : VideoMerge.files.length === 0 && VideoMerge.queue.length ? "File en pause · ▶ pour lancer la fusion suivante"
                 : VideoMerge.files.length < 2 ? "Ajoute au moins deux vidéos"
                 : !VideoMerge.allOk ? "Une vidéo est illisible : retire-la ou attends la fin de son téléchargement"
-                : VideoMerge.canCopy ? "Même format : sans réencodage, sans perte — quelques secondes à quelques minutes"
+                : VideoMerge.canCopy ? "Même format : fusion sans réencodage, sans perte"
                 : "Formats différents : réencodage H.264, environ " + VideoMerge.fmtDur(VideoMerge.totalDur / 1.8)
             color: VideoMerge.error.length || (!VideoMerge.allOk && VideoMerge.files.length) ? Theme.stateBad
                 : footer.done ? Theme.stateGood : Theme.subtle
@@ -679,15 +693,10 @@ Rectangle {
             radius: 1.5 * win.s
             color: Theme.threadBg
             visible: VideoMerge.running
-            Rectangle {
+            BarFill {
                 width: parent.width * Math.min(1, VideoMerge.pct / 100)
                 height: parent.height
                 radius: parent.radius
-                gradient: Gradient {
-                    orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: Theme.vermDeep }
-                    GradientStop { position: 1.0; color: Theme.vermLit }
-                }
                 Behavior on width { NumberAnimation { duration: Motion.standard } }
             }
         }
@@ -708,14 +717,11 @@ Rectangle {
                 font.family: Theme.fontUi
                 font.pixelSize: 10.5 * win.s
             }
-            Rectangle {
+            WinField {
+                s: win.s
+                focused: nameField.activeFocus
                 anchors.verticalCenter: parent.verticalCenter
-                width: footer.width - 2 * win.pad - (win.tier > 0 ? 100 * win.s : 0) - actionBtn.width - 20 * win.s - (footer.done || cancelBtn.visible ? 42 * win.s : 0)
-                height: 32 * win.s
-                radius: height / 2
-                color: Theme.frameBg
-                border.width: 1
-                border.color: nameField.activeFocus ? Qt.alpha(Theme.vermLit, 0.6) : Theme.frameBorder
+                width: footer.width - 2 * win.pad - (win.tier > 0 ? 100 * win.s : 0) - actionBtn.width - 20 * win.s - (footer.done || cancelBtn.visible ? win.btnStep : 0)
                 opacity: VideoMerge.files.length || footer.done ? 1 : 0.45
                 TextInput {
                     id: nameField
@@ -732,7 +738,7 @@ Rectangle {
                     font.family: Theme.fontUi
                     font.pixelSize: 11.5 * win.s
                     text: footer.done
-                        ? VideoMerge.lastOut.substring(VideoMerge.lastOut.lastIndexOf("/") + 1).replace(/\.[^.]+$/, "")
+                        ? Fmt.baseName(VideoMerge.lastOut).replace(/\.[^.]+$/, "")
                         : (VideoMerge.customName.length ? VideoMerge.customName : VideoMerge.defaultName)
                     onTextEdited: if (!footer.done) VideoMerge.customName = text
                     // Taper casse la liaison de « text » : on la remet à jour à la main
@@ -740,7 +746,7 @@ Rectangle {
                     function sync() {
                         if (activeFocus && !footer.done) return;
                         text = footer.done
-                            ? VideoMerge.lastOut.substring(VideoMerge.lastOut.lastIndexOf("/") + 1).replace(/\.[^.]+$/, "")
+                            ? Fmt.baseName(VideoMerge.lastOut).replace(/\.[^.]+$/, "")
                             : (VideoMerge.customName.length ? VideoMerge.customName : VideoMerge.defaultName);
                     }
                     Connections {
@@ -785,19 +791,21 @@ Rectangle {
                 danger: true
                 onClicked: VideoMerge.cancel()
             }
-            Btn {
+            WinPrimary {
                 id: actionBtn
+                s: win.s
                 anchors.verticalCenter: parent.verticalCenter
                 readonly property bool cancelMode: VideoMerge.running && VideoMerge.files.length === 0
                 readonly property bool resume: !VideoMerge.running && !footer.done && VideoMerge.files.length === 0 && VideoMerge.queue.length > 0
-                tipAt: "above"
-                tip: cancelMode ? "Annuler la fusion"
-                    : VideoMerge.running ? "Ajouter à la file d'attente"
+                text: cancelMode ? "Annuler"
+                    : VideoMerge.running ? "Ajouter à la file"
                     : footer.done ? "Renommer"
-                    : resume ? "Lancer la file d'attente" : "Fusionner"
+                    : resume ? "Lancer la file" : "Fusionner"
+                tip: cancelMode ? "Annuler la fusion"
+                    : VideoMerge.running ? "La fusion démarrera quand la précédente sera finie"
+                    : resume ? "Lancer la file d'attente" : ""
                 keys: cancelMode ? "Échap deux fois" : "Entrée"
                 icon: cancelMode ? "close" : VideoMerge.running ? "plus" : footer.done ? "pencil" : resume ? "play" : "merge"
-                primary: !cancelMode
                 danger: cancelMode
                 dim: !cancelMode && !footer.done && !resume && !VideoMerge.canQueue
                 onClicked: cancelMode ? VideoMerge.cancel() : win.act()
@@ -812,7 +820,7 @@ Rectangle {
             text: VideoMerge.renameError
             color: Theme.stateBad
             font.family: Theme.fontUi
-            font.pixelSize: 9.5 * win.s
+            font.pixelSize: 10 * win.s
         }
     }
 

@@ -30,7 +30,8 @@ wed = load("window_events_daemon", "window-events-daemon.py")
 sah = load("scratchpad_autohide", "scratchpad-autohide.py")
 
 CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "hypr")
-MEM = os.path.join(CACHE, "winmem")
+# Mémoire temporaire (tmpfs, vidée à la déconnexion) : hors du cache, qu'un nettoyage peut vider en cours de session.
+MEM = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or CACHE, "winmem")
 SHOWN = os.path.join(CACHE, "scratch-shown.json")
 HIDDEN = os.path.join(CACHE, "scratch-hidden.json")
 os.makedirs(MEM, exist_ok=True)
@@ -62,8 +63,18 @@ def remember(addr, cls):
     mem_save(addr, cls, pid, cmd)
 
 
+def ensure_entries():
+    """Complète la mémoire des fenêtres déjà ouvertes qui n'en ont pas (jamais de suppression : une fenêtre qui vient de
+    se fermer doit garder son entrée jusqu'à ce que cmd_closed l'ait lue)."""
+    for c in wed.hctl_json("clients") or []:
+        addr, pid, cls = c.get("address"), c.get("pid"), c.get("class")
+        if addr and cls and pid and not os.path.exists(mem_path(addr)):
+            mem_save(addr, cls, pid, wed.launch_cmd(pid, cls))
+
+
 def cmd_opened(addr, ws, cls):
     remember(addr, cls)
+    ensure_entries()
     time.sleep(0.15)
     wed.eject_from_scratchpad(addr, ws, cls)
 
@@ -75,6 +86,7 @@ def cmd_closed(addr):
     except OSError:
         pass
     cls, pid, cmd = m.get("cls"), m.get("pid"), m.get("cmd")
+    ensure_entries()
     app = wed.CLASS_TO_APP.get(cls or "")
     if app:
         # Une appli de scratchpad réduite dans la zone de notification ferme aussi une fenêtre sans quitter : on

@@ -81,6 +81,8 @@ Column {
             onPicked: (s) => { Weather.setLocation(s.name, s.lat, s.lon); }
         }
         SettingsRow {
+            info: "Sans ville choisie, la météo suit ta position approximative."
+            flag: "weatherFollowMe"
             visible: Flags.weatherCity.length === 0
             name: "Suivre mes déplacements"
             icon: "map-pin"
@@ -94,11 +96,15 @@ Column {
         title: "Alertes"
 
         SettingsRow {
+            info: "Prévient quand la pluie approche."
+            flag: "rainAlerts"
             name: "Notifications de pluie"
             icon: "bell"
             LinkToggle { on: Flags.rainAlerts; onToggled: Flags.rainAlerts = !Flags.rainAlerts }
         }
         SettingsRow {
+            info: "Combien de minutes à l'avance être prévenu."
+            flag: "weatherRainAlertMin"
             name: "Prévenir avant la pluie"
             icon: "clock"
             last: true
@@ -157,6 +163,37 @@ Column {
         }
     }
 
+    // Averses de saison : neige à Noël, confettis au Nouvel an, braises à Halloween, feuilles à l'automne, pétales au printemps.
+    ReglagesGroupe {
+        visible: page.tab === "effets"
+        title: "Saisons et fêtes"
+
+        SettingsRow {
+            info: "Effets animés à l'écran selon la saison et les fêtes."
+            flag: "seasonFx"
+            name: "Averse de saison"
+            status: Season.today !== "" ? "Aujourd'hui : " + Season.names[Season.today] + " · 45 s toutes les 2 h" : "Rien de prévu aujourd'hui"
+            icon: "sparkles"
+            last: !Flags.seasonFx
+            LinkToggle { on: Flags.seasonFx; onToggled: Flags.seasonFx = !Flags.seasonFx }
+        }
+        SettingsRow {
+            info: "Lance un effet tout de suite pour le voir."
+            visible: Flags.seasonFx
+            name: "Essayer"
+            icon: "play"
+            last: true
+            ReglagesSelect {
+                placeholder: "Choisir…"
+                options: [{ label: "Noël (neige)", value: "noel" }, { label: "Nouvel an (confettis)", value: "nouvelan" },
+                          { label: "Halloween (braises)", value: "halloween" }, { label: "Automne (feuilles)", value: "automne" },
+                          { label: "Printemps (pétales)", value: "printemps" }]
+                value: Season.active ? Season.fx : ""
+                onPicked: (v) => Season.preview(v)
+            }
+        }
+    }
+
     ReglagesGroupe {
         folded: true
         readonly property bool anyFx: Flags.rainFx || Flags.weatherSnowFx || Flags.weatherFogFx || Flags.weatherThunderFx
@@ -164,6 +201,7 @@ Column {
         title: "Réglages communs"
 
         SettingsRow {
+            info: "Force de la pluie pour l'essai."
             visible: Flags.rainFx
             name: "Intensité d'essai (pluie)"
             icon: "play"
@@ -174,6 +212,7 @@ Column {
             }
         }
         SettingsRow {
+            info: "Combien de temps l'effet reste à l'écran."
             name: "Durée de l'effet"
             icon: "clock"
             DurationPick {
@@ -185,6 +224,7 @@ Column {
             }
         }
         SettingsRow {
+            info: "Transparence de l'effet."
             name: "Opacité de l'effet"
             icon: "eye"
             ReglagesSlider {
@@ -195,6 +235,7 @@ Column {
             }
         }
         SettingsRow {
+            info: "Quantité de gouttes ou de flocons."
             visible: Flags.rainFx || Flags.weatherSnowFx
             name: "Densité"
             icon: "droplet"
@@ -206,6 +247,7 @@ Column {
             }
         }
         SettingsRow {
+            info: "Inclinaison de la pluie sous le vent."
             visible: Flags.rainFx || Flags.weatherSnowFx
             name: "Force du vent"
             icon: "wind"
@@ -218,6 +260,8 @@ Column {
             }
         }
         SettingsRow {
+            info: "Intensité des éclairs pendant l'orage."
+            flag: "weatherThunderStrength"
             visible: Flags.weatherThunderFx
             name: "Force des éclairs"
             icon: "sun"
@@ -229,11 +273,12 @@ Column {
     // ══ DANS L'ÎLE ═══════════════════════════════════════════════════════════
 
     ReglagesGroupe {
-        visible: page.tab === "ile"
+        visible: page.tab === "ilemeteo"
         title: "Unités"
         folded: true
 
         SettingsRow {
+            flag: "weatherTempUnit"
             name: "Température"
             icon: "thermometer"
             SettingsSeg {
@@ -244,6 +289,7 @@ plain: true
             }
         }
         SettingsRow {
+            flag: "weatherWindUnit"
             name: "Vent"
             icon: "wind"
             last: true
@@ -371,15 +417,12 @@ plain: true
                 validator: IntValidator { bottom: 1; top: 3600 }
                 onEditingFinished: { var v = parseInt(text); if (v > 0) dp.picked(v); else text = dp.value > 0 ? dp.value : ""; }
             }
-            Text {
+            ReglagesNote {
                 id: dpUnit
                 anchors.right: parent.right
                 anchors.rightMargin: 8
                 anchors.verticalCenter: parent.verticalCenter
                 text: "s"
-                color: Theme.faint
-                font.family: Theme.fontUi
-                font.pixelSize: 11
             }
         }
     }
@@ -442,22 +485,18 @@ plain: true
                     onTextEdited: Weather.searchCity(text)
                     onAccepted: if (Weather.suggestions.length > 0) cs.choose(Weather.suggestions[0])
                     Keys.onEscapePressed: cs.toggle()
-                    Text {
+                    ReglagesNote {
                         visible: csInput.text === ""
                         anchors.verticalCenter: parent.verticalCenter
                         text: "Nom de la ville…"
-                        color: Theme.faint
                         font: csInput.font
                     }
                 }
             }
-            Text {
+            ReglagesNote {
                 visible: csInput.text.length >= 2 && !Weather.searching && Weather.suggestions.length === 0
                 leftPadding: 4
                 text: "Aucune ville trouvée"
-                color: Theme.faint
-                font.family: Theme.fontUi
-                font.pixelSize: 11
             }
             Repeater {
                 model: cs.open ? Weather.suggestions : []
@@ -466,7 +505,7 @@ plain: true
                     required property var modelData
                     width: csCol.width
                     height: 32
-                    radius: 8
+                    radius: Ui.shape(8)
                     color: sugArea.containsMouse ? Theme.frameBg : "transparent"
                     Row {
                         anchors.left: parent.left
@@ -480,11 +519,8 @@ plain: true
                             font.pixelSize: 12
                             font.weight: Font.Medium
                         }
-                        Text {
+                        ReglagesNote {
                             text: [sug.modelData.admin1, sug.modelData.country].filter(function (x) { return x; }).join(", ")
-                            color: Theme.faint
-                            font.family: Theme.fontUi
-                            font.pixelSize: 11
                         }
                     }
                     MouseArea {

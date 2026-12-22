@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
@@ -36,9 +37,12 @@ PillSurface {
      * que "Aucun résultat" ait de la place) plutôt que de garder tout cet
      * espace vide sous 1-2 lignes qui matchent.
      */
-    readonly property real legacyTotalH: 332 * root.s
+    readonly property real legacyTotalH: 332 * root.s + root.homeH
     readonly property real marginsH: (root.mTop + root.mBottom) * root.s
-    readonly property real listTopY: (root.calcActive ? calcRow.y + calcRow.height : divider.y + divider.height) + 6 * root.s
+    readonly property real listTopY: (root.calcActive ? calcRow.y + calcRow.height : suggestRow.y + suggestRow.height) + 6 * root.s
+    /** Accueil du lanceur (champ vide, mode applis) : barre de portée des préfixes + rangée de suggestions, qui s'ajoutent à la hauteur d'origine. */
+    readonly property bool homeView: root.mode === "apps" && !root.calcMode && root.query.length === 0
+    readonly property real homeH: scopeBar.height + scopeBar.anchors.topMargin + suggestRow.height + suggestRow.anchors.topMargin
     readonly property real hintExtra: 0
     readonly property real maxListContentH: legacyTotalH - marginsH - listTopY - hintExtra
     /** Plancher de 2 lignes seulement quand la liste est vraiment vide (pour
@@ -47,13 +51,37 @@ PillSurface {
      *  unique laissait quand meme une bande vide sous lui jusqu'a la
      *  hauteur de 2 lignes. */
     readonly property real minListContentH: root.results.length === 0
-        ? 2 * (38 * root.s) + 5 * root.s
+        ? 100 * root.s
         : 38 * root.s
-    readonly property real listContentTarget: root.query.length === 0
+    readonly property real listContentTarget: root.calcActive && root.results.length === 0
+        ? 0
+        : root.query.length === 0
         ? maxListContentH
         : Math.max(minListContentH, Math.min(maxListContentH, list.contentHeight))
 
-    implicitHeight: listTopY + listContentTarget + hintExtra
+    /** Hauteur du fondu du bas : la ligne suivante dépasse sous lui quand la liste continue. */
+    readonly property real fadeH: 26 * root.s
+    readonly property bool overflowing: list.contentHeight > maxListContentH + 1
+    implicitHeight: listTopY + listContentTarget + hintExtra + (overflowing ? fadeH : 0)
+
+    function keepVisible(i) {
+        var top = list.originY + i * 43 * root.s, bottom = top + 38 * root.s;
+        // Hauteur une fois l'île ouverte : pendant qu'elle grandit, la liste est encore trop petite.
+        var h = Math.max(list.height, listContentTarget + (overflowing ? fadeH : 0));
+        var max = list.originY + Math.max(0, list.contentHeight - h);
+        if (top < list.contentY) list.contentY = Math.max(list.originY, top);
+        else if (bottom > list.contentY + h - fadeH) list.contentY = Math.min(max, bottom - h + fadeH);
+    }
+
+    /** Arrivée en cascade des lignes (à l'ouverture et au changement de mode). */
+    property real cascade: 1
+    function lineIn(i) { return Math.max(0, Math.min(1, cascade * 2.4 - Math.min(i, 8) * 0.17)); }
+    SequentialAnimation {
+        id: cascadeAnim
+        PropertyAction { target: root; property: "cascade"; value: 0 }
+        PauseAnimation { duration: Motion.ms(90) }
+        NumberAnimation { target: root; property: "cascade"; from: 0; to: 1; duration: Motion.ms(380) }
+    }
 
     /**
      * Calc mode: when the whole query parses as a real calculation (an
@@ -68,7 +96,7 @@ PillSurface {
         var c = Calc.evaluate(query);
         return !c.ok && conv.ok ? conv : c;
     }
-    /** Mode Calculatrice : lancé depuis la liste des applis (entrée « Calculatrice »). La ligne de résultat reste affichée même
+    /** Mode calcul rapide : lancé par l'action « Calcul rapide dans le lanceur » (mode >) ; l'entrée « Calculatrice » des applis ouvre la fenêtre. La ligne de résultat reste affichée même
      *  sans calcul valide ; Retour arrière sur un champ vide ou clic sur « Applis » revient à la liste. */
     property bool calcMode: false
     readonly property bool calcActive: calc.ok || calcMode
@@ -117,6 +145,28 @@ PillSurface {
         root.calcCopied = true;
     }
 
+    /** Applis les plus utilisées (poids décroissant des lancements récents), pour la rangée « Suggestions » de l'accueil ; vide s'il y en a moins de 3. */
+    readonly property var suggestions: {
+        if (!root.homeView) return [];
+        var now = Date.now(), arr = [];
+        for (var i = 0; i < root.allEntries.length; i++) {
+            var e = root.allEntries[i];
+            if (!e || !e.id) continue;
+            var w = Fuzzy.uses(root.usage, e, now);
+            if (w >= 0.8) arr.push({ e: e, w: w });
+        }
+        arr.sort(function (a, b) { return b.w - a.w; });
+        return arr.length < 3 ? [] : arr.slice(0, 5).map(function (x) { return x.e; });
+    }
+    /** Chemin de l'icône d'une entrée (vignette, AppImage, icône du thème) ; "" si elle n'en a pas. */
+    function iconSrc(e) {
+        if (!e) return "";
+        if (e.thumb) return "file://" + e.thumb;
+        if (!e.icon) return "";
+        if (e.id && String(e.id).indexOf("pill-") === 0 && e.icon.indexOf("/") === 0) return "file://" + e.icon;
+        return Quickshell.iconPath(e.icon, true);
+    }
+
     /** Row index currently in AppImage edit mode (rename plus armed delete), -1 when none. */
     property int editIndex: -1
 
@@ -154,8 +204,23 @@ PillSurface {
 
     readonly property var allEntries: {
         var src = DesktopEntries.applications.values;
-        var out = [{ id: "island-calculator", name: "Calculatrice", genericName: "Calculette", comment: "Calculs et conversions",
-            keywords: ["calc", "calcul", "calculette", "calculatrice", "calculator"], icon: "accessories-calculator", noDisplay: false }];
+        // Entrées de l'île (pas des .desktop) : même glyphe que dans leur fenêtre ; `rec` = compte dans l'usage comme une appli.
+        var out = [
+            { id: "island-calculator", name: "Calculatrice", genericName: "Calculette", comment: "Calculatrice à touches",
+              keywords: ["calc", "calcul", "calculette", "calculatrice", "calculator"], glyph: "calculator", rec: true, noDisplay: false,
+              run: function () { root.ipcCall("showWindow", ["calculatrice"]); } },
+            { id: "island-ambiance", name: "Ambiance", genericName: "Bruits de fond", comment: "Pluie, forêt, orage, feu de cheminée, café, bruits de fond",
+              keywords: ["ambiance", "pluie", "orage", "foret", "ruisseau", "riviere", "vent", "mer", "feu", "cheminee", "cafe", "bruit", "focus", "concentration", "relax", "dormir", "sons", "zen"],
+              glyph: "waves", rec: true, noDisplay: false,
+              run: function () { root.ipcCall("showWindow", ["ambiance"]); } },
+            { id: "island-merge", name: "Fusion vidéo", genericName: "Fusionner des vidéos", comment: "Assembler plusieurs vidéos en une seule",
+              keywords: ["fusion", "fusionner", "merge", "concat", "assembler", "joindre", "video", "ffmpeg"], glyph: "merge", rec: true, noDisplay: false,
+              run: function () { root.ipcCall("showWindow", ["fusion"]); } },
+            { id: "island-archive", name: "Archiver / Extraire", genericName: "Archives", comment: "Créer ou extraire une archive",
+              keywords: ["archive", "archiver", "extraire", "extract", "zip", "7z", "tar", "rar", "compresser", "decompresser", "dezipper", "unzip"],
+              glyph: "archive", rec: true, noDisplay: false,
+              run: function () { root.ipcCall("showWindow", ["archiver"]); } }
+        ];
         for (var i = 0; i < src.length; i++)
             if (src[i] && !src[i].noDisplay) out.push(src[i]);
         return out;
@@ -266,6 +331,7 @@ PillSurface {
         root.query = "";
         root.selectedIndex = 0;
         root.fileResults = [];
+        cascadeAnim.restart();
         if (m === "clip") Cliphist.refresh();
         if (m === "win") Hyprland.refreshToplevels();
         Qt.callLater(root.focusField);
@@ -277,7 +343,7 @@ PillSurface {
     function pickSwitcherStart() {
         var n = root.results.length;
         root.selectedIndex = n <= 1 ? 0 : (root.switcherDir > 0 ? 1 : n - 1);
-        list.positionViewAtIndex(root.selectedIndex, ListView.Contain);
+        root.keepVisible(root.selectedIndex);
     }
     /** Ouvre (ou, déjà ouvert, fait avancer) le sélecteur : dir = +1 suivante dans l'historique, -1 précédente. */
     function enterSwitcher(dir) {
@@ -301,7 +367,7 @@ PillSurface {
         var n = root.results.length;
         if (n === 0) return;
         root.selectedIndex = (root.selectedIndex + dir + n) % n;
-        list.positionViewAtIndex(root.selectedIndex, ListView.Contain);
+        root.keepVisible(root.selectedIndex);
     }
     /** Après 450 ms : fin du calage sur la fenêtre précédente ; si Alt est déjà relâché (appui bref), on bascule tout de suite. */
     Timer {
@@ -339,15 +405,17 @@ PillSurface {
         id: fileProc
         stdout: StdioCollector { onStreamFinished: root.parseFiles(this.text) }
     }
-    function fileIcon(path, isDir) {
-        if (isDir) return "folder";
+    /** Glyphe et teinte (Ui.kindTint) d'un fichier selon son type : dossier, image, vidéo, audio, document, archive, code. */
+    function fileKind(path, isDir) {
+        if (isDir) return { g: "folder", k: "folder" };
         var ext = (path.split(".").pop() || "").toLowerCase();
-        if (/^(png|jpe?g|gif|webp|svg|bmp|avif)$/.test(ext)) return "image-x-generic";
-        if (/^(mp4|mkv|webm|avi|mov)$/.test(ext)) return "video-x-generic";
-        if (/^(mp3|flac|ogg|opus|wav|m4a)$/.test(ext)) return "audio-x-generic";
-        if (ext === "pdf") return "application-pdf";
-        if (/^(zip|7z|rar|tar|gz|xz|zst|bz2)$/.test(ext)) return "package-x-generic";
-        return "text-x-generic";
+        if (/^(png|jpe?g|gif|webp|svg|bmp|avif)$/.test(ext)) return { g: "image", k: "image" };
+        if (/^(mp4|mkv|webm|avi|mov)$/.test(ext)) return { g: "video", k: "video" };
+        if (/^(mp3|flac|ogg|opus|wav|m4a)$/.test(ext)) return { g: "music", k: "audio" };
+        if (/^(pdf|docx?|odt|txt|md|epub)$/.test(ext)) return { g: "note", k: "doc" };
+        if (/^(zip|7z|rar|tar|gz|xz|zst|bz2)$/.test(ext)) return { g: "archive", k: "archive" };
+        if (/^(qml|js|ts|py|sh|lua|c|cpp|h|rs|go|json|ya?ml|toml|html|css)$/.test(ext)) return { g: "code", k: "code" };
+        return { g: "note", k: "doc" };
     }
     function shortDir(dir) {
         var home = Quickshell.env("HOME");
@@ -368,7 +436,8 @@ PillSurface {
             return (a.tier - b.tier) || ((b.isDir ? 1 : 0) - (a.isDir ? 1 : 0)) || (a.depth - b.depth) || (a.base.length - b.base.length) || a.path.localeCompare(b.path);
         });
         root.fileResults = rows.slice(0, 60).map(function (r) {
-            return { id: "file:" + r.path, name: r.base, icon: root.fileIcon(r.path, r.isDir), glyph: r.isDir ? "folder" : "paperclip",
+            var fk = root.fileKind(r.path, r.isDir);
+            return { id: "file:" + r.path, name: r.base, glyph: fk.g, tintKey: fk.k,
                      tag: root.shortDir(r.dir), tagPlain: true,
                      run: function () { Quickshell.execDetached(["xdg-open", r.path]); },
                      runAlt: function () { Quickshell.execDetached(["thunar", r.isDir ? r.path : r.dir]); } };
@@ -540,7 +609,7 @@ PillSurface {
         { name: "Notifications", glyph: "bell", go: function () { root.ipcCall("notifCenter", [FocusMon.name]); } },
         { name: "Dernière capture", glyph: "camera", go: function () { root.ipcCall("lastShot", [FocusMon.name]); } },
         { name: "Pipette de couleur", glyph: "droplet", go: function () { Shot.pick(); } },
-        { name: "Calculatrice", glyph: "gauge", stay: true, go: function () { root.enterCalc(); } },
+        { name: "Calcul rapide dans le lanceur", glyph: "gauge", stay: true, go: function () { root.enterCalc(); } },
         { name: "Presse-papiers", glyph: "clipboard", stay: true, go: function () { root.setMode("clip"); } },
         { name: "Fenêtres ouvertes", glyph: "app-window", stay: true, go: function () { root.setMode("win"); } }
     ]
@@ -592,7 +661,7 @@ PillSurface {
         if (results.length === 0)
             return;
         selectedIndex = Math.max(0, Math.min(results.length - 1, selectedIndex + delta));
-        list.positionViewAtIndex(selectedIndex, ListView.Contain);
+        root.keepVisible(selectedIndex);
     }
 
     /** Entrée : bascule vers la fenêtre si l'appli est déjà ouverte.
@@ -602,13 +671,13 @@ PillSurface {
             root.copyResult();
             return;
         }
-        if (results.length > 0 && selectedIndex >= 0 && selectedIndex < results.length && results[selectedIndex].id === "island-calculator") {
-            root.enterCalc();
-            return;
-        }
         if (results.length === 0 || selectedIndex < 0 || selectedIndex >= results.length)
             return;
-        var entry = results[selectedIndex];
+        root.launchEntry(results[selectedIndex], forceNew);
+    }
+
+    /** Lance une entrée (ligne choisie ou suggestion de l'accueil) : fenêtre déjà ouverte, nouvelle instance, action des modes # @ / > !. */
+    function launchEntry(entry, forceNew) {
         // Suggestion de moteur (« !y ») : on complète le champ au lieu d'agir.
         if (entry && entry.fill !== undefined) {
             search.text = entry.fill;
@@ -617,6 +686,10 @@ PillSurface {
         }
         // Entrées des modes # @ / > ! et minuteur : une action, pas une appli.
         if (entry && (entry.run || entry.addr)) {
+            if (entry.rec) {
+                root.usage = Fuzzy.recordLaunch(root.usage, entry.id, root.mode === "apps" ? root.query : "", Date.now());
+                usageStore.setText(JSON.stringify(root.usage));
+            }
             if (entry.addr) {
                 if (entry.special) Quickshell.execDetached(["hyprctl", "dispatch", "hl.dsp.workspace.toggle_special(\"" + entry.ws.slice(8) + "\")"]);
                 else root.focusWindow(entry.addr);
@@ -645,6 +718,7 @@ PillSurface {
 
     onActiveChanged: {
         if (active) {
+            cascadeAnim.restart();
             mode = "apps";
             switcher = false;
             expandedId = "";
@@ -701,6 +775,7 @@ PillSurface {
         anchors.left: parent.left
         anchors.right: parent.right
         s: root.s
+        filled: true
         placeholder: root.calcMode ? "Calcul : 12 × 7, (3 + 4) × 2, 15 %" : root.mode !== "apps" ? root.modeLabels[root.mode] + " · Retour arrière pour revenir" : "Rechercher une appli · # presse-papiers · @ fenêtres · > actions · / fichiers · ! web · vm"
         onTextChanged: {
             // Préfixes : # presse-papiers, @ fenêtres, > actions (« > calcul » ouvre toujours la calculatrice). Le préfixe est consommé :
@@ -721,6 +796,59 @@ PillSurface {
             root.selectedIndex = 0;
         }
         onMoved: (d) => root.move(d)
+
+        // Puce du mode en cours (Presse-papiers, Fenêtres, Calcul…) : un clic ou Retour arrière ramène aux applis. Les préfixes eux-mêmes sont dans la barre de portée sous le champ.
+        Row {
+            id: chips
+            readonly property bool inMode: root.mode !== "apps" || root.calcMode
+            visible: inMode
+            width: visible ? implicitWidth : 0
+            anchors.verticalCenter: parent.verticalCenter
+            Rectangle {
+                id: chip
+                readonly property string modeGlyph: root.calcMode ? "calculator" : root.mode === "clip" ? "clipboard" : root.mode === "win" ? "app-window" : root.mode === "files" ? "folder" : "bolt"
+                height: 22 * root.s
+                width: crow.implicitWidth + 18 * root.s
+                radius: height / 2
+                color: Ui.material ? Ui.deepOn : Ui.tileOn
+                border.width: Ui.material ? 0 : 1
+                border.color: Ui.tileOnEdge
+                Row {
+                    id: crow
+                    anchors.centerIn: parent
+                    spacing: 5 * root.s
+                    GlyphIcon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 11 * root.s
+                        height: 11 * root.s
+                        name: chip.modeGlyph
+                        color: Theme.cream
+                        stroke: 2
+                        forceMaterial: true
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: root.calcMode ? "Calcul" : (root.modeLabels[root.mode] || "")
+                        color: Theme.cream
+                        font.family: Theme.font
+                        font.pixelSize: 11 * root.s
+                        font.weight: Font.Bold
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "✕"
+                        color: Qt.alpha(Theme.cream, 0.6)
+                        font.family: Theme.font
+                        font.pixelSize: 10 * root.s
+                    }
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: { if (root.calcMode) root.leaveCalc(); else root.setMode("apps"); }
+                }
+            }
+        }
         onAccepted: root.activate(false)
         onKeyReleased: (e) => {
             // Sélecteur Alt+Tab : relâcher Alt valide la fenêtre choisie.
@@ -730,6 +858,13 @@ PillSurface {
             }
         }
         onKeyPressed: (e) => {
+            // Ctrl+1 … Ctrl+5 : lance la suggestion correspondante de l'accueil.
+            if ((e.modifiers & Qt.ControlModifier) && e.key >= Qt.Key_1 && e.key <= Qt.Key_5 && root.homeView && root.suggestions.length > 0) {
+                var sg = root.suggestions[e.key - Qt.Key_1];
+                if (sg) root.launchEntry(sg, false);
+                e.accepted = true;
+                return;
+            }
             if (e.key === Qt.Key_Tab || e.key === Qt.Key_Backtab) {
                 var back = e.key === Qt.Key_Backtab || (e.modifiers & Qt.ShiftModifier);
                 if (root.switcher) root.switchStep(back ? -1 : 1);
@@ -765,85 +900,80 @@ PillSurface {
         color: Ui.flat ? "transparent" : Theme.hair
     }
 
-    Item {
+    // Barre de portée : les préfixes # @ > / ! en puces avec icône et nom (champ vide seulement).
+    ScopeBar {
+        id: scopeBar
+        s: root.s
+        anchors.top: divider.bottom
+        anchors.topMargin: root.homeView ? 8 * root.s : 0
+        anchors.left: parent.left
+        anchors.right: parent.right
+        height: root.homeView ? implicitHeight : 0
+        opacity: root.homeView ? 1 : 0
+        visible: height > 0.5
+        clip: true
+        model: [{ k: "#", t: "Presse-papiers", g: "clipboard" }, { k: "@", t: "Fenêtres", g: "app-window" }, { k: ">", t: "Actions", g: "bolt" },
+                { k: "/", t: "Fichiers", g: "folder" }, { k: "!", t: "Web", g: "globe" }]
+        Behavior on height { NumberAnimation { duration: Motion.ms(160); easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Motion.fast } }
+        onPicked: (k) => {
+            if (k === "!") { search.text = "!"; root.focusField(); }
+            else root.setMode(k === "#" ? "clip" : k === "@" ? "win" : k === "/" ? "files" : "act");
+        }
+    }
+
+    // Suggestions : les applis les plus utilisées (Ctrl+1 … Ctrl+5).
+    SuggestRow {
+        id: suggestRow
+        readonly property bool shown: root.homeView && root.suggestions.length > 0
+        s: root.s
+        anchors.top: scopeBar.bottom
+        anchors.topMargin: shown ? 6 * root.s : 0
+        anchors.left: parent.left
+        anchors.right: parent.right
+        height: shown ? implicitHeight : 0
+        opacity: shown ? 1 : 0
+        visible: height > 0.5
+        clip: true
+        model: root.suggestions.map(function (e) { return { name: e.name, src: root.iconSrc(e), glyph: e.glyph || "" }; })
+        Behavior on height { NumberAnimation { duration: Motion.ms(160); easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Motion.fast } }
+        onPicked: (i) => { var e = root.suggestions[i]; if (e) root.launchEntry(e, false); }
+    }
+
+    // Résultat de calcul ou de conversion : carte avec grand résultat et puce « Copier ».
+    CalcCard {
         id: calcRow
         visible: root.calcActive
+        s: root.s
         anchors.top: divider.bottom
         anchors.topMargin: 6 * root.s
         anchors.left: parent.left
         anchors.right: parent.right
-        height: visible ? 44 * root.s : 0
-
-        Rectangle {
-            anchors.fill: parent
-            radius: 8 * root.s
-            color: Theme.frameBg
-            border.width: 1
-            border.color: Theme.frameBorder
-        }
-
-        MouseArea {
-            anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
-            onClicked: root.copyResult()
-        }
-
-        Item {
-            anchors.fill: parent
-            anchors.leftMargin: 12 * root.s
-            anchors.rightMargin: 12 * root.s
-
-            Column {
-                anchors.left: parent.left
-                anchors.right: copyHint.left
-                anchors.rightMargin: 8 * root.s
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 1 * root.s
-
-                Text {
-                    width: parent.width
-                    text: root.calc.ok ? "= " + root.calc.display : "Tapez un calcul"
-                    color: Theme.bright
-                    font.family: Theme.font
-                    font.pixelSize: 15 * root.s
-                    font.weight: Font.DemiBold
-                    elide: Text.ElideRight
-                }
-                Text {
-                    width: parent.width
-                    text: root.calc.ok ? (root.calc.note || root.query) : (root.calcMode ? "Retour arrière : revenir aux applis" : root.query)
-                    color: Theme.faint
-                    font.family: Theme.font
-                    font.pixelSize: 10.5 * root.s
-                    elide: Text.ElideRight
-                }
-            }
-
-            Text {
-                id: copyHint
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                visible: root.calc.ok
-                text: root.calcCopied ? "copié" : "↵ copier"
-                color: root.calcCopied ? Theme.dim : Theme.vermLit
-                font.family: Theme.font
-                font.pixelSize: 11 * root.s
-            }
-        }
+        height: visible ? implicitHeight : 0
+        ok: root.calc.ok
+        display: root.calc.ok ? String(root.calc.display) : ""
+        note: root.calc.ok ? (root.calc.note || root.query) : (root.calcMode ? "Retour arrière : revenir aux applis" : root.query)
+        copied: root.calcCopied
+        onCopyClicked: root.copyResult()
     }
 
-    Text {
-        anchors.centerIn: list
+    EmptyState {
         visible: root.results.length === 0 && !root.calcActive
-        text: root.mode === "files" ? (root.query.trim().length < 2 ? "Tapez au moins 2 lettres" : root.fileBusy ? "Recherche…" : "Aucun fichier trouvé") : root.query.length || root.mode !== "apps" ? "Aucun résultat" : "Aucune appli trouvée"
-        color: Theme.faint
-        font.family: Theme.font
-        font.pixelSize: 10.5 * root.s
+        anchors.centerIn: list
+        width: Math.min(list.width - 16 * root.s, 280 * root.s)
+        s: root.s
+        compact: true
+        glyph: root.mode === "files" ? "folder" : root.mode === "clip" ? "clipboard" : root.mode === "win" ? "app-window" : "search"
+        title: root.mode === "files" ? (root.query.trim().length < 2 ? "Tapez au moins 2 lettres" : root.fileBusy ? "Recherche…" : "Aucun fichier trouvé")
+            : root.query.length || root.mode !== "apps" ? "Aucun résultat" : "Aucune appli trouvée"
+        hint: root.mode === "files" ? (root.query.trim().length < 2 ? "Recherche dans votre dossier personnel." : "")
+            : root.mode === "apps" && root.query.length ? "Essayez un autre mot, ou « ! » pour chercher sur le web." : ""
     }
 
     ListView {
         id: list
-        anchors.top: root.calcActive ? calcRow.bottom : divider.bottom
+        anchors.top: root.calcActive ? calcRow.bottom : suggestRow.bottom
         anchors.topMargin: 6 * root.s
         anchors.left: parent.left
         anchors.right: parent.right
@@ -852,6 +982,27 @@ PillSurface {
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         model: root.results.length
+        // Verre liquide : ce sont les lignes qui s'effacent en bas ; une bande de couleur ferait une tache sombre sur le verre.
+        layer.enabled: Ui.liquid && root.overflowing && !atYEnd
+        layer.effect: MultiEffect {
+            autoPaddingEnabled: false
+            maskEnabled: true
+            maskSource: listFade
+            maskThresholdMin: 0.5
+            maskSpreadAtMin: 1.0
+        }
+
+        SelRow {
+            parent: list.contentItem
+            visible: root.results.length > 0
+            width: list.width
+            height: 38 * root.s
+            y: list.originY + root.selectedIndex * 43 * root.s
+            s: root.s
+            selected: true
+            opacity: root.lineIn(root.selectedIndex)
+            Behavior on y { NumberAnimation { duration: Motion.ms(170); easing.type: Easing.OutCubic } }
+        }
 
         delegate: Item {
             id: appRow
@@ -866,17 +1017,14 @@ PillSurface {
             readonly property bool editing: root.editIndex === index && isAppImage
             property bool armed: false
             onEditingChanged: if (!editing) armed = false
+            opacity: root.lineIn(index)
+            transform: Translate { y: (1 - root.lineIn(appRow.index)) * 10 * root.s }
 
-            Rectangle {
+            SelRow {
                 anchors.fill: parent
-                radius: Ui.material ? 12 * root.s : 9 * root.s
-                visible: appRow.selected || rowArea.containsMouse
-                // Ligne survolée / sélectionnée : couleur d'accent matugen / pywal, comme les tuiles actives
-                // de la carte Wi-Fi et de la carte débit VPN.
-                color: appRow.selected ? Ui.tileOn : Qt.alpha(Theme.wash, 0.03)
-                border.width: appRow.selected && !Ui.flat ? 1 : 0
-                border.color: Ui.tileOnEdge
-                Behavior on color { ColorAnimation { duration: Motion.fast } }
+                s: root.s
+                visible: !appRow.selected && rowArea.containsMouse
+                hovered: true
             }
 
             MouseArea {
@@ -911,49 +1059,24 @@ PillSurface {
                 anchors.leftMargin: (11 + (appRow.entry && appRow.entry.child ? 22 : 0)) * root.s
                 anchors.rightMargin: 11 * root.s
 
-                Rectangle {
-                    id: iconBg
+                // Tuile d'icône : icône du thème, glyphe, ou monogramme teinté quand l'appli n'en a pas ; teinte par type pour les fichiers.
+                IconTile {
+                    id: tile
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 22 * root.s
-                    height: 22 * root.s
-                    radius: 4 * root.s
-                    color: Qt.rgba(1, 1, 1, 0.05)
-                    visible: !(icon.status === Image.Ready && icon.source != "")
-                    GlyphIcon {
-                        anchors.centerIn: parent
-                        width: 15 * root.s
-                        height: 15 * root.s
-                        visible: !!(appRow.entry && appRow.entry.glyph) && !(icon.status === Image.Ready && icon.source != "")
-                        forceMaterial: true
-                        name: appRow.entry && appRow.entry.glyph ? appRow.entry.glyph : ""
-                        color: Theme.cream
-                    }
-                }
-                Image {
-                    id: icon
-                    anchors.fill: iconBg
-                    sourceSize.width: Math.round(40 * root.s)
-                    sourceSize.height: Math.round(40 * root.s)
-                    fillMode: Image.PreserveAspectFit
-                    asynchronous: true
-                    smooth: true
-                    visible: status === Image.Ready && source != ""
-                    source: {
-                        if (appRow.entry && appRow.entry.thumb)
-                            return "file://" + appRow.entry.thumb;
-                        if (!appRow.entry || !appRow.entry.icon)
-                            return "";
-                        var ic = appRow.entry.icon;
-                        if (appRow.isAppImage && ic.indexOf("/") === 0)
-                            return "file://" + ic;
-                        return Quickshell.iconPath(ic, true);
-                    }
+                    s: root.s
+                    size: 30
+                    lifted: appRow.selected
+                    forceMaterial: true
+                    source: root.iconSrc(appRow.entry)
+                    glyph: appRow.entry && appRow.entry.glyph ? appRow.entry.glyph : ""
+                    seed: appRow.entry ? appRow.entry.name : ""
+                    tint: appRow.entry && appRow.entry.tintKey ? Ui.kindTint(appRow.entry.tintKey) : "transparent"
                 }
 
                 GlyphIcon {
                     id: trashGlyph
                     anchors.verticalCenter: parent.verticalCenter
-                    anchors.right: parent.right
+                    anchors.right: capTag.left
                     width: appRow.editing ? 16 * root.s : 0
                     height: 16 * root.s
                     visible: appRow.editing
@@ -981,11 +1104,21 @@ PillSurface {
                     }
                 }
 
+                // Touche ↵ : montre ce qu'Entrée fait sur la ligne sélectionnée.
+                KeyCap {
+                    id: capTag
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.right: parent.right
+                    s: root.s
+                    visible: appRow.selected && !appRow.editing
+                    width: visible ? implicitWidth : 0
+                    text: "↵"
+                }
                 Row {
                     id: runTag
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.right: trashGlyph.left
-                    anchors.rightMargin: appRow.editing ? 8 * root.s : 0
+                    anchors.rightMargin: appRow.editing || capTag.visible ? 8 * root.s : 0
                     spacing: 5 * root.s
                     visible: (appRow.isRunning || !!(appRow.entry && appRow.entry.tag)) && !appRow.editing
                     width: visible ? implicitWidth : 0
@@ -1003,7 +1136,7 @@ PillSurface {
                         text: appRow.entry && appRow.entry.tag ? appRow.entry.tag : (appRow.entry && appRow.entry.id && root.running[appRow.entry.id] && root.running[appRow.entry.id].length > 1
                             ? "×" + root.running[appRow.entry.id].length : "")
                         visible: text.length > 0
-                        color: appRow.selected ? (Ui.material ? Qt.alpha(Ui.activeText, 0.75) : Theme.subtle) : Theme.faint
+                        color: appRow.selected ? Qt.alpha(Theme.cream, 0.75) : Theme.faint
                         font.family: Theme.font
                         font.pixelSize: 10 * root.s
                     }
@@ -1017,7 +1150,7 @@ PillSurface {
                  */
                 Text {
                     id: nameText
-                    anchors.left: iconBg.right
+                    anchors.left: tile.right
                     anchors.leftMargin: 10 * root.s
                     anchors.right: runTag.left
                     anchors.rightMargin: 8 * root.s
@@ -1026,8 +1159,8 @@ PillSurface {
                     // Lettres trouvées en gras et en couleur d'accent (apps, fichiers, fenêtres, actions).
                     textFormat: Text.StyledText
                     text: appRow.entry ? Fuzzy.styled(appRow.entry.name, (root.mode === "clip" || appRow.entry.child || root.switcher || (appRow.entry.id && String(appRow.entry.id).indexOf("web:") === 0)) ? "" : root.query,
-                        String(appRow.selected && Ui.material ? Ui.tileOnText : Theme.vermLit)) : ""
-                    color: appRow.selected && Ui.material ? Ui.tileOnText : Theme.cream
+                        String(Theme.vermLit)) : ""
+                    color: Theme.cream
                     font.family: Theme.font
                     font.pixelSize: 13 * root.s
                     font.weight: appRow.selected ? Font.DemiBold : Font.Normal
@@ -1035,7 +1168,7 @@ PillSurface {
                 }
                 TextInput {
                     id: nameEdit
-                    anchors.left: iconBg.right
+                    anchors.left: tile.right
                     anchors.leftMargin: 10 * root.s
                     anchors.right: trashGlyph.left
                     anchors.rightMargin: 8 * root.s
@@ -1062,6 +1195,34 @@ PillSurface {
                     }
                 }
             }
+        }
+    }
+
+    // Masque du fondu : plein jusqu'à la dernière bande, puis transparent.
+    Item {
+        id: listFade
+        anchors.fill: list
+        visible: false
+        layer.enabled: true
+        Rectangle {
+            anchors.fill: parent
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: "white" }
+                GradientStop { position: Math.max(0, 1 - root.fadeH / Math.max(1, listFade.height)); color: "white" }
+                GradientStop { position: 1.0; color: "transparent" }
+            }
+        }
+    }
+
+    Rectangle {
+        visible: !Ui.liquid && root.overflowing && !list.atYEnd
+        anchors.left: list.left
+        anchors.right: list.right
+        anchors.bottom: list.bottom
+        height: root.fadeH
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: Qt.alpha(Theme.cardTop, 0) }
+            GradientStop { position: 1.0; color: Theme.cardTop }
         }
     }
 

@@ -18,6 +18,8 @@ Item {
      * stalls mid-query.
      */
     property bool horizontalNav: false
+    /** Capsule pleine, sans contour (lanceur). */
+    property bool filled: false
     readonly property alias input: field
     property alias text: field.text
     default property alias rightContent: rightSlot.data
@@ -41,8 +43,8 @@ Item {
         visible: Ui.material
         anchors.fill: parent
         radius: height / 2
-        color: Ui.field
-        border.width: field.activeFocus ? 2 : 0
+        color: root.filled ? Qt.alpha(Theme.cream, 0.11) : Ui.field
+        border.width: field.activeFocus && !root.filled ? 2 : 0
         border.color: Theme.vermLit
         Behavior on border.width { NumberAnimation { duration: Motion.short2 } }
     }

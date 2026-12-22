@@ -5,8 +5,8 @@ import "../Singletons"
  * Bulle « Extraction » (Thunar → Extraire ici, voir Archiver) : une extraction d'archive en cours.
  * Repliée : boîte + nom (ou « N archives ») + « 42 % · 1 min ». Elle disparaît d'elle-même à la fin
  * (la notification « Extraction terminée » prend le relais). Au survol : barre de progression
- * (en onde en style Material), pause / reprise et annulation. Un clic ouvre la petite fenêtre
- * Extraction (mot de passe, détail).
+ * (en onde en style Material), pause / reprise et annulation. Un clic ouvre la fenêtre
+ * Archiver, en mode Extraire (mot de passe, détail, pause).
  */
 Capsule {
     id: eb
@@ -63,7 +63,7 @@ Capsule {
             font.features: { "tnum": 1 }
         }
     }
-    /** Clic sur la ligne repliée : ouvre la fenêtre Extraction. */
+    /** Clic sur la ligne repliée : ouvre la fenêtre Archiver (mode Extraire). */
     MouseArea {
         x: 0
         y: 0
@@ -86,22 +86,11 @@ Capsule {
         Behavior on opacity { NumberAnimation { duration: Motion.fast } }
         Rectangle { width: parent.width; height: 1; color: Ui.flat ? "transparent" : Theme.hair }
 
-        WavyBar {
-            visible: Ui.material
-            width: parent.width
-            height: 10 * eb.s
-            s: eb.s
-            value: Math.min(1, Archiver.pct / 100)
-            fill: Archiver.paused ? Theme.subtle : Theme.vermLit
-            flowing: !Archiver.paused
-            animated: false
-        }
         Rectangle {
-            visible: !Ui.material
             width: parent.width
             height: 3 * eb.s
             radius: height / 2
-            color: Theme.cardBot
+            color: Ui.liquid ? Ui.trackColor : Theme.cardBot
             Rectangle {
                 width: parent.width * Math.min(1, Archiver.pct / 100)
                 height: parent.height
@@ -122,7 +111,7 @@ Capsule {
                     width: btnRow.implicitWidth + 12 * eb.s
                     height: 18 * eb.s
                     radius: height / 2
-                    color: btnArea.containsMouse ? Theme.cardBot : "transparent"
+                    color: btnArea.containsMouse ? (Ui.liquid ? Ui.tileOffHover : Theme.cardBot) : "transparent"
                     border.width: Ui.flat ? 0 : 1
                     border.color: Theme.hair
                     Row {
@@ -142,7 +131,7 @@ Capsule {
                             text: btn.modelData.label
                             color: Theme.cream
                             font.family: Theme.font
-                            font.pixelSize: 9.5 * eb.s
+                            font.pixelSize: 10 * eb.s
                         }
                     }
                     MouseArea {

@@ -6,6 +6,9 @@
 # « slidevert bottom » impose le même sens aux deux mouvements : sortie par le haut, arrivée par le bas.
 # L'île ignore ces numéros (Workspaces.qml, Osd.qml).
 #
+# Un bureau 900+ ne garde jamais de fenêtre : ce qui s'y ouvre revient avec le bureau masqué (« ouverte », lancé par
+# windowrules.lua), sinon aucun raccourci ne permettrait de le retrouver.
+#
 # Appelé aussi par lock-start.sh : « verrou » masque tout (scratchpads ouverts compris) avant le verrouillage,
 # « deverrou » rend seulement ce que « verrou » a masqué.
 
@@ -33,6 +36,8 @@ monitors="$(hyprctl -j monitors 2>/dev/null | jq -r '.[] | "\(.name) \(.id) \(.a
 [ -n "$monitors" ] || exit 0
 cursor="$(hyprctl cursorpos 2>/dev/null | tr -d ' ')"
 
+clients="$(hyprctl -j clients 2>/dev/null | jq -r '.[] | select(.mapped) | "\(.workspace.id) \(.address)"')"
+
 declare -A num ws sp
 focused=""
 while read -r name id active has_focus special; do
@@ -54,7 +59,7 @@ echo "$now" >"$STATE_DIR/last"
 # ── Animation verticale le temps du mouvement, puis retour au réglage de l'utilisateur ──
 if [ ! -f "$STATE_DIR/restore.lua" ]; then
     hyprctl -j animations 2>/dev/null | jq -r '.[0][] | select(.overridden and (.name | test("^(workspaces|specialWorkspace)")))
-        | "hl.animation({ leaf = \"\(.name)\", enabled = \(.enabled), speed = \(.speed), bezier = \"\(.bezier)\", style = \"\(.style)\" })"' \
+        | "hl.animation({ leaf = \"\(.name)\", enabled = \(.enabled), speed = \(.speed), \(if (.bezier | startswith("spring:")) then "spring = \"\(.bezier | ltrimstr("spring:"))\"" else "bezier = \"\(.bezier)\"" end), style = \"\(.style)\" })"' \
         >"$STATE_DIR/restore.lua"
 fi
 # Autour du verrou, mouvement plus rapide (durée en dixièmes de seconde) : il ne doit pas faire attendre.
@@ -73,6 +78,11 @@ show() {
     back="$(cat "$STATE_DIR/$1" 2>/dev/null)"
     [[ "$back" =~ ^[0-9]+$ ]] || back=$(( num[$1] * 5 + 1 ))   # état perdu : premier bureau de l'écran
     rm -f "$STATE_DIR/$1"
+    # Fenêtres arrivées sur le bureau vide : elles suivent, au lieu d'y rester cachées.
+    local w addr
+    while read -r w addr; do
+        [ "$w" = "${ws[$1]}" ] && ordre "hl.dispatch(hl.dsp.window.move({ workspace = $back, follow = false, window = 'address:$addr' }))"
+    done <<<"$clients"
     focus_mon "$1"
     focus_ws "$back"
     ws[$1]=$back
@@ -84,7 +94,13 @@ for m in "${!ws[@]}"; do
     [ "$m" != "$focused" ] && ! hidden "$m" && others_visible+=("$m")
 done
 
-if [ "$mode" = verrou ]; then
+if [ "$mode" = ouverte ]; then
+    if [ ! -f "$STATE_DIR/verrou-bureaux" ]; then        # pendant le verrou, « deverrou » s'en charge
+        for m in "${!ws[@]}"; do
+            hidden "$m" && grep -q "^${ws[$m]} " <<<"$clients" && show "$m"
+        done
+    fi
+elif [ "$mode" = verrou ]; then
     for m in "${!ws[@]}"; do
         if [ -n "${sp[$m]}" ]; then
             echo "$m ${sp[$m]}" >>"$STATE_DIR/verrou-scratchpads"

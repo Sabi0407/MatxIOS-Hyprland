@@ -67,6 +67,9 @@ def scan():
                 except OSError:
                     continue
                 if TEMP_RE.search(e.name):
+                    # « Non confirmé N.crdownload » resté là depuis plus de 10 min : téléchargement abandonné, pas une coupure en cours
+                    if UNCONFIRMED_RE.match(e.name) and time.time() - st.st_mtime > 600:
+                        continue
                     temps[e.name] = st.st_size
                 elif st.st_size > 0 and not e.name.startswith("."):
                     finals.append((st.st_mtime, e.name, st.st_size))

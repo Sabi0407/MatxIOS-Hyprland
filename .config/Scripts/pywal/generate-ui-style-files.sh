@@ -12,15 +12,27 @@ ISL_RGB="$((16#${ISL_HEX:1:2})), $((16#${ISL_HEX:3:2})), $((16#${ISL_HEX:5:2}))"
 if [[ "$style" == "classic" ]]; then
 for d in gtk-3.0 gtk-4.0; do echo "/* Style par défaut : aucune surcharge. */" > "$HOME/.config/$d/gtk-style.css"; done
 # (les variantes :backdrop évitent que la règle globale « window:backdrop » de gtk.css rende Thunar noir sans focus)
-# Verre liquide : Thunar translucide (fond propre à l'appli, texte net ; opacité Hyprland à 1 via glass-preset.sh).
+# Verre liquide : fond de Thunar opaque à la teinte de l'île, la transparence vient d'Hyprland (comme VSCodium).
 if [[ "$(jq -r 'if .glassEffect == false then "off" else "on" end' "$FLAGS" 2>/dev/null)" == "on" ]]; then
 cat > "$HOME/.config/gtk-3.0/gtk-style.css" <<T
-/* Verre liquide (généré par generate-ui-style-files.sh) : Thunar translucide, fond = fond de l'île. */
+/* Verre liquide (généré par generate-ui-style-files.sh) : Thunar à la teinte de l'île. */
 window.thunar, window.thunar.background,
-window.thunar:backdrop, window.thunar.background:backdrop { background-color: rgba($ISL_RGB, $ISL_A); }
-window.thunar toolbar, window.thunar statusbar, window.thunar notebook > header { background-color: rgba(255, 255, 255, 0.04); }
-window.thunar .sidebar, window.thunar .sidebar .view { background-color: rgba(255, 255, 255, 0.03); }
+window.thunar:backdrop, window.thunar.background:backdrop { background-color: rgb($ISL_RGB); }
+window.thunar toolbar, window.thunar statusbar, window.thunar notebook > header { background-color: transparent; }
+window.thunar .sidebar { background-color: rgba(255, 255, 255, 0.05); }
 window.thunar .view, window.thunar iconview, window.thunar scrolledwindow, window.thunar paned { background-color: transparent; }
+/* Menus du clic droit en verre (le flou derrière vient d'Hyprland : decoration.blur.popups). */
+window.background.popup { background-color: transparent; }
+window.popup > menu, window.popup > menu.context-menu { background-color: rgba($ISL_RGB, $ISL_A); }
+/* « Ouvrir » et « Enregistrer sous » : même verre que Thunar. « :not(:selected) » garde la sélection visible. */
+dialog.background { background-color: rgba($ISL_RGB, $ISL_A); }
+dialog.background filechooser, dialog.background filechooser box, dialog.background filechooser stack, dialog.background filechooser paned,
+dialog.background filechooser scrolledwindow, dialog.background filechooser .view:not(:selected), dialog.background filechooser iconview:not(:selected),
+dialog.background filechooser placessidebar, dialog.background filechooser placessidebar list, dialog.background .dialog-vbox,
+dialog.background actionbar > revealer > box { background-color: transparent; background-image: none; }
+dialog.background filechooser actionbar, dialog.background filechooser toolbar { background-color: rgba(255, 255, 255, 0.04); border: none; }
+dialog.background headerbar { background-color: rgba($ISL_RGB, $ISL_A); background-image: none; border: none; box-shadow: none; }
+dialog.background filechooser treeview.view header button { background-color: transparent; background-image: none; }
 T
 fi
 else
@@ -59,16 +71,21 @@ tab, notebook > header > tabs > tab { border-radius: 12px; border: none; }
 window.thunar, window.thunar.background,
 window.thunar:backdrop, window.thunar.background:backdrop { background-color: ISL_HEX_PLACEHOLDER; }
 window.thunar .view, window.thunar iconview, window.thunar scrolledwindow, window.thunar paned { background-color: transparent; }
-window.thunar .sidebar, window.thunar .sidebar .view { background-color: alpha(@theme_fg_color, 0.04); }
+window.thunar .sidebar, window.thunar .sidebar .view { background-color: SIDEBAR_PLACEHOLDER; }
 window.thunar toolbar, .thunar toolbar { background-color: transparent; border: none; }
 .thunar .sidebar row, .thunar placessidebar row { border-radius: 12px; }
 .thunar .path-bar button, .thunar pathbar button { border-radius: 999px; }
 T
 CSS="${CSS//ISL_HEX_PLACEHOLDER/$ISL_HEX}"
+# Noir pur : la barre latérale de Thunar ne s'éclaircit pas non plus.
+SIDEBAR_BG="alpha(@theme_fg_color, 0.04)"; [[ $ISL_HEX == "#000000" ]] && SIDEBAR_BG=transparent
+CSS="${CSS//SIDEBAR_PLACEHOLDER/$SIDEBAR_BG}"
 for d in gtk-3.0 gtk-4.0; do printf '%s\n' "$CSS" > "$HOME/.config/$d/gtk-style.css"; done
 fi
 # GTK ne relit pas son CSS dans un processus déjà lancé : si le style de Thunar a changé, on relance son démon.
 if [[ "$(md5sum "$HOME/.config/gtk-3.0/gtk-style.css" 2>/dev/null | cut -d" " -f1)" != "$GTKCSS_OLD" ]]; then
     ( "$HOME/.config/Scripts/system/fichiers/thunar-reload.sh" >/dev/null 2>&1 & )
 fi
+# Firefox : même verre que Thunar sur sa barre (pris en compte à son prochain lancement).
+"$(dirname "${BASH_SOURCE[0]}")/firefox-glass.sh" || true
 echo "[ui-style-files] style=$style"

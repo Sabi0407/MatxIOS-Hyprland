@@ -25,29 +25,33 @@ Item {
     property real selectionHeight: 0
     property string hoverTitle: ""
 
-    Behavior on selectionX { SpringAnimation { spring: 4; damping: 0.4 } }  
-    Behavior on selectionY { SpringAnimation { spring: 4; damping: 0.4 } }  
-    Behavior on selectionHeight { SpringAnimation { spring: 4; damping: 0.4 } }  
-    Behavior on selectionWidth { SpringAnimation { spring: 4; damping: 0.4 } }  
-      
-    // Overlay du shader  
-    ShaderEffect {  
-        anchors.fill: parent  
-        z: 0  
-          
-        property vector4d selectionRect: Qt.vector4d(  
-            root.selectionX,  
-            root.selectionY,  
-            root.selectionWidth,  
-            root.selectionHeight  
-        )  
-        property real dimOpacity: root.dimOpacity  
-        property vector2d screenSize: Qt.vector2d(root.width, root.height)  
-        property real borderRadius: root.borderRadius  
-        property real outlineThickness: root.outlineThickness  
-          
-        fragmentShader: root.fragmentShader  
-    }  
+    /** Image figée de l'écran (FreezeScreen.frozenView) : source du flou hors de la fenêtre. */
+    property Item sourceView: null
+    /** Faux pour le premier survol : le cadre apparaît directement sur la fenêtre au lieu de partir du coin de l'écran. */
+    property bool glide: false
+    property bool hovering: false
+
+    // Passage d'une fenêtre à l'autre : le cadre glisse (même courbe que les cartes de l'île), sans rebond.
+    Behavior on selectionX { enabled: root.glide; NumberAnimation { duration: 230; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.22, 1, 0.36, 1, 1, 1] } }
+    Behavior on selectionY { enabled: root.glide; NumberAnimation { duration: 230; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.22, 1, 0.36, 1, 1, 1] } }
+    Behavior on selectionHeight { enabled: root.glide; NumberAnimation { duration: 230; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.22, 1, 0.36, 1, 1, 1] } }
+    Behavior on selectionWidth { enabled: root.glide; NumberAnimation { duration: 230; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.22, 1, 0.36, 1, 1, 1] } }
+
+    // Fond : écran flouté hors de la fenêtre survolée, qui reçoit un voile d'accent et ses coins arrondis.
+    QuickShotScene {
+        anchors.fill: parent
+        z: 0
+        sourceView: root.sourceView
+        selX: root.selectionX
+        selY: root.selectionY
+        selW: root.selectionWidth
+        selH: root.selectionHeight
+        radius: root.borderRadius
+        dimOpacity: root.dimOpacity
+        outlineThickness: 1.8
+        fillAmt: root.hovering ? 0.12 : 0
+        Behavior on fillAmt { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+    }
 
     Repeater {
         model: root.windows
@@ -73,6 +77,8 @@ Item {
                         selectionY = windowY
                         selectionWidth = width
                         selectionHeight = height
+                        root.hovering = true
+                        if (!root.glide) glideOn.start()
                         const ipc = modelData.lastIpcObject
                         root.hoverTitle = (ipc && (ipc.title || ipc.class)) || ""
                     }
@@ -111,6 +117,9 @@ Item {
             elide: Text.ElideRight
         }
     }
+
+    // Active le glissement après la pose du premier cadre.
+    Timer { id: glideOn; interval: 30; onTriggered: root.glide = true }
 
     MouseArea {  
         id: mouseArea  

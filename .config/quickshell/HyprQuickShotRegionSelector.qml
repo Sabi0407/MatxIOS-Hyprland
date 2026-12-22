@@ -167,19 +167,23 @@ Item {
         }
     }
 
-    // 1. Fond assombri (le shader dessine aussi le contour du cadre)
-    ShaderEffect {
+    // 1. Fond : écran net dans la zone, flouté + voilé hors de la zone, contour à l'accent (QuickShotScene.qml)
+    QuickShotScene {
         anchors.fill: parent
         z: 0
-        property vector4d selectionRect: Qt.vector4d(root.selectionX, root.selectionY, root.selectionWidth, root.selectionHeight)
-        property real dimOpacity: root.dimOpacity
-        property vector2d screenSize: Qt.vector2d(root.width, root.height)
-        property real borderRadius: root.borderRadius
-        property real outlineThickness: root.outlineThickness
-        fragmentShader: root.fragmentShader
+        sourceView: root.sourceView
+        selX: root.selectionX
+        selY: root.selectionY
+        selW: root.selectionWidth
+        selH: root.selectionHeight
+        radius: root.borderRadius
+        dimOpacity: root.dimOpacity
+        outlineThickness: 1.6
     }
 
-    // 2. Poignées du cadre posé
+    // 2. Poignées du cadre posé : petites, visibles seulement quand le pointeur est près du cadre (ou pendant un geste)
+    readonly property bool nearFrame: editing && (drag !== "" || (hasPointer && mouseX >= selectionX - 28 && mouseX <= selectionX + selectionWidth + 28
+        && mouseY >= selectionY - 28 && mouseY <= selectionY + selectionHeight + 28))
     Repeater {
         model: root.editing ? ["tl", "t", "tr", "r", "br", "b", "bl", "l"] : []
         delegate: Rectangle {
@@ -190,11 +194,14 @@ Item {
                 : (modelData.indexOf("b") >= 0 ? root.selectionY + root.selectionHeight : root.selectionY + root.selectionHeight / 2)
             readonly property bool hot: mouseArea.zone === modelData
             z: 4
-            width: hot ? 14 : 10; height: width; radius: width / 2
+            width: hot ? 11 : 7; height: width; radius: width / 2
             x: px - width / 2; y: py - height / 2
-            color: Dyn.primary
-            border.width: 1.5
-            border.color: Qt.rgba(0, 0, 0, 0.6)
+            color: hot ? Dyn.primary : Qt.lighter(Dyn.primary, 1.25)
+            border.width: 1
+            border.color: Qt.rgba(0, 0, 0, 0.55)
+            opacity: root.nearFrame ? 1 : 0
+            visible: opacity > 0.01
+            Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
             Behavior on width { NumberAnimation { duration: 100 } }
         }
     }
@@ -210,6 +217,19 @@ Item {
         readonly property real gap: 4
         readonly property real arm: 9
         readonly property real th: 1.5
+        /** Retour sans texte quand le point s'aimante sur un nouveau bord : un anneau s'écarte du réticule. */
+        property real pulse: 1
+        readonly property string snapKey: (root.aimX !== root.mouseX || root.aimY !== root.mouseY) ? Math.round(root.aimX) + "," + Math.round(root.aimY) : ""
+        onSnapKeyChanged: if (snapKey !== "" && visible) pulseAnim.restart()
+        NumberAnimation { id: pulseAnim; target: reticle; property: "pulse"; from: 0; to: 1; duration: 340; easing.type: Easing.OutCubic }
+        Rectangle {
+            width: 12 + 26 * reticle.pulse; height: width; radius: width / 2
+            x: -width / 2; y: -height / 2
+            color: "transparent"
+            border.width: 1.5
+            border.color: Dyn.primary
+            opacity: reticle.pulse >= 1 ? 0 : (1 - reticle.pulse) * 0.85
+        }
         Repeater {
             model: [[1, 0], [-1, 0], [0, 1], [0, -1]]
             delegate: Item {
@@ -235,28 +255,34 @@ Item {
         Rectangle { x: -1; y: -1; width: 2; height: 2; radius: 1; color: Dyn.primary }
     }
 
-    // 4. Loupe : pixels réels sous le point visé, grossis ×zoom, sans lissage. En bas à droite du pointeur,
-    //    de l'autre côté près des bords. Cachée pendant le premier tracé et pendant un déplacement du cadre,
-    //    affichée pendant un redimensionnement (c'est là qu'on vise au pixel près).
+    // 4. Loupe : pixels réels sous le point visé, grossis ×zoom, sans lissage, avec une grille fine et le pixel visé encadré.
+    //    En bas à droite du pointeur, de l'autre côté près des bords ; bord de verre ; apparition en fondu.
+    //    Cachée pendant le premier tracé et pendant un déplacement du cadre, affichée pendant un redimensionnement.
     Item {
         id: loupe
         z: 6
-        readonly property int zoom: 5
-        readonly property real d: 120
+        readonly property int zoom: 6
+        readonly property int cells: 21                      // impair : une case centrale, exactement sur le pixel visé
+        readonly property real d: zoom * cells
         readonly property real off: 26
         readonly property bool resizing: root.drag !== "" && root.drag !== "draw" && root.drag !== "move"
         readonly property real cx: resizing ? root.mouseX : root.aimX
         readonly property real cy: resizing ? root.mouseY : root.aimY
-        visible: root.sourceView !== null && root.hasPointer && (mouseArea.containsMouse || root.kbPointer)
+        readonly property bool wanted: root.sourceView !== null && root.hasPointer && (mouseArea.containsMouse || root.kbPointer)
             && !root.selecting && root.drag !== "move" && (resizing || mouseArea.zone === "")
+        opacity: wanted ? 1 : 0
+        scale: wanted ? 1 : 0.86
+        visible: opacity > 0.01
+        Behavior on opacity { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
+        Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
         width: d; height: d
         x: cx + off + d > root.width ? cx - off - d : cx + off
         y: cy + off + d > root.height ? cy - off - d : cy + off
 
         Rectangle {   // ombre douce
-            anchors.fill: parent; anchors.margins: -3
+            anchors.fill: parent; anchors.margins: -4
             radius: width / 2
-            color: Qt.rgba(0, 0, 0, 0.35)
+            color: Qt.rgba(0, 0, 0, 0.32)
         }
         ClippingRectangle {
             anchors.fill: parent
@@ -265,27 +291,50 @@ Item {
             ShaderEffectSource {
                 anchors.fill: parent
                 sourceItem: root.sourceView
-                readonly property real span: loupe.d / loupe.zoom
-                sourceRect: Qt.rect(Math.round(loupe.cx) - span / 2, Math.round(loupe.cy) - span / 2, span, span)
+                sourceRect: Qt.rect(Math.round(loupe.cx) - (loupe.cells - 1) / 2, Math.round(loupe.cy) - (loupe.cells - 1) / 2, loupe.cells, loupe.cells)
                 smooth: false
                 live: true
                 hideSource: false
             }
-            // Pixel visé : petit carré à l'accent au centre.
+            // Grille de pixels : traits à peine visibles entre les cases.
+            Repeater {
+                model: loupe.cells - 1
+                delegate: Item {
+                    required property int index
+                    Rectangle { x: (index + 1) * loupe.zoom - 0.5; y: 0; width: 1; height: loupe.d; color: Qt.rgba(0.5, 0.5, 0.5, 0.20) }
+                    Rectangle { y: (index + 1) * loupe.zoom - 0.5; x: 0; width: loupe.d; height: 1; color: Qt.rgba(0.5, 0.5, 0.5, 0.20) }
+                }
+            }
+            // Pixel visé : case centrale cernée d'un trait sombre puis de l'accent.
             Rectangle {
-                anchors.centerIn: parent
-                width: loupe.zoom + 2; height: loupe.zoom + 2
+                x: (loupe.cells - 1) / 2 * loupe.zoom - 1; y: x
+                width: loupe.zoom + 2; height: width
                 color: "transparent"
-                border.width: 1.5
+                border.width: 2
+                border.color: Qt.rgba(0, 0, 0, 0.65)
+            }
+            Rectangle {
+                x: (loupe.cells - 1) / 2 * loupe.zoom; y: x
+                width: loupe.zoom; height: width
+                color: "transparent"
+                border.width: 1
                 border.color: Dyn.primary
             }
         }
-        Rectangle {   // bague
+        Rectangle {   // bord de verre : anneau fin clair + reflet spéculaire
             anchors.fill: parent
             radius: width / 2
             color: "transparent"
             border.width: 2
-            border.color: Dyn.primary
+            border.color: Qt.rgba(1, 1, 1, 0.34)
+            GlassRim { radius: parent.radius }
+        }
+        Rectangle {   // liseré d'accent intérieur
+            anchors.fill: parent; anchors.margins: 2
+            radius: width / 2
+            color: "transparent"
+            border.width: 1
+            border.color: Qt.alpha(Dyn.primary, 0.75)
         }
     }
 

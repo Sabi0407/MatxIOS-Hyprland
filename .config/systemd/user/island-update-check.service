@@ -1,12 +1,10 @@
 [Unit]
-Description=Vérifie les mises à jour système et homelab (île Quickshell)
+Description=Vérifie les mises à jour système (île Quickshell)
 After=network-online.target
 
 [Service]
 # Met à jour l'état (pastille, compteurs de l'île) sans notification : le rappel est le timer du matin (island-update-remind).
 Type=oneshot
 ExecStart=%h/.config/Scripts/system/ile/island-update.sh check
-# Homelab : seulement si une clé SSH est utilisable (sinon état « verrouillé »).
-ExecStart=-%h/.config/Scripts/system/homelab/island-homelab.sh check
-# Homelab : plus de notification locale ; les mises à jour arrivent par Gotify (week-end, 10 h, envoyées depuis Proxmox).
+# Le homelab n'est PAS vérifié ici : seulement le dimanche (homelab-check.timer).
 TimeoutStartSec=25min

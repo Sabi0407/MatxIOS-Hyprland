@@ -1,0 +1,7 @@
+/* Barre du haut de Discord : sans les flèches précédent / suivant ni les boutons réduire, agrandir et fermer, ni « Aide ». */
+[class*="backForwardButtons_"],
+[class*="winButtons"],
+[class*="winButton_"],
+[class*="winButtonClose_"],
+[class*="winButtonMinMax_"],
+[aria-label="Aide"], [aria-label="Help"] { display: none !important; }

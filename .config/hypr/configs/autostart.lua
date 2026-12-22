@@ -3,6 +3,10 @@
 
 hl.on("hyprland.start", function()
 
+    -- Silence au démarrage : aucune notification (toast, son) tant que la demande de la YubiKey n'est pas passée.
+    -- Le fichier est posé ici, avant l'île ; session-start.sh le retire après l'étape YubiKey (réussie, annulée ou sans clé).
+    hl.exec_cmd("sh -c 'touch \"${XDG_RUNTIME_DIR:-/tmp}/boot-secrets.hold\"'")
+
     -- Systemd --user ne voit pas WAYLAND_DISPLAY tant qu'on ne le lui importe
     -- pas explicitement : sans ca, tout service --user avec
     -- ConditionEnvironment=WAYLAND_DISPLAY (hyprsunset.service par ex.) est
@@ -14,12 +18,12 @@ hl.on("hyprland.start", function()
     -- « cannot open display » au démarrage, le portail ne répondait plus et les applis GTK4/libadwaita (Delfin…) restaient
     -- sans fenêtre.
     hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY DISPLAY HYPRLAND_INSTANCE_SIGNATURE XDG_CURRENT_DESKTOP")
-    hl.exec_cmd("bash -lc 'systemctl --user start hyprsunset.service 2>/dev/null; true'")
+    hl.exec_cmd("sh -c 'systemctl --user start hyprsunset.service 2>/dev/null; true'")
 
     -- Apparence et thème
     -- wallpaper.sh init lit l'etat reel du dernier fond choisi dans l'ile
     -- (~/.local/state/dynamique-island-wallpaper) et le reapplique correctement.
-    hl.exec_cmd("bash -lc 'sleep 1 && ~/.config/quickshell/dynamique-island/scripts/wallpaper.sh init'")
+    hl.exec_cmd("sh -c 'sleep 1 && ~/.config/quickshell/dynamique-island/scripts/wallpaper.sh init'")
     hl.exec_cmd("~/.config/Scripts/system/appareils/apply-current-cursor.sh")
     -- Dynamique-island (shell Quickshell) : barre, notifications, lanceur, OSD.
     -- Le shell lancé est celui choisi dans Réglages › Shell (île par défaut) : shell-switch.sh start.
@@ -44,17 +48,19 @@ hl.on("hyprland.start", function()
     -- d'alimentation du dynamic island.
     hl.exec_cmd("systemd-inhibit --what=handle-power-key --who=Hyprland --why='Bouton power gere par le dynamic island' --mode=block sleep infinity")
     hl.exec_cmd("hypridle -c ~/.config/hypr/hypridle.conf")
+    -- Pas d'extinction d'écran ni de verrouillage automatique pendant un appel (micro actif).
+    hl.exec_cmd("~/.config/Scripts/system/alimentation/inhibit-appel.sh")
     -- Profil de performance mémorisé.
     hl.exec_cmd("~/.config/Scripts/hypr/hypr-perf-profile.sh restore")
     -- Réglages GTK pour les applis X11.
-    hl.exec_cmd("bash -lc 'command -v xsettingsd >/dev/null 2>&1 && xsettingsd'")
+    hl.exec_cmd("sh -c 'command -v xsettingsd >/dev/null 2>&1 && xsettingsd'")
 
     -- Couleurs pywal (border gradient)
-    hl.exec_cmd("bash -lc 'sleep 1 && ~/.config/Scripts/pywal/generate-hyprland-colors.sh'")
+    hl.exec_cmd("sh -c 'sleep 1 && ~/.config/Scripts/pywal/generate-hyprland-colors.sh'")
 
     -- Bluetooth éteint au démarrage (BlueZ l'allume seul : AutoEnable=true
     -- par défaut). On réessaie le temps que le contrôleur soit prêt.
-    hl.exec_cmd("bash -lc 'for i in $(seq 1 20); do bluetoothctl power off 2>&1 | grep -q succeeded && break; sleep 1; done'")
+    hl.exec_cmd("sh -c 'for i in $(seq 1 20); do bluetoothctl power off 2>&1 | grep -q succeeded && break; sleep 1; done'")
 
     -- Applications
     -- Montage auto des clés/disques : thunar-volman (via le démon Thunar),
@@ -63,11 +69,11 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("thunar --daemon")
     hl.exec_cmd("/usr/sbin/udiskie --no-automount")
     -- Scratchpads préchargés cachés (Réglages › Scratchpad, scratchPreload
-    -- dans flags.json ; par défaut Signal et Proton Pass, lancés ici avant).
+    -- dans flags.json ; Proton Pass seul depuis le 22/12/2026 : Signal caché coûtait ~3 % de CPU en continu).
     -- Proton Pass natif (AUR proton-pass-bin) : la version Flatpak ne pouvait
     -- pas écrire dans le presse-papier sous Hyprland.
     -- Lancés seulement une fois l'île prête (+ 3 s) : ces applis Electron saturent le processeur au démarrage,
     -- et l'île mettait alors beaucoup plus de temps à s'afficher.
-    hl.exec_cmd("bash -lc 'for i in $(seq 1 120); do qs -p ~/.config/quickshell/dynamique-island ipc show >/dev/null 2>&1 && break; sleep 0.5; done; sleep 3; ~/.config/Scripts/hypr/scratchpad-comms.sh preload'")
+    hl.exec_cmd("sh -c 'for i in $(seq 1 120); do qs -p ~/.config/quickshell/dynamique-island ipc show >/dev/null 2>&1 && break; sleep 0.5; done; sleep 3; ~/.config/Scripts/hypr/scratchpad-comms.sh preload'")
 
 end)

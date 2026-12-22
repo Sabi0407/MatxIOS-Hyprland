@@ -1,5 +1,5 @@
 #!/bin/bash
-# glass-preset.sh liquid|default — transparence et flou du style par défaut.
+# glass-preset.sh liquid|default [quiet] [lisible|equilibre|vitre] — transparence et flou du style par défaut.
 #   default : réglages d'origine du dépôt GitHub (île opaque, fenêtres à 65 %, flou 14 / 2 passes…)
 #   liquid  : « verre liquide » façon iOS 26 (île à 45 %, applis à 78 % pour rester lisibles, flou 14/3 lumineux : vibrance 0,75, luminosité 1,0 ; avant 12/12/2026 : 18/3, vibrance 0,38, luminosité 0,82)
 set -uo pipefail
@@ -7,15 +7,24 @@ mode="${1:-default}"
 H="$HOME/.config/Scripts/quickshell/hypr-look-set.py"
 FLAGS="${XDG_STATE_HOME:-$HOME/.local/state}/dynamique-island/flags.json"
 if [[ "$mode" == "liquid" ]]; then
-    po=0.45; op="0.78 0.78"; size=14; passes=3; vib=0.75; noise=0.012; con=1.02; bri=1.0
+    op="0.78 0.78"; size=6; passes=2; noise=0.012; con=1.02; variant=frost
+    # Clarté (Réglages › Apparence) : opacité de l'île (kitty et Thunar la suivent) et luminosité du flou, ensemble.
+    clarte="${3:-$(jq -r '.glassClarity // "equilibre"' "$FLAGS" 2>/dev/null)}"
+    case "$clarte" in
+        lisible) po=0.70; vib=0.45; bri=0.80; size=14; passes=3; variant=kawase ;;
+        vitre)   po=0.32; vib=0.85; bri=1.05 ;;
+        *)       po=0.45; vib=0.75; bri=1.0 ;;
+    esac
 else
-    po=1;   op="0.65 0.65"; size=14; passes=2; vib=0.1696; noise=0.0117; con=0.8916; bri=0.8172
+    po=1;   op="0.65 0.65"; size=14; passes=2; variant=kawase; vib=0.1696; noise=0.0117; con=0.8916; bri=0.8172
 fi
 set_look() { python3 "$H" set "$1" "$2" >/dev/null 2>&1; }
-set_look blur true
 set_look op_apps "$op"
-set_look blur_size "$size"; set_look blur_passes "$passes"; set_look blur_vibrancy "$vib"
-set_look blur_noise "$noise"; set_look blur_contrast "$con"; set_look blur_brightness "$bri"
+# Type de flou : givre en verre liquide (avant l'écriture suivante, qui recharge Hyprland).
+sed -i -E "s|^( +variant +)= \"[a-z_]+\",|\1= \"$variant\",|" "$HOME/.config/hypr/configs/look.lua"
+# En une seule écriture : un rechargement d'Hyprland au lieu de sept.
+python3 "$H" set-many blur=true "blur_size=$size" "blur_passes=$passes" "blur_vibrancy=$vib" "blur_noise=$noise" \
+    "blur_contrast=$con" "blur_brightness=$bri" >/dev/null 2>&1
 # Opacité de l'île (Flags.pillOpacity)
 if [[ -f "$FLAGS" ]] && command -v jq >/dev/null; then
     tmp="$(mktemp)"; jq --argjson o "$po" '.pillOpacity=$o' "$FLAGS" >"$tmp" && cat "$tmp" >"$FLAGS"; rm -f "$tmp"

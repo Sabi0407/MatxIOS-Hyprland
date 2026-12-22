@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Effects
 import Quickshell.Services.Mpris
 import Quickshell.Bluetooth
 import Quickshell.Io
@@ -60,7 +61,7 @@ PillSurface {
     readonly property bool hasPlayer: player !== null
     /** Aucun lecteur MPRIS mais une lecture Jellyfin vue par le serveur (Jellyfin Desktop ne s'annonce pas à MPRIS) : la carte l'affiche. */
     readonly property bool jelly: !Players.has && JellyNow.active
-    /** Spotify : la pochette devient un disque vinyle qui tourne pendant la lecture. */
+    /** Spotify : la pochette devient un disque vinyle (fixe). */
     readonly property bool vinyl: !jelly && player !== null && player !== undefined
         && (((player.desktopEntry || "") + " " + (player.identity || "")).toLowerCase().indexOf("spotify") >= 0)
     readonly property bool playing: jelly ? !JellyNow.paused : Players.playing
@@ -373,6 +374,31 @@ PillSurface {
         }
     }
 
+    /** Verre liquide uniquement : pochette floue en fond de carte (voile de sa couleur, fondu au changement de morceau) ; un voile de la couleur du fond garde le texte lisible. */
+    ClippingRectangle {
+        id: blurBg
+        anchors.fill: card
+        radius: card.radius
+        topLeftRadius: card.topLeftRadius
+        topRightRadius: card.topRightRadius
+        color: "transparent"
+        visible: Ui.liquid && root.active && root.everReady
+        CrossImage {
+            anchors.fill: parent
+            source: root.everReady ? root.coverSource : ""
+            sourceW: 96
+            sourceH: 96
+            duration: 600
+            opacity: 0.40
+            layer.enabled: blurBg.visible
+            layer.effect: MultiEffect { blurEnabled: true; blur: 1.0; blurMax: 48; saturation: 0.15 }
+        }
+        Rectangle {
+            anchors.fill: parent
+            color: Qt.alpha(Theme.cardTop, 0.35)
+        }
+    }
+
     /** Square cover floating detached from every edge. */
     Item {
         id: art
@@ -396,25 +422,19 @@ PillSurface {
                 visible: !root.everReady
             }
 
-            Image {
+            /** Fondu enchaîné d'une pochette à l'autre (CrossImage). */
+            CrossImage {
                 id: cover
                 anchors.fill: parent
                 source: root.coverSource
-                sourceSize: Qt.size(Math.ceil(width * 2), Math.ceil(height * 2))
-                fillMode: Image.PreserveAspectCrop
-                asynchronous: true
-                retainWhileLoading: true
-                cache: String(source).indexOf("file:") !== 0
-                onStatusChanged: {
-                    if (status === Image.Ready)
-                        root.everReady = true;
-                    else if (status === Image.Error && cover.source !== "")
-                        root.everReady = false;
-                }
+                sourceW: Math.ceil(width * 2)
+                sourceH: Math.ceil(height * 2)
+                onReady: root.everReady = true
+                onFailed: root.everReady = false
             }
         }
 
-        /** Mode vinyle : disque noir à sillons, étiquette = pochette, rotation tant que ça joue. */
+        /** Mode vinyle : disque noir à sillons, étiquette = pochette. */
         Item {
             id: vinylDisc
             anchors.left: parent.left
@@ -422,14 +442,6 @@ PillSurface {
             width: parent.width * 0.88
             height: width
             visible: root.vinyl
-            rotation: 0
-            NumberAnimation on rotation {
-                from: 0; to: 360
-                duration: 5200
-                loops: Animation.Infinite
-                running: root.vinyl && root.active
-                paused: !root.playing
-            }
             Rectangle {
                 anchors.fill: parent
                 radius: width / 2
@@ -549,22 +561,21 @@ PillSurface {
                 anchors.centerIn: parent
                 spacing: 3 * root.s
                 visible: root.playing
+                /** Les barres suivent le vrai son (AudioLevel) tant que la carte est ouverte. */
+                readonly property bool live: eq.visible && root.active
+                onLiveChanged: AudioLevel.want("mediaSurface", live)
+                Component.onDestruction: AudioLevel.want("mediaSurface", false)
 
                 Repeater {
-                    model: 3
+                    model: 4
                     delegate: Rectangle {
                         required property int index
                         width: 3 * root.s
-                        height: 7 * root.s
+                        height: (4 + 16 * (AudioLevel.levels[index] || 0)) * root.s
+                        anchors.verticalCenter: parent.verticalCenter
                         radius: width / 2
                         color: Theme.vermLit
-
-                        SequentialAnimation on height {
-                            running: eq.visible && root.playing
-                            loops: Animation.Infinite
-                            NumberAnimation { to: (6 + index * 3) * root.s; duration: Motion.ms(360) + index * 90; easing.type: Easing.InOutSine }
-                            NumberAnimation { to: (12 - index * 2) * root.s; duration: Motion.morph + index * 90; easing.type: Easing.InOutSine }
-                        }
+                        Behavior on height { NumberAnimation { duration: 70 } }
                     }
                 }
             }
@@ -652,11 +663,6 @@ PillSurface {
             anchors.right: parent.right
             height: root.picking ? 22 * root.s : 12 * root.s
 
-            readonly property string tail: root.live
-                ? " - En direct"
-                : " / " + Fmt.fmtDuration(root.dragging ? root.dragFrac * root.lengthSec : root.positionSec)
-                    + " - " + Fmt.fmtDuration(root.lengthSec)
-
             Item {
                 id: infoRow
                 anchors.fill: parent
@@ -685,7 +691,7 @@ PillSurface {
                     text: root.serviceLabel
                     color: Theme.dim
                     font.family: Theme.font
-                    font.pixelSize: 8.5 * root.s
+                    font.pixelSize: 10 * root.s
                 }
 
                 Rectangle {
@@ -721,14 +727,14 @@ PillSurface {
                             text: root.serviceLabel
                             color: Theme.cream
                             font.family: Theme.font
-                            font.pixelSize: 9 * root.s
+                            font.pixelSize: 10 * root.s
                             font.weight: Font.DemiBold
                         }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: "▾"
                             color: Theme.vermLit
-                            font.pixelSize: 7 * root.s
+                            font.pixelSize: 10 * root.s
                         }
                     }
 
@@ -741,18 +747,6 @@ PillSurface {
                     }
                 }
 
-                Text {
-                    anchors.left: root.canPick ? srcBubble.right : plainSource.right
-                    anchors.leftMargin: 3 * root.s
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: srcHeader.tail
-                    elide: Text.ElideRight
-                    color: Theme.dim
-                    font.family: Theme.font
-                    font.pixelSize: 8.5 * root.s
-                    font.features: { "tnum": 1 }
-                }
             }
 
             Flickable {
@@ -808,7 +802,7 @@ PillSurface {
                                     text: Players.labelOf(bub.modelData)
                                     color: bub.isActive ? Theme.bright : Theme.dim
                                     font.family: Theme.font
-                                    font.pixelSize: 9 * root.s
+                                    font.pixelSize: 10 * root.s
                                     font.weight: Font.DemiBold
                                 }
                             }
@@ -818,7 +812,7 @@ PillSurface {
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: {
-                                    Players.select(bub.modelData);
+                                    Players.switchTo(bub.modelData);
                                     root.picking = false;
                                 }
                             }
@@ -845,12 +839,12 @@ PillSurface {
             anchors.right: parent.right
             text: root.sub
             color: Theme.dim
-            pixelSize: 9.5 * root.s
+            pixelSize: 10 * root.s
             active: root.active
             visible: text.length > 0
         }
 
-        /** Seek row: position, the wave seam, duration, loop toggle. */
+        /** Seek row: position, the progress line, duration, loop toggle. */
         Item {
             id: seekRow
             anchors.left: parent.left
@@ -865,7 +859,7 @@ PillSurface {
                 text: Fmt.fmtDuration(root.dragging ? root.dragFrac * root.lengthSec : root.positionSec)
                 color: Theme.dim
                 font.family: Theme.font
-                font.pixelSize: 8.5 * root.s
+                font.pixelSize: 10 * root.s
                 font.features: { "tnum": 1 }
             }
 
@@ -934,7 +928,7 @@ PillSurface {
                 text: Fmt.fmtDuration(root.lengthSec)
                 color: Theme.dim
                 font.family: Theme.font
-                font.pixelSize: 8.5 * root.s
+                font.pixelSize: 10 * root.s
                 font.features: { "tnum": 1 }
             }
 
@@ -965,7 +959,7 @@ PillSurface {
                     text: "DIRECT"
                     color: Theme.stateBad
                     font.family: Theme.font
-                    font.pixelSize: 9 * root.s
+                    font.pixelSize: 10 * root.s
                     font.weight: Font.Bold
                     font.letterSpacing: 1.2 * root.s
                 }
@@ -995,25 +989,23 @@ PillSurface {
                 }
                 onTargetFChanged: Qt.callLater(() => { stroke.lastFrac = root.frac; })
 
+                /** Material : la partie lue ondule (vague qui avance en lecture, s'aplatit en pause) ; autres styles : trait droit. */
+                readonly property bool wavy: Ui.material
+                property real phase: 0
+                property real amp: root.playing ? 1 : 0
+                Behavior on amp { NumberAnimation { duration: Motion.standard; easing.type: Motion.easeStandard } }
+                onAmpChanged: if (wavy) requestPaint()
+                onWavyChanged: requestPaint()
+                Timer {
+                    interval: 40
+                    repeat: true
+                    running: stroke.wavy && stroke.visible && root.active && root.playing
+                    onTriggered: { stroke.phase = (stroke.phase + 0.22) % (Math.PI * 2); stroke.requestPaint(); }
+                }
+
                 onDrawFChanged: requestPaint()
                 onWidthChanged: requestPaint()
                 onVisibleChanged: if (visible) requestPaint()
-
-                // Partie jouée ondulée (la phase avance pendant la lecture), reste de la piste en ligne droite.
-                property real phase: 0
-                readonly property real amp: 2.3 * root.s
-                readonly property real wavelen: 15 * root.s
-                NumberAnimation on phase {
-                    from: 0; to: Math.PI * 2
-                    duration: 1300
-                    loops: Animation.Infinite
-                    running: root.playing && root.active && stroke.visible
-                }
-                onPhaseChanged: requestPaint()
-
-                function waveY(x) {
-                    return height / 2 + amp * Math.sin(x / wavelen * Math.PI * 2 - phase);
-                }
 
                 onPaint: {
                     const ctx = getContext("2d");
@@ -1033,22 +1025,41 @@ PillSurface {
                     ctx.stroke();
                     if (drawF <= 0.002)
                         return;
-                    // partie jouée : sinusoïde (l'amplitude s'éteint au tout début pour partir proprement de la ligne)
+                    // partie jouée
                     ctx.strokeStyle = Theme.verm;
                     ctx.lineWidth = 3 * root.s;
                     ctx.beginPath();
-                    const step = 2 * root.s;
-                    for (let x = inset; x <= hx; x += step) {
-                        const k = Math.min(1, (x - inset) / (12 * root.s));
-                        const y = cy + (waveY(x) - cy) * k;
-                        if (x === inset) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+                    if (wavy && amp > 0.01) {
+                        // onde : amplitude qui retombe à 0 vers la tête pour s'y raccorder, qui monte depuis le début
+                        const A = 2.3 * root.s * amp, k = Math.PI * 2 / (15 * root.s), edge = 9 * root.s;
+                        ctx.moveTo(inset, cy);
+                        for (let x = inset; x <= hx; x += 1.5 * root.s) {
+                            const t = Math.min(1, (x - inset) / edge, (hx - x) / edge);
+                            ctx.lineTo(x, cy + A * t * Math.sin(k * (x - inset) - phase));
+                        }
+                        ctx.lineTo(hx, cy);
+                    } else {
+                        ctx.moveTo(inset, cy);
+                        ctx.lineTo(hx, cy);
                     }
                     ctx.stroke();
                     // tête
                     ctx.fillStyle = Theme.verm;
-                    ctx.beginPath();
-                    ctx.arc(hx, cy + (waveY(hx) - cy) * Math.min(1, (hx - inset) / (12 * root.s)), 2.4 * root.s, 0, Math.PI * 2);
-                    ctx.fill();
+                    if (wavy) {
+                        // Material : poignée verticale
+                        const hw = 3.2 * root.s, hh = 10 * root.s, rr = hw / 2;
+                        ctx.beginPath();
+                        ctx.moveTo(hx - rr, cy - hh / 2 + rr);
+                        ctx.arc(hx, cy - hh / 2 + rr, rr, Math.PI, 0);
+                        ctx.lineTo(hx + rr, cy + hh / 2 - rr);
+                        ctx.arc(hx, cy + hh / 2 - rr, rr, 0, Math.PI);
+                        ctx.closePath();
+                        ctx.fill();
+                    } else {
+                        ctx.beginPath();
+                        ctx.arc(hx, cy, 2.4 * root.s, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
                 }
 
                 MouseArea {

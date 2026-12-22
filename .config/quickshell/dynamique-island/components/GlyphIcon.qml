@@ -22,6 +22,13 @@ Item {
     readonly property real u: Math.min(width, height) / 24
 
     readonly property var glyphs: ({
+        "rain": { d: "M4 14.9A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.5 8.2 M16 14v5 M8 14v5 M12 16v5", fill: false },
+        "flame": { d: "M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4", fill: false },
+        "coffee": { d: "M10 2v2 M14 2v2 M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1 M6 2v2", fill: false },
+        "trees": { d: "M10 10v.2A3 3 0 0 1 8.9 16H5a3 3 0 0 1-1-5.8V10a3 3 0 0 1 6 0 M7 16v6 M13 19v3 M12 19h8.3a1 1 0 0 0 .7-1.7L18 14h.3a1 1 0 0 0 .7-1.7L16 9h.2a1 1 0 0 0 .8-1.7L13 3l-1.4 1.5", fill: false },
+        "audio-lines": { d: "M2 10v3 M6 6v11 M10 3v18 M14 8v7 M18 5v13 M22 10v3", fill: false },
+        "calculator": { d: "M7 3h10a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z M8 7.5h8 M8 12h.01 M12 12h.01 M16 12h.01 M8 16h.01 M12 16h.01 M16 16h.01", fill: false },
+        "backspace": { d: "M21 4H8l-7 8 7 8h13a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1z M18 9l-6 6 M12 9l6 6", fill: false },
         "magnet": { d: "M4 3h4.5v10a3.5 3.5 0 0 0 7 0V3H20v10a8 8 0 0 1-16 0z M4 7h4.5 M15.5 7H20", fill: false },
         "tomato": { d: "M12 21a8 8 0 1 0 0-15.5 8 8 0 0 0 0 15.5z M12 5.5V3 M12 6c-1-1.5-3-2-5-1.2 M12 6c1-1.5 3-2 5-1.2", fill: false },
         "note": { d: "M15.5 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8.5L15.5 3z M14 3v6h7 M8 13h8 M8 17h5", fill: false },
@@ -171,6 +178,7 @@ Item {
         "hyprland": { d: "M12 2.5 20.5 7.25v9.5L12 21.5l-8.5-4.75v-9.5z M8.7 8v8 M15.3 8v8 M8.7 12h6.6", fill: false },
         "checklist": { d: "M3 5l1.5 1.5L7 4 M3 12l1.5 1.5L7 11 M3 19l1.5 1.5L7 18 M11 5h10 M11 12h10 M11 19h10", fill: false },
         "list": { d: "M8 6h13 M8 12h13 M8 18h13 M3 6h.01 M3 12h.01 M3 18h.01", fill: false },
+        "menu": { d: "M4 6h16 M4 12h16 M4 18h16", fill: false },
         "paperclip": { d: "m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48", fill: false },
         "bulb": { d: "M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5 M9 18h6 M10 22h4", fill: false },
         "detach": { d: "M15 3h6v6 M10 14 21 3 M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6", fill: false },
@@ -185,8 +193,13 @@ Item {
 
     /** Style Material : tracé rempli Material Design (MaterialGlyphs) quand il en existe un pour ce nom. */
     readonly property bool mat: (Ui.material || forceMaterial) && MaterialGlyphs.paths[name] !== undefined
-    readonly property var g: mat ? ({ d: MaterialGlyphs.paths[name], fill: true })
-        : (glyphs[name] !== undefined ? glyphs[name] : ({ d: "", fill: false }))
+    // Le tracé est relu ici : au changement de nom, `mat` peut encore porter un instant la valeur de l'ancienne icône.
+    readonly property var g: {
+        var trace = mat ? MaterialGlyphs.paths[name] : undefined;
+        if (trace !== undefined)
+            return { d: trace, fill: true };
+        return glyphs[name] !== undefined ? glyphs[name] : { d: "", fill: false };
+    }
 
     Shape {
         id: glyph

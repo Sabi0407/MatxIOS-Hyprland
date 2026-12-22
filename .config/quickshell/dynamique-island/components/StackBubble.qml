@@ -108,7 +108,7 @@ Capsule {
                 property color bg: Theme.threadBg
                 /** Style Material : l'arc de progression ondule tant que l'activité tourne, et se pose une fois tout fini. */
                 readonly property bool mat: Ui.material
-                property real amp: mat && !sb.allDone ? 0.8 * sb.s : 0
+                property real amp: mat && !sb.allDone && Flags.mainDisplay !== "minimal" ? 0.8 * sb.s : 0   // Bubble : arc lisse
                 property real phase: 0
                 Behavior on amp { NumberAnimation { duration: Motion.morph; easing.type: Easing.OutCubic } }
                 // Onde fixe : plus d'animation continue (demande du 31/10/2026).
@@ -149,7 +149,7 @@ Capsule {
                 text: sb.ids.length
                 color: Theme.cream
                 font.family: Theme.font
-                font.pixelSize: 9.5 * sb.s
+                font.pixelSize: 10 * sb.s
                 font.weight: Font.Bold
                 font.features: { "tnum": 1 }
             }

@@ -9,6 +9,8 @@ import QtQuick
 QtObject {
     id: root
     property var owner: null
+    /** Valeurs d'origine des réglages de l'île (reglages-reset.py --defaults), chargées par ReglagesPanel : point « modifié » des lignes. */
+    property var defaults: ({})
     property string text: ""
     function set(o, t) {
         if (t !== "") { root.owner = o; root.text = t; }

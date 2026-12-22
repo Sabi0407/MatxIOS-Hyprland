@@ -115,14 +115,14 @@ fi
 # Style « verre » (terminal-glass.sh) : fond translucide flouté par Hyprland et marge plus large ; coupé : opacité d'origine.
 if [[ -e "${XDG_STATE_HOME:-$HOME/.local/state}/terminal-glass.disabled" ]]; then
     : >"$HOME/.config/kitty/glass.conf"
-    # Material : le terminal reste translucide (le flou de Hyprland fait le reste) au lieu d'être un aplat opaque.
-    [[ "$ui_style" == "classic" ]] || opacity="${KITTY_MATERIAL_OPACITY:-0.85}"
 else
     # Jamais sous le seuil de lisibilité du fond d'écran (island-surface.py : need) : sur un fond clair, 72 % laissait le texte
     # secondaire à ~2:1. Fond sombre : 0,72 comme avant.
     opacity="$(awk -v a="${KITTY_GLASS_OPACITY:-0.72}" -v n="${isl_need:-0.5}" 'BEGIN { printf "%.2f", (n > a) ? n : a }')"
     printf 'window_padding_width 22\n' >"$HOME/.config/kitty/glass.conf"
 fi
+# Material : terminal toujours opaque (demande du 14/12/2026) ; la transparence est réservée au verre liquide.
+[[ "$ui_style" == "classic" ]] || opacity=1
 cat >"$TARGET" <<EOF
 foreground         ${foreground}
 background         ${background}

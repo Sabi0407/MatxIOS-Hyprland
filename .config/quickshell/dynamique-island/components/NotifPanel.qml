@@ -74,6 +74,7 @@ Rectangle {
             }
             GlyphIcon {
                 id: clearAllTxt
+                transform: PressScale { item: clearAllTxt; depth: 0.2; pressed: clearAllArea.pressed }
                 visible: Notifs.groups.length > 0
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter

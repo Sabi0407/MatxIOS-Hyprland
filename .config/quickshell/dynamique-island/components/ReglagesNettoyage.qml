@@ -126,6 +126,7 @@ Column {
         note: "Rien n'est effacé de tes documents : les vieux téléchargements partent à la corbeille, tu peux les récupérer."
 
         SettingsRow {
+            info: "Met à la corbeille les fichiers du dossier Téléchargements vieux de plus de 30 jours."
             name: "Téléchargements de plus de 30 jours"
             status: (page.info.oldn || 0) + " élément(s) · " + page.gb(page.info.olds) + " · envoyés à la corbeille"
             icon: "download"
@@ -136,6 +137,7 @@ Column {
             }
         }
         SettingsRow {
+            info: "Vide définitivement la corbeille."
             name: "Corbeille"
             status: page.gb(page.info.trash) + " · vidée pour de bon"
             icon: "trash"
@@ -184,6 +186,7 @@ Column {
         title: "Système"
 
         SettingsRow {
+            info: "Vide le cache de pacman et les vieux journaux système (droits administrateur)."
             name: "Paquets et journaux"
             status: "Cache pacman " + page.gb(page.info.pac) + " · " + (page.info.orph || 0) + " paquet(s) orphelin(s) · journaux " + (page.info.jour || "?")
             icon: "drive"

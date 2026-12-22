@@ -64,6 +64,7 @@ Rectangle {
     property real swell: swellTarget
     Behavior on swell { enabled: Ui.liquid && Motion.springs; SpringAnimation { spring: Motion.springK; damping: Motion.springDamp; epsilon: 0.001 } }
     scale: Ui.liquid ? swell : 1
+    transform: PressScale { item: btn; pressed: area.pressed && !btn.dim }
 
     color: armed ? Qt.alpha(Theme.stateBad, hot ? 0.30 : 0.18)
         : Ui.material ? (

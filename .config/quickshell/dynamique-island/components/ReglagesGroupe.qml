@@ -62,18 +62,11 @@ Column {
             text: "PLUS DE RÉGLAGES"
             color: Ui.faintText
             font.family: Theme.fontUi
-            font.pixelSize: 9
+            font.pixelSize: 11
             font.weight: Font.DemiBold
             font.letterSpacing: 1.3
         }
-        Rectangle {
-            anchors.left: moreLabel.right
-            anchors.leftMargin: 10
-            anchors.right: parent.right
-            anchors.verticalCenter: moreLabel.verticalCenter
-            height: 1
-            color: Ui.cardRim
-        }
+        // Plus de trait à droite de l'étiquette (22/12/2026) : l'étiquette seule suffit, la page reste sobre.
     }
 
     Item {
@@ -89,7 +82,7 @@ Column {
             text: Ui.material ? grp.title : grp.title.toUpperCase()
             color: headArea.containsMouse ? Theme.cream : (Ui.material ? Qt.alpha(Ui.accent, 0.95) : Theme.subtle)
             font.family: Theme.fontUi
-            font.pixelSize: Ui.material ? 12.5 : 10
+            font.pixelSize: Ui.material ? 12.5 : 11
             font.weight: Ui.material ? Font.Medium : Font.DemiBold
             font.letterSpacing: Ui.material ? 0.1 : 1.4
             Behavior on color { ColorAnimation { duration: Motion.fast } }
@@ -104,7 +97,7 @@ Column {
             color: head.color
             stroke: 2
             rotation: grp.folded ? -90 : 0
-            Behavior on rotation { NumberAnimation { duration: Motion.standard; easing.type: Easing.OutBack } }
+            Behavior on rotation { NumberAnimation { duration: Motion.standard; easing.type: Ui.material ? Easing.BezierSpline : Easing.OutBack; easing.bezierCurve: Motion.curveEmphasized } }
         }
         MouseArea {
             id: headArea

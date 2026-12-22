@@ -22,7 +22,13 @@ FreezeScreen {
     // « text » : choisir une zone et copier le texte qu'elle contient (OCR), sans enregistrer d'image.
     property string mode: ["region", "window", "screen", "text"].indexOf(Quickshell.env("HYPRQUICKSHOT_MODE") || "") >= 0
         ? Quickshell.env("HYPRQUICKSHOT_MODE") : "region"
-    property var modes: ["region", "window", "screen", "text"]
+    /** Mode vidéo (HYPRQUICKSHOT_VIDEO=1, lancé par l'enregistreur de l'île) : même sélecteur de zone, mais la cible choisie part à
+     *  l'enregistreur (ipc recordTarget) au lieu d'être capturée. Pas de mode Texte ; le dernier cadre (HYPRQUICKSHOT_LAST) est reposé. */
+    readonly property bool video: Quickshell.env("HYPRQUICKSHOT_VIDEO") === "1"
+    readonly property string videoLast: Quickshell.env("HYPRQUICKSHOT_LAST") || ""
+    property bool lastPosed: false
+    property string videoToken: ""
+    property var modes: video ? ["region", "window", "screen"] : ["region", "window", "screen", "text"]
 
     /** Durées de l'outil : le réglage « Animations › rapide » de l'île ne l'accélère pas (ici on veut du doux) ; « lente » le ralentit
      *  et « mouvement réduit » le raccourcit. */
@@ -87,7 +93,7 @@ FreezeScreen {
         // Aperçu de l'île (Copier / Annoter / Flouter / Supprimer) : la capture
         // est publiée dans island-shot.json, que l'île surveille. Il remplace
         // la notification. HYPRQUICKSHOT_PUBLISH=0 le coupe.
-        const publishCommand = 'if [ "${HYPRQUICKSHOT_PUBLISH:-1}" = "1" ] && command -v jq >/dev/null 2>&1; then st_dir="${XDG_STATE_HOME:-$HOME/.local/state}"; mkdir -p "$st_dir"; jq -cn --arg p "$outputPath" --arg m "$(hyprctl -j monitors | jq -r \'.[] | select(.focused) | .name\' | head -1)" --arg t "$(date +%s%3N)" \'{path: $p, mon: $m, ts: $t}\' > "$st_dir/island-shot.json.tmp" && mv -f "$st_dir/island-shot.json.tmp" "$st_dir/island-shot.json"; fi';
+        const publishCommand = 'if [ "${HYPRQUICKSHOT_PUBLISH:-1}" = "1" ] && command -v jq >/dev/null 2>&1; then st_dir="${XDG_STATE_HOME:-$HOME/.local/state}"; mkdir -p "$st_dir"; w=$((' + Math.round(root.arriveAt) + ' - $(date +%s%3N))); [ "$w" -gt 0 ] && [ "$w" -lt 3000 ] && sleep "$(printf \'%d.%03d\' $((w / 1000)) $((w % 1000)))"; jq -cn --arg p "$outputPath" --arg m "$(hyprctl -j monitors | jq -r \'.[] | select(.focused) | .name\' | head -1)" --arg t "$(date +%s%3N)" \'{path: $p, mon: $m, ts: $t}\' > "$st_dir/island-shot.json.tmp" && mv -f "$st_dir/island-shot.json.tmp" "$st_dir/island-shot.json"; fi';
         const notifyCommand = publishCommand + '; if [ "${HYPRQUICKSHOT_PUBLISH:-1}" != "1" ] && [ "${HYPRQUICKSHOT_NOTIFY:-1}" = "1" ] && command -v notify-send >/dev/null 2>&1; then notify-send -a "HyprQuickShot" -i "$outputPath" -h string:image-path:"$outputPath" "Capture enregistrée" "Enregistrée dans : $outputPath" || true; fi';
         // Commandes
         // Mode Texte : la zone est lue par tesseract (island-shot.sh text), le texte va au presse-papiers ; aucune image enregistrée.
@@ -169,6 +175,35 @@ FreezeScreen {
             return;
         fadeStarted = true;
         fadeIn.restart();
+        poseLast();
+    }
+    /** Mode vidéo : repose le cadre du dernier enregistrement (s'il tient sur cet écran), prêt à valider avec Entrée. */
+    function poseLast() {
+        if (!video)
+            return;
+        const m = videoLast.match(/^(\d+)x(\d+)\+(\d+)\+(\d+)$/);
+        const sc = root.activeScreen || root.targetScreen;
+        const mon = resolveTargetMonitor(sc ? sc.name : "");
+        if (!m || !sc || !mon || !mon.lastIpcObject)
+            return;
+        const w = parseInt(m[1]), h = parseInt(m[2]);
+        const lx = parseInt(m[3]) - mon.lastIpcObject.x, ly = parseInt(m[4]) - mon.lastIpcObject.y;
+        if (w < 8 || h < 8 || lx < 0 || ly < 0 || lx + w > sc.width + 1 || ly + h > sc.height + 1)
+            return;
+        regionSelector.setRect(lx, ly, w, h);
+        regionSelector.editing = true;
+        lastPosed = true;
+    }
+    /** Mode vidéo : la cible (écran entier = son nom, sinon « LxH+X+Y » en coordonnées globales) part à l'enregistreur après la fermeture. */
+    function recordPick(x, y, width, height, screenName) {
+        const sc = root.activeScreen || root.targetScreen;
+        const mon = resolveTargetMonitor(screenName);
+        if (!sc || !mon || !mon.lastIpcObject)
+            return;
+        const full = x <= 0 && y <= 0 && width >= sc.width - 1 && height >= sc.height - 1;
+        videoToken = full ? mon.name : (Math.round(width) + "x" + Math.round(height) + "+" + Math.round(mon.lastIpcObject.x + x) + "+" + Math.round(mon.lastIpcObject.y + y));
+        closing = true;
+        fadeOut.restart();
     }
     readonly property bool frozenReady: root.frozenView.hasContent
     onFrozenReadyChanged: if (frozenReady) startFade()
@@ -217,11 +252,9 @@ FreezeScreen {
 
     Shortcut {
         sequence: "Escape"
+        // Échap ferme TOUJOURS l'outil, même avec un cadre en cours de tracé ou posé (avant : il fallait l'appuyer deux fois).
         onActivated: () => {
-            if (regionSelector.visible && (regionSelector.editing || regionSelector.selecting)) {
-                regionSelector.reset();
-                return;
-            }
+            regionSelector.reset();
             root.cancel();
         }
     }
@@ -240,7 +273,7 @@ FreezeScreen {
 
     Shortcut {
         sequence: "t"
-        enabled: !root.shooting && !root.closing
+        enabled: !root.video && !root.shooting && !root.closing
         onActivated: root.mode = "text"
     }
 
@@ -308,6 +341,7 @@ FreezeScreen {
         visible: mode === "window"
         opacity: root.fade * root.chrome
         anchors.fill: parent
+        sourceView: root.frozenView
         monitor: root.hyprlandMonitor
         dimOpacity: 0.3
         borderRadius: 10
@@ -327,19 +361,45 @@ FreezeScreen {
     property rect shotRect: Qt.rect(0, 0, 0, 0)
     property bool animDone: true
     property bool procDone: true
+    /** Instant (ms) où la vignette entre dans l'île : la publication de la capture l'attend. */
+    property double arriveAt: 0
     function maybeQuit() {
-        if (animDone && procDone)
+        if (!(animDone && procDone) || handingOff)
+            return;
+        if (root.mode === "text") {
             Qt.quit();
+            return;
+        }
+        // La carte de l'île met un instant à apparaître : la vignette reste, puis se fond dans la carte.
+        handingOff = true;
+        handoff.start();
     }
+    property bool handingOff: false
+    SequentialAnimation {
+        id: handoff
+        PauseAnimation { duration: root.d(170) }
+        NumberAnimation { target: flyer; property: "hand"; to: 0; duration: root.d(240); easing.type: Easing.InOutQuad }
+        ScriptAction { script: Qt.quit() }
+    }
+    // Géométrie de l'île au repos sur cet écran (mêmes formules que Pill / shell) : la vignette monte jusque dedans.
+    readonly property string islandScreen: activeScreen ? activeScreen.name : ""
+    readonly property real islandS: (activeScreen ? activeScreen.height / 1080 : 1) * Flags.scaleFor(islandScreen)
+    readonly property real islandH: 38 * islandS
+    readonly property real islandCy: (Flags.mainDisplay === "stripmin" ? 0 : 8 * Flags.gapFor(islandScreen) * islandS) + islandH / 2
     function shoot(x, y, width, height, screenName) {
         if (shooting || closing || width <= 0 || height <= 0)
             return;
+        if (video) {
+            recordPick(x, y, width, height, screenName);
+            return;
+        }
         shooting = true;
         animDone = false;
         procDone = false;
         shotRect = Qt.rect(x, y, width, height);
-        // Taille d'arrivée de la vignette : au plus ~210 px, jamais agrandie.
-        const k = Math.min(1, 210 / Math.max(width, height));
+        arriveAt = Date.now() + d(700);
+        // Taille d'arrivée de la vignette : elle tient dans l'île au repos, jamais agrandie.
+        const k = Math.min(1, (islandH - 10 * islandS) / height, 120 * islandS / width);
         flyer.tw = width * k;
         flyer.th = height * k;
         saveScreenshot(x, y, width, height, screenName);
@@ -360,22 +420,25 @@ FreezeScreen {
         property real th: 120
         readonly property real scx: root.shotRect.x + root.shotRect.width / 2
         readonly property real scy: root.shotRect.y + root.shotRect.height / 2
-        readonly property real cx: scx + (root.width / 2 - scx) * pm
-        readonly property real cy: scy + (150 - scy) * pm
+        readonly property real cx: scx + (root.width / 2 - scx) * (1 - Math.pow(1 - pm, 1.9))
+        readonly property real cy: scy + (root.islandCy - scy) * pm
         visible: (ps > 0 || pm > 0) && root.mode !== "text"
-        width: root.shotRect.width + (tw - root.shotRect.width) * ps
-        height: root.shotRect.height + (th - root.shotRect.height) * ps
+        width: root.shotRect.width > 0 ? root.shotRect.width * Math.pow(tw / root.shotRect.width, ps) : 0
+        height: root.shotRect.height > 0 ? root.shotRect.height * Math.pow(th / root.shotRect.height, ps) : 0
         x: cx - width / 2
         y: cy - height / 2
-        radius: 10 + 4 * ps
+        radius: 10 + (Math.max(0, height / 2 - 2) - 10) * ps
         color: "transparent"
-        opacity: pm < 0.72 ? 1 : Math.max(0, (1 - pm) / 0.28)
+        // Entrée dans l'île : sur la fin du trajet la vignette s'y fond.
+        property real hand: 1
+        opacity: hand * Math.min(1, (1 - pm) / 0.07)
+        scale: 0.94 + 0.06 * hand
         layer.enabled: visible
         layer.effect: MultiEffect {
             shadowEnabled: true
-            shadowColor: Qt.rgba(0, 0, 0, 0.55)
+            shadowColor: Qt.rgba(0, 0, 0, 0.55 * (1 - flyer.pm * flyer.pm))
             shadowBlur: 0.9
-            shadowVerticalOffset: 6 + 12 * flyer.pm
+            shadowVerticalOffset: 6 + 12 * Math.sin(Math.PI * flyer.pm)
         }
         ShaderEffectSource {
             anchors.fill: parent
@@ -383,8 +446,18 @@ FreezeScreen {
             sourceRect: root.shotRect
             live: true
         }
+        // Reflet du verre : liseré clair sur tout le bord, plus net en haut (comme la vignette de la carte).
+        Rectangle {
+            anchors.fill: parent
+            radius: flyer.radius
+            color: "transparent"
+            border.width: 1
+            border.color: Qt.rgba(1, 1, 1, 0.22)
+        }
+        GlassHighlight {}
+        GlassRim { radius: flyer.radius }
     }
-    // Éclat doux sur la zone.
+    // Éclat doux sur la zone : voile à l'accent (clair), pas de blanc franc.
     Rectangle {
         id: flash
         z: 100
@@ -393,10 +466,10 @@ FreezeScreen {
         width: root.shotRect.width
         height: root.shotRect.height
         radius: 10
-        color: "white"
+        color: Qt.lighter(Dyn.primary, 1.7)
         opacity: 0
     }
-    // Anneau qui s'écarte de la zone en s'estompant.
+    // Lueur qui suit le contour de la zone : liseré d'accent avec halo, qui s'écarte en s'estompant.
     Rectangle {
         id: ring
         z: 101
@@ -408,8 +481,17 @@ FreezeScreen {
         radius: 10 + grow
         color: "transparent"
         border.width: 2
-        border.color: "white"
+        border.color: Qt.lighter(Dyn.primary, 1.35)
         opacity: 0
+        layer.enabled: opacity > 0
+        layer.effect: MultiEffect {
+            shadowEnabled: true
+            shadowColor: Dyn.primary
+            shadowBlur: 1.0
+            shadowOpacity: 0.9
+            shadowHorizontalOffset: 0
+            shadowVerticalOffset: 0
+        }
     }
     ParallelAnimation {
         id: snapAnim
@@ -419,7 +501,7 @@ FreezeScreen {
         }
         // éclat
         SequentialAnimation {
-            NumberAnimation { target: flash; property: "opacity"; from: 0; to: 0.42; duration: root.d(70); easing.type: Easing.OutQuad }
+            NumberAnimation { target: flash; property: "opacity"; from: 0; to: 0.30; duration: root.d(70); easing.type: Easing.OutQuad }
             NumberAnimation { target: flash; property: "opacity"; to: 0; duration: root.d(320); easing.type: Easing.OutCubic }
         }
         // anneau
@@ -433,17 +515,23 @@ FreezeScreen {
             PauseAnimation { duration: root.d(50) }
             NumberAnimation { target: root; property: "chrome"; to: 0; duration: root.d(320); easing.type: Easing.InOutQuad }
         }
+        // l'écran figé s'efface : l'île en dessous est de nouveau visible en direct et s'ouvre à l'arrivée de la vignette
+        // (la vignette garde son image : l'opacité de la source ne touche pas sa copie)
+        SequentialAnimation {
+            PauseAnimation { duration: root.d(110) }
+            NumberAnimation { target: root.frozenView; property: "opacity"; to: 0; duration: root.d(220); easing.type: Easing.InOutQuad }
+        }
         // la zone s'envole vers l'île (instantané en mode Texte : rien à montrer)
         SequentialAnimation {
             PauseAnimation { duration: root.d(110) }
             ParallelAnimation {
                 NumberAnimation {
-                    target: flyer; property: "ps"; from: 0; to: 1; duration: root.mode === "text" ? 1 : root.d(480)
-                    easing.type: Easing.BezierSpline; easing.bezierCurve: [0.4, 0, 0.2, 1, 1, 1]
+                    target: flyer; property: "ps"; from: 0; to: 1; duration: root.mode === "text" ? 1 : root.d(620)
+                    easing.type: Easing.BezierSpline; easing.bezierCurve: [0.3, 0, 0.3, 1, 1, 1]
                 }
                 NumberAnimation {
-                    target: flyer; property: "pm"; from: 0; to: 1; duration: root.mode === "text" ? 1 : root.d(580)
-                    easing.type: Easing.BezierSpline; easing.bezierCurve: [0.5, 0, 0.15, 1, 1, 1]
+                    target: flyer; property: "pm"; from: 0; to: 1; duration: root.mode === "text" ? 1 : root.d(680)
+                    easing.type: Easing.BezierSpline; easing.bezierCurve: [0.45, 0, 0.25, 1, 1, 1]
                 }
             }
         }
@@ -465,6 +553,11 @@ FreezeScreen {
         ScriptAction {
             script: {
                 Quickshell.execDetached(["rm", root.tempPath]);
+                if (root.video) {
+                    // L'écran figé est déjà effacé : l'enregistreur peut compter puis filmer sans voile.
+                    const ipc = ["qs", "-p", Quickshell.env("HOME") + "/.config/quickshell/dynamique-island", "ipc", "call", "dynamique-island"];
+                    Quickshell.execDetached(root.videoToken.length > 0 ? ipc.concat(["recordTarget", root.videoToken]) : ipc.concat(["recordAbort"]));
+                }
                 Qt.quit();
             }
         }
@@ -505,6 +598,8 @@ FreezeScreen {
             shadowVerticalOffset: 5
         }
 
+        GlassHighlight {}
+
         Rectangle {
             id: innerFrame
             anchors.fill: parent
@@ -515,20 +610,38 @@ FreezeScreen {
             border.color: Theme.frameBorder
         }
 
-        // La pilule d'accent glissante, façon QuickTile "actif".
+        // La pilule d'accent : elle s'étire en passant d'une icône à l'autre (le bord d'attaque part vite, l'autre suit), puis se reforme.
         Rectangle {
             id: highlight
 
+            readonly property int idx: root.modes.indexOf(root.mode)
+            property bool movingRight: true
+            property real edgeL: 4 + idx * segmentedControl.seg
+            property real edgeR: 4 + (idx + 1) * segmentedControl.seg
+            onIdxChanged: {
+                const l = 4 + idx * segmentedControl.seg;
+                movingRight = l > edgeL;
+                edgeL = l;
+                edgeR = l + segmentedControl.seg;
+            }
+
             height: parent.height - 8
-            width: segmentedControl.seg
             y: 4
+            x: edgeL
+            width: edgeR - edgeL
             radius: height / 2
             color: Dyn.primary
-            x: 4 + (root.modes.indexOf(root.mode) * width)
 
-            Behavior on x {
+            Behavior on edgeL {
                 NumberAnimation {
-                    duration: root.d(320)
+                    duration: root.d(highlight.movingRight ? 380 : 190)
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: [0.22, 1, 0.36, 1, 1, 1]
+                }
+            }
+            Behavior on edgeR {
+                NumberAnimation {
+                    duration: root.d(highlight.movingRight ? 190 : 380)
                     easing.type: Easing.BezierSpline
                     easing.bezierCurve: [0.22, 1, 0.36, 1, 1, 1]
                 }
@@ -578,14 +691,31 @@ FreezeScreen {
                         Behavior on opacity { NumberAnimation { duration: 120 } }
                     }
 
+                    // Contour quand l'icône est au repos, tracé plein quand elle est active : fondu enchaîné entre les deux.
+                    property real act: active ? 1 : 0
+                    Behavior on act { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                    readonly property color iconColor: active ? Qt.darker(Dyn.primary, 6) : (segArea.containsMouse ? Theme.cream : Qt.alpha(Theme.cream, 0.88))
+
                     GlyphIcon {
                         anchors.centerIn: parent
                         width: 26
                         height: 26
                         name: segItem.glyph
-                        // Tracé plein (lisible à cette taille) ; actif = sombre sur la pastille claire, sinon crème franc.
+                        stroke: 2.1
+                        opacity: 1 - segItem.act
+                        color: segItem.iconColor
+                        scale: segArea.pressed ? 0.88 : 1
+                        Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                        Behavior on color { ColorAnimation { duration: 160 } }
+                    }
+                    GlyphIcon {
+                        anchors.centerIn: parent
+                        width: 26
+                        height: 26
+                        name: segItem.glyph
                         forceMaterial: true
-                        color: segItem.active ? Qt.darker(Dyn.primary, 6) : (segArea.containsMouse ? Theme.cream : Qt.alpha(Theme.cream, 0.88))
+                        opacity: segItem.act
+                        color: segItem.iconColor
                         scale: segArea.pressed ? 0.88 : 1
                         Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
                         Behavior on color { ColorAnimation { duration: 160 } }

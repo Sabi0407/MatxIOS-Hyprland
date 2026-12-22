@@ -27,6 +27,7 @@ Item {
 
     width: 28 * host.s
     height: 28 * host.s
+    transform: PressScale { item: hbtn; depth: 0.16; pressed: hbtnArea.pressed }
 
     Rectangle {
         anchors.centerIn: parent

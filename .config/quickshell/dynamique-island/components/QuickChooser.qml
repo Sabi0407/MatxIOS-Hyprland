@@ -22,7 +22,7 @@ Item {
     opacity: pill.mode === "quickChoose" ? Math.pow(pill.morphCloseness, 1.3) : 0
     visible: opacity > 0.01
     Behavior on opacity {
-        NumberAnimation { duration: Motion.standard; easing.type: Motion.easeStandard }
+        NumberAnimation { duration: Motion.ms(90) }
     }
 
     // En-tête : point rouge, titre, réglages en cours
@@ -93,7 +93,10 @@ Item {
         readonly property var sources: ScreenRec.monitors.map(function (m) {
             return { kind: m.name, icon: m.icon, label: m.titre, sub: m.w + " × " + m.h };
         }).concat([quickChooser.photo ? { kind: "window", icon: "scaling", label: "Zone ou fenêtre", sub: "Mod + S à nouveau" }
-            : { kind: "window", icon: "app-window", label: "Fenêtre ou zone", sub: "Clic ou glisser" }])
+            : { kind: "window", icon: "app-window", label: "Zone ou fenêtre", sub: "Clic ou glisser" }])
+          // Cadre mémorisé du dernier enregistrement de zone : un clic le refait.
+          .concat((!quickChooser.photo && ScreenRec.lastRegionLabel.length > 0)
+            ? [{ kind: "last", icon: "undo", label: "Dernière zone", sub: ScreenRec.lastRegionLabel }] : [])
 
         Repeater {
             model: quickSources.sources
@@ -111,76 +114,93 @@ Item {
         }
     }
 
-    /** Options mémorisées (Flags via ScreenRec) : son du bureau et micro
-     *  séparés, compte à rebours qui tourne 0 → 3 → 5 → 10 s. */
-    Row {
-        id: quickAudioRow
+    /** Options mémorisées (Flags via ScreenRec), sur deux rangées : son du bureau, micro et compte à rebours (0 → 3 → 5 → 10 s) ;
+     *  préréglage (Léger / Standard / Max), arrêt automatique et cadre rouge autour de la zone. */
+    Column {
+        id: quickOptions
         visible: !quickChooser.photo
         anchors.top: quickSources.bottom
         anchors.topMargin: 10 * pill.s
         anchors.horizontalCenter: parent.horizontalCenter
-        height: 32 * pill.s
         spacing: 8 * pill.s
 
-        Repeater {
-            model: [
-                { id: "desk", label: "Son", glyph: "speaker", glyphOff: "speaker-off" },
-                { id: "mic", label: "Micro", glyph: "mic", glyphOff: "mic-off" },
-                { id: "timer", label: "", glyph: "stopwatch", glyphOff: "stopwatch" }
-            ]
+        Row {
+            anchors.horizontalCenter: parent.horizontalCenter
+            height: 32 * pill.s
+            spacing: 8 * pill.s
+            Repeater {
+                model: [
+                    { id: "desk", label: "Son", glyph: "speaker", glyphOff: "speaker-off" },
+                    { id: "mic", label: "Micro", glyph: "mic", glyphOff: "mic-off" },
+                    { id: "timer", label: "", glyph: "stopwatch", glyphOff: "stopwatch" }
+                ]
+                delegate: quickChip
+            }
+        }
+    }
 
-            Rectangle {
-                id: qOpt
-                required property var modelData
-                readonly property bool on: qOpt.modelData.id === "desk" ? ScreenRec.desktopOn
-                    : qOpt.modelData.id === "mic" ? ScreenRec.micOn : Flags.recordCountdown > 0
-                readonly property string text: qOpt.modelData.id === "timer"
-                    ? (Flags.recordCountdown > 0 ? Flags.recordCountdown + " s" : "Direct")
-                    : qOpt.modelData.label
-                width: qOptRow.implicitWidth + 26 * pill.s
-                height: parent.height
-                radius: height / 2
-                // Material : puce pleine (conteneur primaire) quand l'option est active, tonale sinon ; pas de contour.
-                color: Ui.material ? (qOpt.on ? (qOptArea.containsMouse ? Ui.tileOnHover : Ui.tileOn) : (qOptArea.containsMouse ? Ui.tonalHover : Ui.tonal))
-                    : (qOpt.on ? Qt.alpha(Theme.vermLit, 0.16) : (qOptArea.containsMouse ? Theme.frameBg : "transparent"))
-                border.width: Ui.material ? 0 : 1
-                border.color: qOpt.on ? Qt.alpha(Theme.vermLit, 0.5) : Theme.frameBorder
-                Behavior on color { ColorAnimation { duration: Motion.fast } }
+    Component {
+        id: quickChip
+        Rectangle {
+            id: qOpt
+            required property var modelData
+            readonly property string cid: qOpt.modelData.id
+            readonly property bool on: cid === "desk" ? ScreenRec.desktopOn
+                : cid === "mic" ? ScreenRec.micOn
+                : cid === "timer" ? Flags.recordCountdown > 0
+                : cid === "preset" ? true
+                : cid === "maxmin" ? Flags.recordMaxMin > 0
+                : Flags.recordFrame
+            readonly property string text: cid === "timer" ? (Flags.recordCountdown > 0 ? Flags.recordCountdown + " s" : "Direct")
+                : cid === "preset" ? ScreenRec.presetLabel + " · " + ScreenRec.fps + " i/s"
+                : cid === "maxmin" ? (Flags.recordMaxMin > 0 ? "Arrêt " + Flags.recordMaxMin + " min" : "Sans limite")
+                : qOpt.modelData.label
+            width: qOptRow.implicitWidth + 26 * pill.s
+            height: parent.height
+            radius: height / 2
+            // Material : puce pleine (conteneur primaire) quand l'option est active, tonale sinon ; pas de contour.
+            color: Ui.material ? (qOpt.on ? (qOptArea.containsMouse ? Ui.tileOnHover : Ui.tileOn) : (qOptArea.containsMouse ? Ui.tonalHover : Ui.tonal))
+                : (qOpt.on ? Qt.alpha(Theme.vermLit, 0.16) : (qOptArea.containsMouse ? Theme.frameBg : "transparent"))
+            border.width: Ui.material ? 0 : 1
+            border.color: qOpt.on ? Qt.alpha(Theme.vermLit, 0.5) : Theme.frameBorder
+            Behavior on color { ColorAnimation { duration: Motion.fast } }
 
-                Row {
-                    id: qOptRow
-                    anchors.centerIn: parent
-                    spacing: 6 * pill.s
-                    GlyphIcon {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 12 * pill.s
-                        height: 12 * pill.s
-                        name: qOpt.on ? qOpt.modelData.glyph : qOpt.modelData.glyphOff
-                        color: qOpt.on ? (Ui.material ? Ui.tileOnText : Theme.vermLit) : Theme.iconDim
-                        stroke: 1.8
-                    }
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: qOpt.text
-                        color: qOpt.on ? (Ui.material ? Ui.tileOnText : Theme.cream) : Theme.subtle
-                        font.family: Theme.font
-                        font.pixelSize: 11 * pill.s
-                        font.weight: Font.DemiBold
-                    }
+            Row {
+                id: qOptRow
+                anchors.centerIn: parent
+                spacing: 6 * pill.s
+                GlyphIcon {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 12 * pill.s
+                    height: 12 * pill.s
+                    name: qOpt.on ? qOpt.modelData.glyph : qOpt.modelData.glyphOff
+                    color: qOpt.on ? (Ui.material ? Ui.tileOnText : Theme.vermLit) : Theme.iconDim
+                    stroke: 1.8
                 }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: qOpt.text
+                    color: qOpt.on ? (Ui.material ? Ui.tileOnText : Theme.cream) : Theme.subtle
+                    font.family: Theme.font
+                    font.pixelSize: 11 * pill.s
+                    font.weight: Font.DemiBold
+                }
+            }
 
-                MouseArea {
-                    id: qOptArea
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        if (qOpt.modelData.id === "desk") ScreenRec.desktopOn = !ScreenRec.desktopOn;
-                        else if (qOpt.modelData.id === "mic") ScreenRec.micOn = !ScreenRec.micOn;
-                        else {
-                            var steps = [0, 3, 5, 10];
-                            Flags.recordCountdown = steps[(steps.indexOf(Flags.recordCountdown) + 1) % steps.length];
-                        }
+            MouseArea {
+                id: qOptArea
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    if (qOpt.cid === "desk") ScreenRec.desktopOn = !ScreenRec.desktopOn;
+                    else if (qOpt.cid === "mic") ScreenRec.micOn = !ScreenRec.micOn;
+                    else if (qOpt.cid === "preset") ScreenRec.cyclePreset();
+                    else if (qOpt.cid === "maxmin") ScreenRec.cycleMaxMin();
+                    else if (qOpt.cid === "frame") Flags.recordFrame = !Flags.recordFrame;
+                    else {
+                        var steps = [0, 3, 5, 10];
+                        Flags.recordCountdown = steps[(steps.indexOf(Flags.recordCountdown) + 1) % steps.length];
                     }
                 }
             }

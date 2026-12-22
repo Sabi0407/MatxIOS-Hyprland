@@ -30,6 +30,8 @@ Column {
         note: "Masque les notifications et l'aperçu des fenêtres pendant un partage d'écran."
 
         SettingsRow {
+            info: "Le mode présentation s'active tout seul quand tu partages ton écran."
+            flag: "presentationAuto"
             name: "Au partage d'écran"
             icon: "monitor"
             LinkToggle {
@@ -125,6 +127,7 @@ Column {
         note: page.hasExternal ? "Super+R remet le mode étendu à tout moment." : "Branche un écran externe pour choisir une disposition."
 
         SettingsRow {
+            info: "Comment utiliser deux écrans : étendu, dupliqué, externe seul ou portable seul."
             name: "Mode d'affichage"
             icon: "app-window"
             last: true
@@ -149,19 +152,20 @@ Column {
         title: "Animations de changement d'écran"
 
         SettingsRow {
+            flag: "displayZoom"
             name: "Zoom et dézoom"
             info: "Les écrans rétrécissent puis reviennent plein cadre quand le HDMI est branché ou que le mode change."
             icon: "expand"
             LinkToggle { on: Flags.displayZoom; onToggled: Flags.displayZoom = !Flags.displayZoom }
         }
         SettingsRow {
+            flag: "displayZoomStyle"
             name: "Style de l'animation"
             info: "Zoom : l'écran rétrécit puis revient. Apparition : il sort du noir en zoomant. Fondu : il passe par le noir. Glissement : il arrive de la droite. Allumage : une ligne s'ouvre."
             icon: "sparkles"
             enabled: Flags.displayZoom
             opacity: enabled ? 1 : 0.5
-            SettingsSeg {
-                plain: true
+            ReglagesSelect {
                 options: [{ label: "Zoom", value: "zoom" }, { label: "Apparition", value: "apparition" }, { label: "Fondu", value: "fondu" },
                           { label: "Glissement", value: "glisse" }, { label: "Allumage", value: "allumage" }]
                 value: Flags.displayZoomStyle
@@ -169,6 +173,7 @@ Column {
             }
         }
         SettingsRow {
+            flag: "displaySpeed"
             name: "Vitesse"
             info: "Vitesse du zoom et de la carte de transition."
             icon: "gauge"
@@ -180,6 +185,7 @@ Column {
             }
         }
         SettingsRow {
+            flag: "displayFx"
             name: "Carte de transition"
             info: "Une carte animée au centre de chaque écran quand le mode change ou qu'un écran est branché ou débranché."
             icon: "monitor"
@@ -200,6 +206,7 @@ Column {
         title: "Avec un écran externe"
 
         SettingsRow {
+            info: "Ce qui se passe quand tu fermes le capot avec un écran externe branché."
             name: "À la fermeture"
             icon: "chevron-down"
             SettingsSeg {
@@ -210,6 +217,7 @@ plain: true
             }
         }
         SettingsRow {
+            info: "Ce qui se passe quand tu rouvres le capot avec un écran externe branché."
             name: "À l'ouverture"
             icon: "chevron-up"
             SettingsSeg {
@@ -220,6 +228,7 @@ plain: true
             }
         }
         SettingsRow {
+            info: "Le son passe par l'écran externe (HDMI) quand il est branché."
             name: "Son sur l'écran externe"
             icon: "speaker"
             last: true
@@ -262,6 +271,7 @@ plain: true
             last: true
         }
         SettingsRow {
+            info: "Quand le filtre de nuit s'allume."
             visible: !Cours.active
             name: "Mode"
             status: NightLight.warmNow ? "Actif en ce moment" : "Inactif en ce moment"
@@ -274,6 +284,7 @@ plain: true
             }
         }
         SettingsRow {
+            info: "Chaleur de la lumière : plus bas, plus orangé."
             visible: !Cours.active
             name: "Température"
             status: Flags.nightLightTemp + " K (plus bas = plus chaud)"
@@ -288,6 +299,7 @@ plain: true
             }
         }
         SettingsRow {
+            info: "Heure où le filtre s'allume."
             visible: Flags.nightLightMode === "scheduled" && !Cours.active
             name: "Début"
             status: page.hhmm(Flags.nightLightOnMin)
@@ -299,6 +311,7 @@ plain: true
             }
         }
         SettingsRow {
+            info: "Heure où le filtre s'éteint."
             visible: Flags.nightLightMode === "scheduled" && !Cours.active
             name: "Fin"
             status: page.hhmm(Flags.nightLightOffMin)
@@ -321,6 +334,7 @@ plain: true
         note: "Quand un transfert ou « Empêcher la veille » est actif, la mise en veille attend."
 
         SettingsRow {
+            info: "Fermer le capot verrouille la session, quand aucun écran externe n'est branché."
             name: "Verrouiller à la fermeture"
             icon: "lock"
             LinkToggle {
@@ -329,6 +343,7 @@ plain: true
             }
         }
         SettingsRow {
+            info: "Fermer le capot met le PC en veille, quand aucun écran externe n'est branché."
             name: "Mettre en veille à la fermeture"
             icon: "suspend"
             last: page.lid.SUSPEND_SANS_EXTERNE !== "1"
@@ -338,6 +353,7 @@ plain: true
             }
         }
         SettingsRow {
+            info: "Temps entre la fermeture du capot et la mise en veille."
             visible: page.lid.SUSPEND_SANS_EXTERNE === "1"
             name: "Délai avant la veille"
             icon: "stopwatch"

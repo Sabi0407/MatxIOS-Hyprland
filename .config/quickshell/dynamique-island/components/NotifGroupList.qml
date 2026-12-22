@@ -39,6 +39,8 @@ Item {
     readonly property bool tiny: width < 150 * s
     readonly property bool bare: narrow && !tiny
     readonly property bool wide: width >= 300 * s
+    /** Verre liquide : une carte par appli, les plus anciennes dépassent dessous (pile iOS) et un balayage écarte. */
+    readonly property bool stacked: Ui.liquid && !tiny
 
     signal entryActivated()
     signal rowHovered(Item item, bool hovered)
@@ -57,7 +59,7 @@ Item {
         Column {
             id: col
             width: flick.width
-            spacing: list.flat ? 6 * list.s : 8 * list.s
+            spacing: list.flat ? (list.stacked ? 8 : 6) * list.s : 8 * list.s
 
             Repeater {
                 model: list.shownGroups
@@ -67,10 +69,10 @@ Item {
                     required property var modelData
                     required property int index
                     width: col.width
-                    spacing: 4 * list.s
+                    spacing: list.stacked ? 0 : 4 * list.s
 
                     Rectangle {
-                        visible: list.flat && cw.index > 0
+                        visible: list.flat && !list.stacked && cw.index > 0
                         x: 10 * list.s
                         width: cw.width - 20 * list.s
                         height: 1
@@ -86,9 +88,25 @@ Item {
                     width: col.width
                     height: cardCol.implicitHeight + 6 * list.s
                     radius: 16 * list.s
-                    color: list.flat ? "transparent" : Ui.slab(0.4)
-                    border.width: list.flat ? 0 : 1
+                    color: list.stacked ? Ui.tileOff : (list.flat ? "transparent" : Ui.slab(0.4))
+                    border.width: list.flat && !list.stacked ? 0 : 1
                     border.color: Ui.liquid ? Ui.tileEdge : Qt.alpha(Theme.border, 0.55)
+                    clip: list.stacked
+                    scale: list.stacked && headArea.pressed && headSwipe.dx === 0 ? 0.975 : 1
+                    Behavior on scale { NumberAnimation { duration: Motion.ms(220); easing.type: Easing.OutBack } }
+
+                    // Le rebond ne sert qu'au dépliage demandé : la liste recrée ses cartes à chaque notification.
+                    property bool toggling: false
+                    Behavior on height {
+                        enabled: card.toggling
+                        NumberAnimation { duration: Motion.ms(320); easing.type: Easing.OutBack; easing.overshoot: 0.9 }
+                    }
+                    Timer { id: toggleDone; interval: Motion.ms(360); onTriggered: card.toggling = false }
+                    function toggle() {
+                        card.toggling = list.stacked;
+                        toggleDone.restart();
+                        Notifs.toggleExpanded(list.foldKey + card.app, list.defaultExpanded);
+                    }
 
                     Column {
                         id: cardCol
@@ -101,7 +119,8 @@ Item {
                             id: head
                             width: parent.width
                             // Panneau de contrôle : la ligne grandit avec l'aperçu (message sur deux lignes).
-                            height: list.flat ? Math.max(44 * list.s, 34 * list.s + (preview.visible ? preview.implicitHeight : 0)) : 38 * list.s
+                            height: list.flat ? Math.max(44 * list.s, 34 * list.s + (preview.visible ? preview.implicitHeight : 0)) : (list.stacked ? 44 : 38) * list.s
+                            transform: Translate { x: headSwipe.dx }
 
                             Rectangle {
                                 anchors.fill: parent
@@ -117,9 +136,10 @@ Item {
                             }
 
                             MouseArea {
+                                id: headArea
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: Notifs.toggleExpanded(list.foldKey + card.app, list.defaultExpanded)
+                                onClicked: card.toggle()
                             }
 
                             ClippingRectangle {
@@ -201,7 +221,7 @@ Item {
                                             : (card.modelData.preview.summary || card.modelData.preview.body || ""))) : "")
                                 color: list.flat ? Theme.subtle : Theme.faint
                                 font.family: Theme.font
-                                font.pixelSize: (list.flat ? 11 : 9.5) * list.s
+                                font.pixelSize: (list.flat ? 11 : 10) * list.s
                                 wrapMode: list.flat ? Text.Wrap : Text.NoWrap
                                 elide: Text.ElideRight
                                 maximumLineCount: list.flat ? ((list.narrow || list.wide) ? 3 : 2) : 1
@@ -230,7 +250,7 @@ Item {
                                         text: card.modelData.count
                                         color: Theme.vermLit
                                         font.family: Theme.font
-                                        font.pixelSize: 9.5 * list.s
+                                        font.pixelSize: 10 * list.s
                                         font.weight: Font.DemiBold
                                         font.features: { "tnum": 1 }
                                     }
@@ -293,6 +313,15 @@ Item {
                                     stroke: 2
                                 }
                             }
+
+                            // Pile repliée : écarter efface toutes les notifications de l'appli.
+                            SwipeAway {
+                                id: headSwipe
+                                s: list.s
+                                active: list.stacked && !card.expanded
+                                label: card.modelData.count > 1 ? "Tout effacer" : "Effacer"
+                                onDismissed: Notifs.dismissApp(card.app)
+                            }
                         }
 
                         Repeater {
@@ -320,6 +349,36 @@ Item {
                         }
                     }
                 }
+
+                // Les plus anciennes dépassent sous la carte : un bord arrondi par notification cachée, deux au plus.
+                Repeater {
+                    model: list.stacked && !card.expanded
+                        ? Math.max(0, Math.min(2, card.modelData.count - card.modelData.criticals.length - 1)) : 0
+
+                    delegate: Item {
+                        id: peek
+                        required property int index
+                        width: cw.width
+                        height: 6 * list.s
+                        clip: true
+
+                        Rectangle {
+                            x: (peek.index + 1) * 10 * list.s
+                            y: peek.height - height
+                            width: peek.width - 2 * x
+                            height: 26 * list.s
+                            radius: 13 * list.s
+                            color: Qt.rgba(1, 1, 1, peek.index === 0 ? 0.08 : 0.045)
+                            border.width: 1
+                            border.color: Qt.rgba(1, 1, 1, peek.index === 0 ? 0.15 : 0.09)
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: card.toggle()
+                        }
+                    }
+                }
                 }
             }
         }
@@ -329,6 +388,7 @@ Item {
         anchors.fill: parent
         s: list.s
         flick: flick
+        passHorizontal: list.stacked
     }
 
     /** Une notification : titre, texte sur deux lignes, vignette si la notif
@@ -357,6 +417,7 @@ Item {
             id: main
             width: parent.width
             height: Math.max((list.flat ? 40 : 34) * er.s, textCol.implicitHeight + (list.flat ? 16 : 12) * er.s)
+            transform: Translate { x: rowSwipe.dx }
             Rectangle {
                 anchors.fill: parent
                 anchors.leftMargin: 3 * er.s
@@ -437,7 +498,7 @@ Item {
                         + (er.entry.sources && er.entry.sources.length > 1 ? "\n" + er.entry.sources.join(" + ") : ""))
                     color: list.flat ? Qt.alpha(Theme.cream, 0.88) : Theme.subtle
                     font.family: Theme.font
-                    font.pixelSize: (list.flat ? 11 : 9.5) * er.s
+                    font.pixelSize: (list.flat ? 11 : 10) * er.s
                     lineHeight: list.flat ? 1.12 : 1.0
                     wrapMode: Text.Wrap
                     elide: Text.ElideRight
@@ -467,7 +528,7 @@ Item {
                         text: "×" + er.entry.count
                         color: Theme.vermLit
                         font.family: Theme.font
-                        font.pixelSize: 9 * er.s
+                        font.pixelSize: 10 * er.s
                         font.weight: Font.DemiBold
                     }
                 }
@@ -486,7 +547,7 @@ Item {
                         text: Notifs.ageLabel(er.entry.n)
                         color: list.flat ? Theme.subtle : Theme.faint
                         font.family: Theme.font
-                        font.pixelSize: (list.flat ? 10 : 9) * er.s
+                        font.pixelSize: (list.flat ? 10 : 10) * er.s
                         font.features: { "tnum": 1 }
                     }
 
@@ -511,6 +572,13 @@ Item {
                         }
                     }
                 }
+            }
+
+            SwipeAway {
+                id: rowSwipe
+                s: er.s
+                active: list.stacked
+                onDismissed: Notifs.dismissEntry(er.entry)
             }
         }
 
@@ -541,10 +609,11 @@ Item {
                         text: actPill.modelData.text
                         color: Theme.subtle
                         font.family: Theme.font
-                        font.pixelSize: 9 * er.s
+                        font.pixelSize: 10 * er.s
                         font.weight: Font.DemiBold
                     }
 
+                    transform: PressScale { item: actPill; pressed: actArea.pressed }
                     MouseArea {
                         id: actArea
                         anchors.fill: parent

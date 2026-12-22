@@ -123,7 +123,7 @@ PillSurface {
             }
             ScreenRec.prepareScreen(root.screenName);
         } else if (kind === "window") {
-            ScreenRec.prepareWindow();
+            ScreenRec.pickRegion();
         }
         chooserOpen = false;
         screenChooserOpen = false;
@@ -385,19 +385,13 @@ PillSurface {
                 width: parent.width
                 height: 76 * root.s
                 radius: 12 * root.s
-                color: Theme.cardBot
+                // tiroir ouvert : bas droit, la scène et le tiroir ne font qu'une carte
+                bottomLeftRadius: root.drawerOpen ? 0 : radius
+                bottomRightRadius: root.drawerOpen ? 0 : radius
+                color: Ui.liquid ? Ui.slab(0.6) : Theme.cardBot
                 transformOrigin: Item.Center
                 scale: pressActive ? 0.984 : 1
                 Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
-
-                Rectangle {
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.bottom: parent.bottom
-                    height: parent.radius + 1
-                    visible: root.drawerOpen
-                    color: Theme.cardBot
-                }
 
                 Repeater {
                     model: [
@@ -498,7 +492,7 @@ PillSurface {
                         text: "REC"
                         color: Theme.vermLit
                         font.family: Theme.font
-                        font.pixelSize: 8.5 * root.s
+                        font.pixelSize: 10 * root.s
                         font.weight: Font.ExtraBold
                         font.letterSpacing: 1.2 * root.s
                     }
@@ -541,14 +535,9 @@ PillSurface {
                 Rectangle {
                     anchors.fill: parent
                     radius: 12 * root.s
-                    color: Theme.cardBot
-                }
-                Rectangle {
-                    anchors.top: parent.top
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    height: 13 * root.s + 1
-                    color: Theme.cardBot
+                    topLeftRadius: 0
+                    topRightRadius: 0
+                    color: Ui.liquid ? Ui.slab(0.6) : Theme.cardBot
                 }
 
                 Column {
@@ -853,7 +842,7 @@ PillSurface {
                                 text: monTile.modelData.w + " × " + monTile.modelData.h
                                 color: Theme.subtle
                                 font.family: Theme.font
-                                font.pixelSize: 9.5 * root.s
+                                font.pixelSize: 10 * root.s
                                 font.features: { "tnum": 1 }
                             }
                         }
@@ -978,7 +967,7 @@ PillSurface {
                 text: "ENREGISTRER DANS"
                 color: Theme.faint
                 font.family: Theme.font
-                font.pixelSize: 9 * root.s
+                font.pixelSize: 10 * root.s
                 font.weight: Font.Bold
                 font.capitalization: Font.AllUppercase
                 font.letterSpacing: 1.2 * root.s
@@ -998,7 +987,7 @@ PillSurface {
                     text: "CHANGER"
                     color: changeArea.containsMouse ? Theme.flameGlow : Theme.subtle
                     font.family: Theme.font
-                    font.pixelSize: 9 * root.s
+                    font.pixelSize: 10 * root.s
                     font.weight: Font.Bold
                     font.capitalization: Font.AllUppercase
                     font.letterSpacing: 1 * root.s
@@ -1019,7 +1008,7 @@ PillSurface {
                     text: "OUVRIR"
                     color: openArea.containsMouse ? Theme.flameGlow : Theme.subtle
                     font.family: Theme.font
-                    font.pixelSize: 9 * root.s
+                    font.pixelSize: 10 * root.s
                     font.weight: Font.Bold
                     font.capitalization: Font.AllUppercase
                     font.letterSpacing: 1 * root.s
@@ -1077,7 +1066,7 @@ PillSurface {
                     text: "RECENT · " + ScreenRec.recentCount
                     color: Theme.faint
                     font.family: Theme.font
-                    font.pixelSize: 9 * root.s
+                    font.pixelSize: 10 * root.s
                     font.weight: Font.Bold
                     font.capitalization: Font.AllUppercase
                     font.letterSpacing: 1.2 * root.s
@@ -1096,9 +1085,10 @@ PillSurface {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
                     text: "EFFACER"
-                    color: clearArea.containsMouse ? Theme.flameGlow : Theme.vermDeep
+                    // verre liquide : l'accent profond tombait à 1,7:1 sur le verre, on prend l'accent clair
+                    color: clearArea.containsMouse ? Theme.flameGlow : (Ui.liquid ? Theme.vermLit : Theme.vermDeep)
                     font.family: Theme.font
-                    font.pixelSize: 9 * root.s
+                    font.pixelSize: 10 * root.s
                     font.weight: Font.Bold
                     font.capitalization: Font.AllUppercase
                     font.letterSpacing: 1 * root.s
@@ -1152,7 +1142,7 @@ PillSurface {
                      * `MM-DD HH:MM` to leave room for the size on the same line.
                      */
                     readonly property string stamp: {
-                        var m = /_(\d{4})-(\d{2})-(\d{2})_(\d{2})-(\d{2})-(\d{2})/.exec(frame.modelData.name);
+                        var m = /[_ ](\d{4})-(\d{2})-(\d{2})[_ ](\d{2})-(\d{2})-(\d{2})/.exec(frame.modelData.name);
                         return m ? m[2] + "-" + m[3] + " " + m[4] + ":" + m[5]
                                  : frame.modelData.name.replace("recording_", "").replace(".mp4", "");
                     }
@@ -1250,7 +1240,7 @@ PillSurface {
                             text: frame.stamp
                             color: Theme.subtle
                             font.family: Theme.font
-                            font.pixelSize: 9 * root.s
+                            font.pixelSize: 10 * root.s
                             font.weight: Font.DemiBold
                             font.features: { "tnum": 1 }
                             elide: Text.ElideRight
@@ -1264,7 +1254,7 @@ PillSurface {
                             text: frame.modelData.sizeLabel
                             color: Theme.faint
                             font.family: Theme.font
-                            font.pixelSize: 8.5 * root.s
+                            font.pixelSize: 10 * root.s
                             font.weight: Font.DemiBold
                             font.features: { "tnum": 1 }
                         }

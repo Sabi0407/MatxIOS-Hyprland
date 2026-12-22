@@ -69,7 +69,7 @@ Item {
             color: Theme.faint
             elide: Text.ElideRight
             font.family: Theme.font
-            font.pixelSize: 9.5 * row.s
+            font.pixelSize: 10 * row.s
         }
     }
 

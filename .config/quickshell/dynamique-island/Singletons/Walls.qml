@@ -304,20 +304,4 @@ Singleton {
             }
         }
     }
-
-    /** Rotation automatique (Flags.wallpaperAutoRotate) : meme tirage
-     *  aleatoire que Super+W (wallpaper.sh sans argument), juste declenche tout seul a intervalle regulier
-     *  plutot qu'au clavier. Le filtre clair/sombre selon l'heure vit dans
-     *  wallpaper.sh lui-meme (refill_bag), donc s'applique ici aussi. */
-    Process {
-        id: autoRotateProc
-        command: ["bash", root.setScript]
-    }
-
-    Timer {
-        interval: Math.max(5, Flags.wallpaperRotateMin) * 60 * 1000
-        running: Flags.wallpaperAutoRotate
-        repeat: true
-        onTriggered: if (!autoRotateProc.running) autoRotateProc.running = true
-    }
 }

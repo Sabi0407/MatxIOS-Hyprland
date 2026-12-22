@@ -130,7 +130,7 @@ Capsule {
                 text: mb.label
                 color: mb.danger && mbArea.containsMouse ? Theme.stateBad : Theme.cream
                 font.family: Theme.font
-                font.pixelSize: 9.5 * db.s
+                font.pixelSize: 10 * db.s
             }
         }
         MouseArea {
@@ -304,23 +304,12 @@ Capsule {
                             + (dl.modelData.launch ? " · s'ouvrira à la fin" : "")
                         color: Downloads.problem(dl.modelData) ? Theme.stateBad : Theme.faint
                         font.family: Theme.font
-                        font.pixelSize: 9.5 * db.s
+                        font.pixelSize: 10 * db.s
                         font.features: { "tnum": 1 }
                     }
                     // Style Material : barre en onde ; sinon la fine barre droite.
-                    WavyBar {
-                        visible: Ui.material && dl.modelData.total > 0
-                        width: parent.width
-                        height: 10 * db.s
-                        s: db.s
-                        value: Math.min(1, dl.modelData.bytes / Math.max(1, dl.modelData.total))
-                        fill: Downloads.problem(dl.modelData) ? Theme.stateBad
-                            : dl.modelData.paused ? Theme.subtle : Theme.vermLit
-                        flowing: !dl.modelData.paused && !Downloads.problem(dl.modelData)
-                        animated: false
-                    }
                     Rectangle {
-                        visible: !Ui.material && dl.modelData.total > 0
+                        visible: dl.modelData.total > 0
                         width: parent.width
                         height: 3 * db.s
                         radius: height / 2

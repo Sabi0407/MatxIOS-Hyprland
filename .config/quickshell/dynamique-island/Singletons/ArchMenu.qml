@@ -25,7 +25,7 @@ Singleton {
     readonly property bool gitStale: GitSync.ts > 0 && (nowMs - GitSync.ts * 1000) > staleDays * 86400000
     readonly property bool usbStale: BackupUsb.ageDays >= BackupUsb.staleDays
 
-    function show(m) { root.mon = m || ""; root.view = "menu"; root.hint = ""; root.nowMs = Date.now(); root.open = true; Updates.checkIfStale(10); if (!Homelab.locked) Homelab.checkIfStale(30); idle.restart(); }
+    function show(m) { root.mon = m || ""; root.view = "menu"; root.hint = ""; root.nowMs = Date.now(); root.open = true; Updates.checkIfStale(10); if (!Homelab.locked) Homelab.checkIfStale(Homelab.staleMinutes); idle.restart(); }
     function hide() { root.open = false; root.hovered = false; root.hint = ""; idle.stop(); }
     function toggle(m) { if (root.open) root.hide(); else root.show(m); }
     function say(t) { root.hint = t; hintTimer.restart(); idle.restart(); }

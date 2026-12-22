@@ -65,7 +65,7 @@ Column {
             text: Math.round(Math.max(0, root.progress)) + " %"
             color: Theme.subtle
             font.family: Theme.font
-            font.pixelSize: 9.5 * root.s
+            font.pixelSize: 10 * root.s
             font.weight: Font.DemiBold
             font.features: { "tnum": 1 }
         }
@@ -115,7 +115,7 @@ Column {
                 text: "Copier " + root.otp
                 color: Theme.stateGood
                 font.family: Theme.font
-                font.pixelSize: 9.5 * root.s
+                font.pixelSize: 10 * root.s
                 font.weight: Font.DemiBold
             }
             MouseArea {
@@ -155,7 +155,7 @@ Column {
                     text: "Répondre"
                     color: Theme.cream
                     font.family: Theme.font
-                    font.pixelSize: 9.5 * root.s
+                    font.pixelSize: 10 * root.s
                     font.weight: Font.DemiBold
                 }
             }

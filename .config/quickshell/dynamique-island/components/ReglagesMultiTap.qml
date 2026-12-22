@@ -83,6 +83,8 @@ Column {
         title: "Réglages communs"
 
         SettingsRow {
+            info: "Temps maximal entre deux appuis pour qu'ils comptent comme un double ou triple appui."
+            flag: "multiTapWindow"
             name: "Rapidité des appuis"
             icon: "stopwatch"
             SettingsSeg {
@@ -93,6 +95,8 @@ Column {
             }
         }
         SettingsRow {
+            info: "Durée du compte à rebours avant l'extinction."
+            flag: "powerOffDelay"
             name: "Délai avant l'extinction"
             icon: "clock"
             last: true
@@ -121,6 +125,7 @@ Column {
         title: "Nouveau raccourci"
 
         SettingsRow {
+            info: "Touches à tenir avec la touche du raccourci (Super, Alt…)."
             name: "Modificateurs"
             icon: "keyboard"
             ReglagesSelect {
@@ -131,6 +136,7 @@ Column {
             }
         }
         SettingsRow {
+            info: "Touche du nouveau raccourci."
             name: "Touche"
             icon: "keyboard"
             last: true
@@ -155,11 +161,10 @@ Column {
                         text: page.newKey
                         onTextChanged: page.newKey = text
                         onAccepted: { page.addCustom(); page.adding = false; }
-                        Text {
+                        ReglagesNote {
                             visible: keyIn.text === ""
                             anchors.verticalCenter: parent.verticalCenter
                             text: "ex. G"
-                            color: Theme.faint
                             font: keyIn.font
                         }
                     }

@@ -248,7 +248,7 @@ PillSurface {
                 text: root.discovering ? "Recherche…" : "Rechercher"
                 color: root.discovering ? Theme.vermLit : Theme.dim
                 font.family: Theme.font
-                font.pixelSize: 9.5 * root.s
+                font.pixelSize: 10 * root.s
                 font.weight: Font.DemiBold
 
                 MouseArea {
@@ -396,7 +396,7 @@ PillSurface {
                                     text: root.metaFor(devItem.modelData)
                                     color: Theme.faint
                                     font.family: Theme.font
-                                    font.pixelSize: 9.5 * root.s
+                                    font.pixelSize: 10 * root.s
                                     font.weight: Font.Medium
                                     elide: Text.ElideRight
                                 }
@@ -438,7 +438,7 @@ PillSurface {
                                     text: devItem.battery + "%"
                                     color: Theme.faint
                                     font.family: Theme.font
-                                    font.pixelSize: 9.5 * root.s
+                                    font.pixelSize: 10 * root.s
                                     font.weight: Font.Medium
                                     font.features: { "tnum": 1 }
                                 }
@@ -461,7 +461,7 @@ PillSurface {
                                         text: "Jumeler"
                                         color: pairArea.containsMouse ? Theme.cream : Theme.dim
                                         font.family: Theme.font
-                                        font.pixelSize: 9.5 * root.s
+                                        font.pixelSize: 10 * root.s
                                         font.weight: Font.DemiBold
                                     }
 
@@ -490,7 +490,7 @@ PillSurface {
                                 text: devItem.isConnected ? "Connecté" : "Jumelé"
                                 color: Theme.faint
                                 font.family: Theme.font
-                                font.pixelSize: 9.5 * root.s
+                                font.pixelSize: 10 * root.s
                                 font.weight: Font.Medium
                                 elide: Text.ElideRight
                             }
@@ -571,7 +571,7 @@ PillSurface {
                             text: "Échec du jumelage"
                             color: Theme.vermLit
                             font.family: Theme.font
-                            font.pixelSize: 9.5 * root.s
+                            font.pixelSize: 10 * root.s
                             leftPadding: 42 * root.s
                         }
                     }

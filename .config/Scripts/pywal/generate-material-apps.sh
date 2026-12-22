@@ -18,7 +18,8 @@ dim="$(c dim '#797a82')";                faint="$(c faint '#5a5b62')"
 outline="$(c outline '#4a4b4b')"
 
 # Fond = fond de l'île en Material (surface unie teintée) ; niveaux tonals (conteneurs) un cran plus clairs : même rendu que l'île.
-if read -r isl_bg _ < <(python3 "$(dirname "${BASH_SOURCE[0]}")/island-surface.py" 2>/dev/null); then
+isl_a=0.72
+if read -r isl_bg isl_a _ < <(python3 "$(dirname "${BASH_SOURCE[0]}")/island-surface.py" 2>/dev/null); then
     mixc() { python3 -c 'import sys
 a,b,t=sys.argv[1].lstrip("#"),sys.argv[2].lstrip("#"),float(sys.argv[3])
 print("#"+"".join("%02x"%round(int(a[i:i+2],16)*(1-t)+int(b[i:i+2],16)*t) for i in (0,2,4)))' "$1" "$2" "$3"; }
@@ -26,10 +27,27 @@ print("#"+"".join("%02x"%round(int(a[i:i+2],16)*(1-t)+int(b[i:i+2],16)*t) for i 
     container="$(mixc "$isl_bg" "$fg" 0.04)"; high="$(mixc "$isl_bg" "$fg" 0.08)"; highest="$(mixc "$isl_bg" "$fg" 0.13)"
 fi
 
+# Verre liquide : btop ne peint pas de fond, on voit la transparence du terminal.
+FLAGS="${XDG_STATE_HOME:-$HOME/.local/state}/dynamique-island/flags.json"
+btop_bg="$surface"
+[[ "$(jq -r '.uiStyle // "material"' "$FLAGS" 2>/dev/null)" == "classic" ]] && btop_bg=""
+
+# ── imv ────────────────────────────────────────────────────────────────
+# imv ne lit qu'un seul fichier : on repart de /etc/imv_config (raccourcis) et on ajoute la teinte du fond.
+# Un fichier personnel (sans notre en-tête) n'est jamais écrasé.
+IMV="$HOME/.config/imv/config"
+if [[ -f /etc/imv_config ]] && { [[ ! -e "$IMV" ]] || grep -q 'generate-material-apps' "$IMV"; }; then
+    mkdir -p "$(dirname "$IMV")"
+    {
+        echo "# Visionneuse imv : fond teinté comme les autres fenêtres (généré par generate-material-apps.sh)."
+        awk -v bg="${surface#\#}" -v fg="${fg#\#}" '{ print } /^\[options\]/ { print "background = " bg; print "overlay_text_color = " fg; print "overlay_background_color = " bg }' /etc/imv_config
+    } > "$IMV"
+fi
+
 # ── btop ───────────────────────────────────────────────────────────────
 mkdir -p "$HOME/.config/btop/themes"
 cat > "$HOME/.config/btop/themes/material.theme" <<T
-theme[main_bg]="$surface"
+theme[main_bg]="$btop_bg"
 theme[main_fg]="$fg"
 theme[title]="$fg"
 theme[hi_fg]="$primary"
@@ -127,12 +145,19 @@ T
 
 # ── zathura ────────────────────────────────────────────────────────────
 mkdir -p "$HOME/.config/zathura"
+# Verre liquide : même teinte et même opacité que Thunar autour des pages (les pages du PDF restent intactes).
+# recolor-lightcolor transparent : avec Ctrl+R, la page elle-même devient translucide, texte clair.
+zbg="${surface}d9"; zbar="$high"; zinput="$high"; zlight="$surface"
+if [[ "$(jq -r 'if .uiStyle == "classic" and .glassEffect != false then 1 else 0 end' "$FLAGS" 2>/dev/null)" == 1 ]]; then
+    rgb="$((16#${surface:1:2})),$((16#${surface:3:2})),$((16#${surface:5:2}))"
+    zbg="rgba($rgb,$isl_a)"; zbar="rgba($rgb,$isl_a)"; zinput="rgba($rgb,0.92)"; zlight="rgba(0,0,0,0)"
+fi
 cat > "$HOME/.config/zathura/colors" <<T
-set default-bg               "${surface}d9"
+set default-bg               "$zbg"
 set default-fg               "$fg"
-set statusbar-bg             "$high"
+set statusbar-bg             "$zbar"
 set statusbar-fg             "$fg"
-set inputbar-bg              "$high"
+set inputbar-bg              "$zinput"
 set inputbar-fg              "$fg"
 set notification-bg          "$high"
 set notification-fg          "$fg"
@@ -153,9 +178,10 @@ set index-fg                 "$fg"
 set index-active-bg          "$primary"
 set index-active-fg          "$surface"
 set recolor                  false
-set recolor-lightcolor       "$surface"
+set recolor-lightcolor       "$zlight"
 set recolor-darkcolor        "$fg"
 T
+sed -i '/^# *include colors$/d' "$HOME/.config/zathura/zathurarc" 2>/dev/null || true
 grep -q '^include colors' "$HOME/.config/zathura/zathurarc" 2>/dev/null || echo 'include colors' >> "$HOME/.config/zathura/zathurarc"
 
 # ── prompt zsh (powerlevel10k, pastilles) ───────────────────────────────

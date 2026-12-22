@@ -14,7 +14,8 @@ Rectangle {
     topRightRadius: floating ? 5 : (side === "right" ? 0 : 10)
     bottomLeftRadius: floating ? 5 : 0
     bottomRightRadius: floating ? 5 : 0
-    color: Ui.liquid ? DockPins.fill : Qt.alpha(Theme.cardTop, DockPins.fillAlpha)
+    property color glassFill: DockPins.fill
+    color: Ui.liquid ? glassFill : Qt.alpha(Theme.cardTop, DockPins.fillAlpha)
     // Même liseré que l'île (bordure fine, ou reflet du verre liquide) : la forme se voit aussi sur un fond sombre.
     // Aucun contour (demande du 12/12/2026), comme le dock.
     border.width: 0

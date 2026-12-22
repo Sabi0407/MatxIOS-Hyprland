@@ -81,7 +81,9 @@ Rectangle {
                     font.letterSpacing: 0.2 * seg.s
                 }
 
+                transform: PressScale { item: opt; pressed: optArea.pressed }
                 MouseArea {
+                    id: optArea
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor

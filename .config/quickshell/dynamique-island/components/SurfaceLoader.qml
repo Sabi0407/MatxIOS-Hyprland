@@ -25,6 +25,8 @@ Loader {
 
     active: false
     anchors.fill: parent
+    // Pendant que la boîte grandit ou rétrécit, rien ne doit dépasser dessous.
+    clip: host ? host.morphing : false
 
     Component.onCompleted: {
         var props = {

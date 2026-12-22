@@ -17,56 +17,56 @@
 
 .theme-dark {
 	/* Accent Colors */
-	--accentcolor: 228,197,248;
-	--accentcolor2: 228,197,248;
+	--accentcolor: 227,198,249;
+	--accentcolor2: 227,198,249;
 	--linkcolor: 143,213,176;
-	--mentioncolor: 228,197,248;
+	--mentioncolor: 227,198,249;
 	--successcolor: 59,165,92;
 	--warningcolor: 250,166,26;
 	--dangercolor: 237,66,69;
 
 	/* Text Colors */
-	--textbrightest: 230,225,227;
-	--textbrighter: 230,225,227;
-	--textbright: 230,225,227;
-	--textdark: 230,225,227;
-	--textdarker: 230,225,227;
-	--textdarkest: 228,197,248;
+	--textbrightest: 229,225,233;
+	--textbrighter: 229,225,233;
+	--textbright: 229,225,233;
+	--textdark: 229,225,233;
+	--textdarker: 229,225,233;
+	--textdarkest: 227,198,249;
 
 	/* Background Colors */
-	--backgroundaccent: 20,19,21;
-	--backgroundprimary: 20,19,21;
-	--backgroundsecondary: 20,19,21;
-	--backgroundsecondaryalt: 20,19,21;
-	--backgroundtertiary: 20,19,21;
-	--backgroundfloating: 20,19,21;
+	--backgroundaccent: 20,19,24;
+	--backgroundprimary: 20,19,24;
+	--backgroundsecondary: 20,19,24;
+	--backgroundsecondaryalt: 20,19,24;
+	--backgroundtertiary: 20,19,24;
+	--backgroundfloating: 20,19,24;
 }
 
 .theme-light {
 	/* Accent Colors */
-	--accentcolor: 148,143,151;
-	--accentcolor2: 148,143,151;
-	--linkcolor: 228,197,248;
-	--mentioncolor: 20,19,21;
+	--accentcolor: 146,143,153;
+	--accentcolor2: 146,143,153;
+	--linkcolor: 227,198,249;
+	--mentioncolor: 20,19,24;
 	--successcolor: 59,165,92;
 	--warningcolor: 250,166,26;
 	--dangercolor: 237,66,69;
 
 	/* Text Colors */
-	--textbrightest: 230,225,227;
-	--textbrighter: 230,225,227;
-	--textbright: 230,225,227;
-	--textdark: 230,225,227;
-	--textdarker: 230,225,227;
-	--textdarkest: 228,197,248;
+	--textbrightest: 229,225,233;
+	--textbrighter: 229,225,233;
+	--textbright: 229,225,233;
+	--textdark: 229,225,233;
+	--textdarker: 229,225,233;
+	--textdarkest: 227,198,249;
 
 	/* Background Colors */
 	--backgroundaccent: 143,213,176;
 	--backgroundprimary: 143,213,176;
 	--backgroundsecondary: 143,213,176;
 	--backgroundsecondaryalt: 143,213,176;
-	--backgroundtertiary: 20,19,21;
-	--backgroundfloating: 20,19,21;
+	--backgroundtertiary: 20,19,24;
+	--backgroundfloating: 20,19,24;
 }
 
 
@@ -74,32 +74,32 @@
 .theme-dark,
 .theme-light {
     --accentcolor: 163,221,190;
-    --accentcolor2: 195,192,255;
+    --accentcolor2: 191,194,255;
     --linkcolor: 163,221,190;
     --mentioncolor: 163,221,190;
-    --textbrightest: 230,225,227;
-    --textbrighter: 230,225,227;
-    --backgroundprimary: 20,19,21;
-    --backgroundsecondary: 20,19,21;
-    --backgroundsecondaryalt: 20,19,21;
-    --backgroundtertiary: 20,19,21;
-    --backgroundfloating: 20,19,21;
+    --textbrightest: 229,225,233;
+    --textbrighter: 229,225,233;
+    --backgroundprimary: 0,0,0;
+    --backgroundsecondary: 0,0,0;
+    --backgroundsecondaryalt: 0,0,0;
+    --backgroundtertiary: 0,0,0;
+    --backgroundfloating: 10,10,10;
     --brand-500: rgb(163,221,190);
-    --brand-560: rgb(195,192,255);
+    --brand-560: rgb(191,194,255);
     --button-filled-brand-background: linear-gradient(
         90deg,
         rgba(163,221,190, 0.92),
-        rgba(195,192,255, 0.88)
+        rgba(191,194,255, 0.88)
     );
     --button-filled-brand-background-hover: linear-gradient(
         90deg,
         rgba(163,221,190, 1),
-        rgba(195,192,255, 0.94)
+        rgba(191,194,255, 0.94)
     );
     --button-filled-brand-background-active: linear-gradient(
         90deg,
         rgba(163,221,190, 0.82),
-        rgba(195,192,255, 0.78)
+        rgba(191,194,255, 0.78)
     );
     --background-modifier-selected: rgba(163,221,190, 0.20);
     --background-modifier-active: rgba(163,221,190, 0.16);
@@ -109,32 +109,13 @@
 .theme-dark button[data-button-look="filled"][data-button-color="brand"],
 .theme-light button[data-button-look="filled"][data-button-color="brand"],
 .theme-dark button[class*="lookFilled"][class*="colorBrand"],
-.theme-light button[class*="lookFilled"][class*="colorBrand"],
-.theme-dark [class*="modeSelected"] [class*="link"],
-.theme-light [class*="modeSelected"] [class*="link"] {
+.theme-light button[class*="lookFilled"][class*="colorBrand"] {
     background: linear-gradient(
         90deg,
         rgba(163,221,190, 0.92),
-        rgba(195,192,255, 0.88)
+        rgba(191,194,255, 0.88)
     ) !important;
-    color: rgb(20,19,21) !important;
+    color: rgb(0,0,0) !important;
 }
 
-.theme-dark [aria-current="page"],
-.theme-light [aria-current="page"],
-.theme-dark [aria-selected="true"],
-.theme-light [aria-selected="true"],
-.theme-dark [aria-selected="true"][class*="item"],
-.theme-light [aria-selected="true"][class*="item"],
-.theme-dark [class*="selected"] [class*="layout"],
-.theme-light [class*="selected"] [class*="layout"],
-.theme-dark [class*="modeSelected"] [class*="link"],
-.theme-light [class*="modeSelected"] [class*="link"] {
-    background: linear-gradient(
-        90deg,
-        rgba(163,221,190, 0.28),
-        rgba(195,192,255, 0.22)
-    ) !important;
-    border-radius: 8px !important;
-}
 /* <<< PYWAL-GRADIENT-END <<< */

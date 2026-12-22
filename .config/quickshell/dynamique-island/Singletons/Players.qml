@@ -103,6 +103,51 @@ Singleton {
         root.manualActive = (p && list.indexOf(p) >= 0) ? p : null;
     }
 
+    function norm(s) { return String(s || "").toLowerCase().replace(/[^a-z0-9]/g, ""); }
+
+    /** Flux PipeWire d'un lecteur MPRIS : le nom de son entrée de bureau, son identité ou son nom D-Bus est comparé à ceux du flux
+     *  (application.name, binaire, id). Un navigateur donne un flux par onglet ; tous sont rendus. */
+    function streamsOf(p) {
+        var out = [];
+        if (!p) return out;
+        var db = (p.dbusName || "").replace(/^org\.mpris\.MediaPlayer2\./, "").replace(/\.instance\d+$/, "");
+        var cands = [norm(p.desktopEntry), norm(p.identity), norm(db)].filter(function (c) { return c.length >= 4; });
+        var st = AudioApps.streams;
+        for (var i = 0; i < st.length; i++) {
+            var pr = st[i].properties || {};
+            var keys = [pr["application.name"], pr["application.process.binary"], pr["application.id"], pr["pipewire.access.portal.app_id"]];
+            var hit = false;
+            for (var k = 0; k < keys.length && !hit; k++) {
+                var kk = norm(keys[k]);
+                if (kk.length < 4) continue;
+                for (var c = 0; c < cands.length; c++)
+                    if (kk === cands[c] || kk.indexOf(cands[c]) >= 0 || cands[c].indexOf(kk) >= 0) { hit = true; break; }
+            }
+            if (hit) out.push(st[i]);
+        }
+        return out;
+    }
+
+    /** Vrai si le volume du lecteur est à 0, ou s'il a au moins un flux audio et que tous sont muets ou à 0. */
+    function isMuted(p) {
+        if (p && p.volumeSupported && p.volume <= 0.001) return true;
+        var s = streamsOf(p);
+        if (s.length === 0) return false;
+        for (var i = 0; i < s.length; i++)
+            if (!(s[i].audio && (s[i].audio.muted || s[i].audio.volume <= 0.001))) return false;
+        return true;
+    }
+
+    /** Bascule vers un autre média : l'ancien est mis en pause, sauf s'il est muet (il continue alors de tourner, sans le son). */
+    function switchTo(p) {
+        var prev = root.active;
+        if (!p || list.indexOf(p) < 0 || p === prev) return;
+        root.select(p);
+        root.preferred = p;
+        if (prev && prev.isPlaying && prev.canPause && !root.isMuted(prev))
+            prev.pause();
+    }
+
     Instantiator {
         model: Mpris.players
         delegate: QtObject {
@@ -444,6 +489,24 @@ Singleton {
     function appIconFor(p) {
         if (!p)
             return "";
+        // Cache : la recherche parcourt toutes les entrées de bureau ; elle n'est refaite que si la liste des applis change.
+        var key = (p.desktopEntry || "") + "|" + (p.identity || "");
+        var c = root._iconCache;
+        if (key in c)
+            return c[key];
+        var r = root._appIconUncached(p);
+        if (DesktopEntries.applications.values.length > 0)
+            c[key] = r;
+        return r;
+    }
+
+    property var _iconCache: ({})
+    Connections {
+        target: DesktopEntries.applications
+        function onValuesChanged() { root._iconCache = ({}); }
+    }
+
+    function _appIconUncached(p) {
         var id = (p.desktopEntry && p.desktopEntry.length > 0) ? p.desktopEntry : (p.identity || "");
         if (id.length === 0)
             return "";

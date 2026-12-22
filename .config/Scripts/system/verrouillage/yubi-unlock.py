@@ -5,6 +5,7 @@
   tester        (terminal) déchiffre et vérifie ; active l'usage au démarrage
   session       (démarrage) PIN dans la carte de l'île ; code != 0 = méthode habituelle
   ouvrir        même chose à la main (clé branchée après coup)
+  ajouter-ssh NOM [CHEMIN]  (terminal) ajoute UNE clé SSH au coffre existant (PIN + toucher), sans tout refaire
   ajouter-usb   (terminal) ajoute les phrases des clés USB chiffrées branchées au coffre (PIN + toucher)
   usb DEV UUID  (île) déverrouille une clé USB chiffrée : PIN dans la carte de l'île, puis toucher ;
                 code 3 = pas possible (la carte de phrase de passe prend le relais), 1 = échec
@@ -32,7 +33,8 @@ RT = Path(os.environ.get("XDG_RUNTIME_DIR") or "/tmp")
 ILE = HOME / ".config/quickshell/dynamique-island"
 USB_UNLOCK = HOME / ".config/Scripts/system/sauvegarde/usb-unlock.sh"
 RP_ID = "yubi-unlock.your-user.local"
-CLES_SSH = {"admin": HOME / ".ssh/id_ed25519_admin", "vpn": HOME / ".ssh/id_ed25519_vpn"}
+CLES_SSH = {"admin": HOME / ".ssh/id_ed25519_admin", "vpn": HOME / ".ssh/id_ed25519_vpn",
+            "github": HOME / ".ssh/id_ed25519_github"}
 ESSAIS_PIN_PAR_LANCEMENT = 2
 SEUIL_PRUDENCE = 3  # essais restants sur la clé en dessous desquels le démarrage ne demande plus rien
 
@@ -480,7 +482,7 @@ def enregistrer():
 
     nonce, chiffre = chiffrer(secret, contenu)
     ecrire_coffre({"version": 1, "cred": b64(cred), "sel": b64(sel), "nonce": b64(nonce),
-                   "chiffre": b64(chiffre), "teste": False})
+                   "chiffre": b64(chiffre), "teste": False, "noms": sorted(contenu)})
     print(f"\nCoffre enregistré ({len(contenu)} élément(s)).")
     print("Vérifie-le maintenant : deverrouiller tester")
 
@@ -515,6 +517,11 @@ def tester():
         print(f"  {nom:14} {'OK' if bon else 'ÉCHEC'}")
         tout_bon &= bon
 
+    # Clés SSH présentes sur le disque mais sans phrase dans le coffre : le démarrage les redemanderait à la main.
+    absentes = [n for n, c in CLES_SSH.items() if c.exists() and f"ssh:{n}" not in contenu]
+    for n in absentes:
+        print(f"  {'ssh:' + n:14} ABSENT du coffre → deverrouiller ajouter-ssh {n}")
+    coffre["noms"] = sorted(contenu)  # noms seulement (jamais les secrets) : « statut » peut dire ce qui manque sans PIN
     coffre["teste"] = tout_bon
     ecrire_coffre(coffre)
     if not tout_bon:
@@ -523,6 +530,51 @@ def tester():
     noms = ", ".join("trousseau" if n == "trousseau" else f"clé USB {n.split(':', 1)[1][:8]}" if n.startswith("luks:")
                      else f"SSH {n.split(':', 1)[1]}" for n in contenu)
     notifier("Coffre prêt", noms)
+
+
+def cles_ssh_du_coffre():
+    """Clés ajoutées par « ajouter-ssh » : la liste (nom → chemin) est en clair dans coffre.json, les phrases non."""
+    coffre = lire_coffre() or {}
+    for nom, chemin in (coffre.get("ssh") or {}).items():
+        CLES_SSH.setdefault(nom, HOME / chemin)
+
+
+def ajouter_ssh(nom, chemin=None):
+    exiger_terminal()
+    coffre = lire_coffre()
+    if not coffre or not coffre.get("teste"):
+        raise Abandon("Pas de coffre testé : « deverrouiller enregistrer » puis « deverrouiller tester » d'abord.")
+    cle = Path(chemin).expanduser() if chemin else CLES_SSH.get(nom, HOME / f".ssh/id_ed25519_{nom}")
+    if not cle.is_absolute():
+        cle = HOME / cle
+    if not cle.exists():
+        raise Abandon(f"Clé introuvable : {cle}")
+    dev = exiger_cle()
+    phrase = getpass.getpass(f"Phrase de la clé SSH {nom} : ")
+    if not phrase:
+        raise Abandon("Annulé.")
+    if not phrase_ssh_correcte(cle, phrase):
+        raise Abandon("Phrase refusée.")
+    pin = getpass.getpass(f"Code PIN de la YubiKey ({essais_restants(dev)} essais restants) : ")
+    if not pin:
+        raise Abandon("Annulé.")
+    try:
+        contenu, secret = ouvrir_coffre_secret(coffre, dev, pin, lambda: print("  → touche la YubiKey", flush=True))
+    except Abandon:
+        raise
+    except Exception as e:
+        raise Abandon(erreur_fido(e)[1])
+    contenu[f"ssh:{nom}"] = phrase
+    nonce, chiffre = chiffrer(secret, contenu)
+    try:
+        relatif = str(cle.relative_to(HOME))
+    except ValueError:
+        relatif = str(cle)
+    ssh = dict(coffre.get("ssh") or {})
+    ssh[nom] = relatif
+    coffre.update(nonce=b64(nonce), chiffre=b64(chiffre), ssh=ssh, noms=sorted(contenu))
+    ecrire_coffre(coffre)
+    print(f"\nClé SSH {nom} ajoutée au coffre (le reste est inchangé). Elle se charge dès le prochain « deverrouiller ouvrir ».")
 
 
 def ajouter_usb():
@@ -686,6 +738,9 @@ def ouvrir(demarrage):
             repondre_demandes_en_attente(contenu["trousseau"])
         else:
             echecs.append("trousseau")
+    sans_phrase = [n for n in cles if f"ssh:{n}" not in contenu]
+    if sans_phrase:
+        notifier("YubiKey : clé SSH absente du coffre", f"{', '.join(sans_phrase)} : « deverrouiller ajouter-ssh <nom> »")
     for nom in cles:
         phrase = contenu.get(f"ssh:{nom}")
         if phrase and not charger_ssh(CLES_SSH[nom], phrase):
@@ -705,10 +760,17 @@ def statut():
     print(f"YubiKey   : {'branchée, ' + str(essais_restants(dev)) + ' essais de PIN' if dev else 'absente'}")
     print(f"trousseau : {'verrouillé' if col else 'ouvert'}")
     print(f"SSH       : {'à charger : ' + ', '.join(cles) if cles else 'clés chargées'}")
+    if coffre and coffre.get("noms"):
+        manque = [n for n, c in CLES_SSH.items() if c.exists() and f"ssh:{n}" not in coffre["noms"]]
+        print(f"coffre    : contient {', '.join(coffre['noms'])}")
+        if manque:
+            print(f"ATTENTION : sans phrase dans le coffre (demandées à la main au démarrage) : {', '.join(manque)}"
+                  f" → deverrouiller ajouter-ssh <nom>")
 
 
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
+    cles_ssh_du_coffre()
     try:
         if cmd == "enregistrer":
             enregistrer()
@@ -719,6 +781,8 @@ def main():
         elif cmd == "ouvrir":
             (RT / "yubi-unlock.declined").unlink(missing_ok=True)
             return ouvrir(demarrage=False)
+        elif cmd == "ajouter-ssh" and len(sys.argv) in (3, 4):
+            ajouter_ssh(sys.argv[2], sys.argv[3] if len(sys.argv) == 4 else None)
         elif cmd == "ajouter-usb":
             ajouter_usb()
         elif cmd == "usb" and len(sys.argv) == 4:

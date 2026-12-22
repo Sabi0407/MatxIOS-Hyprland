@@ -10,7 +10,7 @@ import "../Singletons"
  *  - Caméra : état (Camera.qml), coupée à chaque ouverture de session
  *    (ligne modprobe -r de autostart.lua, via hypr-autostart.py).
  *  - YubiKey : verrouillage au retrait (yubikey-lock-watch.service) et
- *    nettoyage (clés SSH effacées : yubikey-watch.service).
+ *    nettoyage (clés SSH effacées, trousseau refermé, clés USB chiffrées reverrouillées : yubikey-watch.service).
  *  - Notifications : contenu masqué (automatique pendant un partage d'écran).
  */
 Column {
@@ -95,6 +95,7 @@ Column {
             }
         }
         SettingsRow {
+            info: "La caméra est coupée à chaque ouverture de session ; F10 ou Super+F10 la rallume."
             name: "Couper à chaque démarrage"
             icon: "lock"
             LinkToggle {
@@ -119,12 +120,13 @@ Column {
         title: "Mots de passe copiés"
         note: "Une copie faite depuis Proton Pass, Vaultwarden, Bitwarden ou KeePassXC (ou annoncée comme sensible par l'application) n'entre jamais dans l'historique du presse-papier, et le presse-papier est vidé après ce délai, sauf si vous avez copié autre chose entre-temps. Un gestionnaire dans une extension de navigateur n'est reconnu que si le titre de l'onglet le montre (coffre Vaultwarden)."
         SettingsRow {
+            info: "Un mot de passe copié est effacé du presse-papiers après ce délai."
+            flag: "clipSecretSec"
             name: "Vider le presse-papier après"
             status: Flags.clipSecretSec > 0 ? Flags.clipSecretSec + " secondes" : "désactivé"
             icon: "clipboard"
             last: true
-            SettingsSeg {
-                plain: true
+            ReglagesSelect {
                 options: [{ label: "Non", value: 0 }, { label: "15 s", value: 15 }, { label: "30 s", value: 30 }, { label: "60 s", value: 60 }]
                 value: Flags.clipSecretSec
                 onPicked: (v) => Flags.clipSecretSec = v
@@ -139,6 +141,7 @@ Column {
         folded: true
 
         SettingsRow {
+            info: "Retirer la YubiKey verrouille aussitôt la session."
             name: "Verrouiller l'écran"
             icon: "lock"
             LinkToggle {
@@ -147,7 +150,8 @@ Column {
             }
         }
         SettingsRow {
-            name: "Effacer les clés SSH"
+            info: "Retirer la YubiKey referme aussi le trousseau, oublie les clés SSH chargées et démonte les clés USB chiffrées."
+            name: "Fermer trousseau, clés SSH et USB"
             icon: "lock-round"
             last: true
             LinkToggle {

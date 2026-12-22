@@ -181,22 +181,11 @@ Capsule {
                         color: Torrents.isError(row.modelData) ? Theme.stateBad
                             : Torrents.isStalled(row.modelData) ? Theme.vermLit : Theme.faint
                         font.family: Theme.font
-                        font.pixelSize: 9.5 * tb.s
+                        font.pixelSize: 10 * tb.s
                         font.features: { "tnum": 1 }
                     }
                     // Style Material : barre en onde ; sinon la fine barre droite.
-                    WavyBar {
-                        visible: Ui.material
-                        width: parent.width
-                        height: 10 * tb.s
-                        s: tb.s
-                        value: Math.min(1, row.modelData.p)
-                        fill: Torrents.isStopped(row.modelData) ? Theme.iconDim : Theme.vermLit
-                        flowing: !Torrents.isStopped(row.modelData) && !Torrents.isError(row.modelData)
-                        animated: false
-                    }
                     Rectangle {
-                        visible: !Ui.material
                         width: parent.width
                         height: 2.5 * tb.s
                         radius: height / 2

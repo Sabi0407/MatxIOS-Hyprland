@@ -56,8 +56,13 @@ require("configs.comportement")
 require("configs.keybindings")
 require("configs.island-bounds")
 require("configs.scratch-follow")
-require("configs.portable-inactif")
+-- require("configs.portable-inactif")  -- coupé le 16/12/2026 : ne plus assombrir l'écran interne quand on travaille sur l'externe
 require("configs.secousse-curseur")
+require("configs.perf-flou")
+require("configs.urgence")
+require("configs.ombre-adaptative")
+require("configs.positions-flottantes")
+require("configs.super-raccourcis")
 
 -- Applications au démarrage
 require("configs.autostart")

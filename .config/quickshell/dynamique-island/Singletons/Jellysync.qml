@@ -10,13 +10,11 @@ Singleton {
     property string srcDir: ""
     property bool paused: false
     property var current: ({})
-    property var last: null
     property int queueCount: 0
     property var queue: []
     property real queueTotalGb: 0
     property var quarantine: []
     property var down: []
-    property string notifyLevel: ""
     property var history: []
     property bool active: false
     property real sessionStart: 0
@@ -25,6 +23,8 @@ Singleton {
     property string sortMode: ""
     property string restoreScript: ""
     property var speedSamples: []
+    property real speedNow: 0
+    function catColor(cat) { return 0; }
     function reload() { return 0; }
     function pidOf() { return 0; }
     function reloadHistory() { return 0; }

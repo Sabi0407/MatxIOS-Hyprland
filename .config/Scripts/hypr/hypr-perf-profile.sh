@@ -38,14 +38,10 @@ apply_battery() {
 }
 
 apply_desk() {
-  apply_kw animations:enabled 1
-  apply_kw decoration:blur:enabled true
-  apply_kw decoration:blur:passes 3
-  apply_kw decoration:blur:size 7
-  apply_kw general:gaps_in 5
-  apply_kw general:gaps_out 10
-  apply_kw general:border_size 3
+  # Profil « bureau » = la configuration telle qu'écrite (look.lua, Réglages) : on la recharge au lieu de réappliquer des
+  # valeurs figées ici (flou 7, bordure 3…) qui ne correspondaient plus à la config (flou 14, bordure 2).
   printf 'desk\n' > "$STATE_FILE"
+  "$HOME/.config/Scripts/hypr/hypr-safe-reload.sh" reload >/dev/null 2>&1 || true
   notify "Profil Hyprland" "Mode bureau activé"
 }
 
@@ -75,9 +71,10 @@ case "$PROFILE" in
   desk|performance) apply_desk ;;
   toggle) toggle_profile ;;
   restore)
+    # Au démarrage la configuration est déjà chargée : seul le profil batterie est à remettre.
     case "$(current_profile)" in
       battery) apply_battery ;;
-      *) apply_desk ;;
+      *) ;;
     esac
     ;;
   status) print_status ;;

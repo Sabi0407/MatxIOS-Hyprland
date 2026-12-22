@@ -154,7 +154,7 @@ PillSurface {
                     text: Weather.city.length ? Weather.city : "definir ville"
                     color: cityArea.containsMouse ? Theme.subtle : Theme.dim
                     font.family: Theme.font
-                    font.pixelSize: 9.5 * root.s
+                    font.pixelSize: 10 * root.s
                     font.weight: Font.DemiBold
                     font.capitalization: Font.AllUppercase
                     font.letterSpacing: 0.8 * root.s
@@ -185,7 +185,7 @@ PillSurface {
                     verticalAlignment: TextInput.AlignVCenter
                     color: Theme.cream
                     font.family: Theme.font
-                    font.pixelSize: 9.5 * root.s
+                    font.pixelSize: 10 * root.s
                     font.weight: Font.DemiBold
                     font.capitalization: Font.AllUppercase
                     font.letterSpacing: 0.8 * root.s
@@ -286,7 +286,7 @@ PillSurface {
                                             text: [sugRow.modelData.admin1, sugRow.modelData.country].filter(function(x) { return x && x.length; }).join(", ")
                                             color: Qt.alpha(Theme.cream, 0.55)
                                             font.family: Theme.font
-                                            font.pixelSize: 8.5 * root.s
+                                            font.pixelSize: 10 * root.s
                                             font.weight: Font.Medium
                                             elide: Text.ElideRight
                                         }
@@ -337,7 +337,7 @@ PillSurface {
                         text: "Ressenti " + Weather.tempText(Weather.apparentNow)
                         color: Theme.faint
                         font.family: Theme.font
-                        font.pixelSize: 9.5 * root.s
+                        font.pixelSize: 10 * root.s
                         font.weight: Font.Medium
                         font.features: { "tnum": 1 }
                     }
@@ -423,7 +423,7 @@ PillSurface {
                 text: "Connexion impossible · " + (Weather.lastFetchMs > 0 ? ("dernieres donnees " + Weather.updatedLabel()) : "aucune donnee")
                 color: Theme.vermLit
                 font.family: Theme.font
-                font.pixelSize: 9.5 * root.s
+                font.pixelSize: 10 * root.s
                 wrapMode: Text.Wrap
             }
 
@@ -477,7 +477,7 @@ PillSurface {
                     text: "PROCHAINES HEURES"
                     color: Theme.faint
                     font.family: Theme.font
-                    font.pixelSize: 8.5 * root.s
+                    font.pixelSize: 10 * root.s
                     font.weight: Font.DemiBold
                     font.capitalization: Font.AllUppercase
                     font.letterSpacing: 1.2 * root.s
@@ -499,7 +499,7 @@ PillSurface {
                             text: hourRow.modelData.hour + "h"
                             color: Theme.dim
                             font.family: Theme.font
-                            font.pixelSize: 9.5 * root.s
+                            font.pixelSize: 10 * root.s
                             font.weight: Font.Medium
                             font.features: { "tnum": 1 }
                         }
@@ -517,7 +517,7 @@ PillSurface {
                             text: Weather.labelFor(hourRow.modelData.code)
                             color: Theme.subtle
                             font.family: Theme.font
-                            font.pixelSize: 9.5 * root.s
+                            font.pixelSize: 10 * root.s
                             font.weight: Font.Medium
                             elide: Text.ElideRight
                         }
@@ -529,7 +529,7 @@ PillSurface {
                             text: hourRow.modelData.rain + "%"
                             color: Theme.subtle
                             font.family: Theme.font
-                            font.pixelSize: 9 * root.s
+                            font.pixelSize: 10 * root.s
                             font.weight: Font.Medium
                             font.features: { "tnum": 1 }
                         }
@@ -575,7 +575,7 @@ PillSurface {
                         text: "PROCHAINS JOURS"
                         color: daysArea.containsMouse ? Theme.subtle : Theme.faint
                         font.family: Theme.font
-                        font.pixelSize: 8.5 * root.s
+                        font.pixelSize: 10 * root.s
                         font.weight: Font.DemiBold
                         font.letterSpacing: 1.2 * root.s
                     }
@@ -646,7 +646,7 @@ PillSurface {
                             text: dayRow.modelData.rain + "%"
                             color: Theme.faint
                             font.family: Theme.font
-                            font.pixelSize: 9.5 * root.s
+                            font.pixelSize: 10 * root.s
                             font.weight: Font.Medium
                             font.features: { "tnum": 1 }
                         }
@@ -700,7 +700,7 @@ PillSurface {
                     text: "VILLES SUIVIES"
                     color: Theme.faint
                     font.family: Theme.font
-                    font.pixelSize: 8.5 * root.s
+                    font.pixelSize: 10 * root.s
                     font.weight: Font.DemiBold
                     font.letterSpacing: 1.2 * root.s
                 }
@@ -748,7 +748,7 @@ PillSurface {
                                         : Weather.labelFor(cityRow.modelData.code)
                                     color: cityRow.modelData.level > 0 ? Theme.flameGlow : Theme.faint
                                     font.family: Theme.font
-                                    font.pixelSize: 9 * root.s
+                                    font.pixelSize: 10 * root.s
                                 }
                             }
                         }

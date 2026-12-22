@@ -106,7 +106,7 @@ Capsule {
                 + (cb.c.bps > 0 ? " · " + Copies.fmtRate(cb.c.bps) : "")
             color: Theme.faint
             font.family: Theme.font
-            font.pixelSize: 9.5 * cb.s
+            font.pixelSize: 10 * cb.s
             font.features: { "tnum": 1 }
         }
         Rectangle {

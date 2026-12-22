@@ -227,7 +227,7 @@ PillSurface {
                         text: tile.modelData.label
                         color: tile.holding ? Theme.flameCore : Theme.cream
                         font.family: Theme.font
-                        font.pixelSize: 9.2 * root.s
+                        font.pixelSize: 10 * root.s
                         font.weight: Font.DemiBold
                     }
                 }
@@ -237,7 +237,9 @@ PillSurface {
                     onConfirmed: root.run(tile.modelData)
                 }
 
+                transform: PressScale { item: tile; pressed: tileArea.pressed }
                 MouseArea {
+                    id: tileArea
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor

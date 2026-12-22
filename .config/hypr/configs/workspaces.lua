@@ -15,3 +15,22 @@ hl.workspace_rule({ workspace = 7,  monitor = "HDMI-A-1" })
 hl.workspace_rule({ workspace = 8,  monitor = "HDMI-A-1" })
 hl.workspace_rule({ workspace = 9,  monitor = "HDMI-A-1" })
 hl.workspace_rule({ workspace = 10, monitor = "HDMI-A-1" })
+
+-- Une seule fenêtre (tuilée) sur le bureau : marges extérieures réduites (10 → 6 px) pour gagner de la place.
+-- Les marges intérieures n'ont pas d'effet avec une fenêtre seule.
+hl.workspace_rule({ workspace = "w[tv1]", gaps_out = 6 })
+
+-- Disposition propre à chaque bureau (dwindle / master / scrolling), choisie avec Super+Y et mémorisée par toggle-layout.sh.
+-- Un bureau absent du fichier garde la disposition générale (look.lua).
+do
+    local f = io.open((os.getenv("HOME") or "") .. "/.config/hypr/configs/runtime/layouts-bureaux.tsv", "r")
+    if f then
+        for ligne in f:lines() do
+            local n, l = ligne:match("^(%d+)\t(%a+)$")
+            if n and (l == "dwindle" or l == "master" or l == "scrolling") then
+                hl.workspace_rule({ workspace = tonumber(n), layout = l })
+            end
+        end
+        f:close()
+    end
+end

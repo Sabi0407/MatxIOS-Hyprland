@@ -36,7 +36,7 @@ Item {
 
     /** Bord gauche occupé par la capsule média (0 : aucune). */
     readonly property real leftUsed: Math.min(0,
-        pill.mediaBubbleItem.shown ? pill.mediaBubbleItem.x : 0)
+        pill.mediaBubbleItem.shown ? pill.mediaBubbleItem.anchorX : 0)
     /** Qui regarde Jellyfin : à gauche de tout le reste, se déplie au survol. */
     WatchBubble {
         id: watchBubble
@@ -49,7 +49,8 @@ Item {
     /** Chaîne de droite : wifi → réseau saturé → enregistrement → partage
      *  d'écran ; chaque capsule se cale après la précédente
      *  visible. */
-    readonly property real rEndWifi: pill.wifiBubbleItem.shown ? pill.wifiBubbleItem.x + pill.wifiBubbleItem.width : pill.width
+    readonly property real rEndWifi: pill.netAttached ? netSpeedBubble.x + netSpeedBubble.width + 11 * pill.s
+        : pill.wifiBubbleItem.shown ? pill.wifiBubbleItem.x + pill.wifiBubbleItem.width + 9 * pill.s : pill.width
     NetHogBubble {
         id: hogBubble
         s: pill.s
@@ -115,6 +116,36 @@ Item {
         shown: !pill.fullscreenMon && ScreenShare.active
         x: root.flowX("share")
         row: root.flowRow("share")
+    }
+    /** Transferts (Complet) : bulle ronde à anneau, à la place du texte qui allongeait l'île. */
+    XferBubble {
+        id: xferBubble
+        bigger: true
+        keepOnHide: true
+        masked: pill.xferMasked
+        s: pill.s
+        restH: pill.restH
+        shown: !pill.fullscreenMon && !pill.stripBar && Flags.xferIsland && Activity.count > 0 && pill.monFocusedOrOnly
+        x: root.flowX("xfer")
+        row: root.flowRow("xfer")
+    }
+    /** Bubble : mode nuit / Ne pas déranger. */
+    StatusBubble {
+        id: statusBubble
+        s: pill.s
+        restH: pill.restH
+        shown: !pill.fullscreenMon && !pill.v2 && !pill.stripBar && (NightLight.warmNow || Flags.dnd)
+        x: root.flowX("status")
+        row: root.flowRow("status")
+    }
+    /** Bubble : micro / caméra utilisés. */
+    PrivacyBubble {
+        id: privacyBubble
+        s: pill.s
+        restH: pill.restH
+        shown: !pill.fullscreenMon && !pill.v2 && !pill.stripBar && (MicUse.active || Camera.inUse)
+        x: root.flowX("privacy")
+        row: root.flowRow("privacy")
     }
     // La progression des mises à jour n'est plus une bulle de l'île : elle apparaît comme une notification (barre de progression), voir island-update.sh.
     /** Rappel : pas de sauvegarde USB réussie depuis 7 jours. */
@@ -226,10 +257,13 @@ Item {
      * plus large seulement après 4 s ; rien ne bouge pendant le survol d'une
      * bulle (une bulle qui se déplie ne saute pas sous la souris).
      */
-    readonly property var flowOrder: ["rec", "share", "stack", "dl", "tor", "copy", "extract", "backup"]
+    readonly property var flowOrder: ["rec", "privacy", "status", "xfer", "share", "stack", "dl", "tor", "copy", "extract", "backup"]
     function flowItem(id) {
         switch (id) {
         case "rec": return pill.recBubbleItem;
+        case "xfer": return xferBubble;
+        case "status": return statusBubble;
+        case "privacy": return privacyBubble;
         case "stack": return stackBubble;
         case "share": return shareBubble;
         case "dl": return dlBubble;
@@ -363,10 +397,14 @@ Item {
         forceVisible: pill.v2
         s: pill.s
         restH: pill.restH
-        shown: pill.netWanted
-        covered: pill.netCovered
+        shown: pill.netWanted && (!pill.stripBar || pill.netAttached)
+        covered: !pill.stripBar && pill.netCovered
+        // Soudé à l'encoche : bord gauche droit, pas d'ondulation, même arrondi en bas à droite qu'elle.
+        waveAmp: wavy && shown && !pill.netAttached ? 1.3 * s : 0
+        bottomLeftRadius: pill.netAttached && !open ? 0 : radius
+        bottomRightRadius: pill.netAttached && !open ? Math.min(height / 2, 19 * s) : radius
         coverStrip: pill.netCoverStrip
-        // Bande : collé au bord droit de l'écran, sans marge.
-        x: Math.round(root.screenW - pill.x - (pill.stripBar ? 0 : 16 * pill.s) - width)
+        // Barre : soudé au bord droit de l'encoche ; sinon dans le coin haut droit.
+        x: pill.stripBar ? pill.width - 1 : Math.round(root.screenW - pill.x - 16 * pill.s - width)
     }
 }

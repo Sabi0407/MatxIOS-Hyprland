@@ -41,6 +41,11 @@ before=$(cliphist list 2>/dev/null | head -n 1 | cut -f1)
 cliphist store
 after=$(cliphist list 2>/dev/null | head -n 1 | cut -f1)
 [ -n "$after" ] && [ "$after" != "$before" ] || exit 0
+# Heure de la copie (en-têtes « Aujourd'hui / Hier » et « il y a 3 min » du presse-papiers de l'île).
+T="$(dirname "$F")/clip-times.tsv"
+mkdir -p "$(dirname "$T")"
+printf '%s\t%s\n' "$after" "$(date +%s)" >> "$T"
+prune "$T"
 # Capture d'écran (scripts/shot-copy.sh a noté l'heure juste avant la copie) : l'OCR de l'historique n'est proposé que pour elles.
 M="${XDG_STATE_HOME:-$HOME/.local/state}/dynamique-island/clip-shot-marker"
 if [ -f "$M" ]; then

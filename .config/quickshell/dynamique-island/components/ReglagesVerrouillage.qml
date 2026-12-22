@@ -131,13 +131,10 @@ Column {
                         item.wallSource = Qt.binding(function () { return page.wallIsImage ? "file://" + page.wallFile : ""; });
                     }
                 }
-                Text {
+                ReglagesNote {
                     anchors.centerIn: parent
                     visible: previewLoader.status === Loader.Error
                     text: "Aperçu indisponible"
-                    color: Theme.subtle
-                    font.family: Theme.fontUi
-                    font.pixelSize: 12
                 }
             }
         }
@@ -249,10 +246,12 @@ Column {
         note: "Appliqué au prochain verrouillage."
 
         SettingsRow {
+            info: "Image affichée derrière l'écran verrouillé."
             name: "Image de fond"
             icon: "image"
             last: true
-            ReglagesSelect {
+            SettingsSeg {
+                plain: true
                 options: [{ label: "Capture floutée", value: "screenshot" }, { label: "Fond d'écran", value: "wallpaper" }]
                 value: page.view.bg
                 onPicked: (v) => page.setOpt("bg", v)
@@ -265,6 +264,7 @@ Column {
         title: "Sécurité"
 
         SettingsRow {
+            info: "Ouvre Verrouillage › Confidentialité."
             name: "Caméra, YubiKey"
             icon: "camera"
             last: true
@@ -282,6 +282,7 @@ Column {
         title: "Quand tu t'absentes"
 
         SettingsRow {
+            info: "Éteint le rétroéclairage du clavier après ce temps sans activité."
             name: "Éteindre le clavier rétroéclairé"
             icon: "keyboard"
             ReglagesSelect{
@@ -291,6 +292,7 @@ Column {
             }
         }
         SettingsRow {
+            info: "Verrouille la session après ce temps sans activité."
             name: "Verrouiller"
             icon: "lock"
             ReglagesSelect{
@@ -300,6 +302,7 @@ Column {
             }
         }
         SettingsRow {
+            info: "Éteint l'écran après ce temps sans activité."
             name: "Éteindre l'écran"
             status: page.idle.dpms ? "Après le verrouillage (au total : " + page.dur(page.idle.dpms) + ")" : ""
             icon: "monitor"
@@ -319,6 +322,7 @@ Column {
             }
         }
         SettingsRow {
+            info: "Met le PC en veille après ce temps sans activité, sur batterie."
             name: "Veille sur batterie"
             icon: "battery"
             ReglagesSelect{
@@ -328,6 +332,7 @@ Column {
             }
         }
         SettingsRow {
+            info: "Met le PC en veille après ce temps sans activité, sur secteur."
             name: "Veille sur secteur"
             icon: "bolt"
             last: true

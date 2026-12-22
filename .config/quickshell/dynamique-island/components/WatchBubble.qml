@@ -103,7 +103,7 @@ Capsule {
                         text: modelData.transcode ? "TRANSCODAGE" : "DIRECT"
                         color: modelData.transcode ? Theme.stateMid : Theme.stateGood
                         font.family: Theme.font
-                        font.pixelSize: 8 * wb.s
+                        font.pixelSize: 10 * wb.s
                         font.weight: Font.DemiBold
                         font.letterSpacing: 0.6 * wb.s
                     }
@@ -115,7 +115,7 @@ Capsule {
                         + (modelData.paused ? " · en pause" : "")
                     color: Theme.faint
                     font.family: Theme.font
-                    font.pixelSize: 9.5 * wb.s
+                    font.pixelSize: 10 * wb.s
                 }
                 Rectangle {
                     width: parent.width

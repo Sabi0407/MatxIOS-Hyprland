@@ -27,6 +27,7 @@ Column {
             : "Aucun écran externe branché : ces réglages s'appliqueront dès qu'il le sera."
 
         SettingsRow {
+            flag: "extUiScale"
             name: "Échelle"
             status: Flags.extUiScale > 0 ? "" : "Comme le portable"
             info: "Taille de l'île, du dock et des coins sur l'écran externe."
@@ -39,6 +40,7 @@ Column {
             }
         }
         SettingsRow {
+            flag: "extTopGap"
             name: "Marge du haut"
             status: Flags.extTopGap >= 0 ? "" : "Comme le portable"
             info: "Distance entre l'île et le bord de l'écran externe."
@@ -51,6 +53,7 @@ Column {
             }
         }
         SettingsRow {
+            info: "Reprend sur l'écran externe les mêmes réglages d'île que sur le portable."
             name: "Comme le portable"
             status: page.custom ? "Rétablit l'échelle et la marge du portable" : "Déjà identique"
             icon: "refresh"

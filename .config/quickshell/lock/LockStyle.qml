@@ -52,13 +52,11 @@ Scope {
     // Profil de l'écran externe (Réglages › Bureau) : mêmes clés que Flags.ext… de l'île ; 0 / -1 = comme le portable.
     property real extUiScale: 0
     property real extTopGap: -1
-    property bool extClockSeconds: true
-    property string extLockSeconds: "auto"
     function isExternal(name) { return !!name && name !== "eDP-1" && name.indexOf("HEADLESS") !== 0; }
     function scaleFor(name) { return (isExternal(name) && extUiScale > 0) ? extUiScale : uiScale; }
     function gapFor(name) { return (isExternal(name) && extTopGap >= 0) ? extTopGap : topGap; }
-    function clockSecondsFor(name) { return isExternal(name) ? extClockSeconds : clockSeconds; }
-    function showSecondsFor(name) { return (isExternal(name) && extLockSeconds !== "auto") ? extLockSeconds === "on" : showSeconds; }
+    function clockSecondsFor(name) { return clockSeconds; }
+    function showSecondsFor(name) { return showSeconds; }
     /** Police « Android » du style Material : Google Sans si installée, sinon Roboto Flex, sinon Roboto. */
     readonly property string androidFont: {
         var fams = Qt.fontFamilies();
@@ -100,8 +98,6 @@ Scope {
                 root.clockSeconds = j.clockSeconds === true;
                 if (j.extUiScale !== undefined) root.extUiScale = j.extUiScale;
                 if (j.extTopGap !== undefined) root.extTopGap = j.extTopGap;
-                if (j.extClockSeconds !== undefined) root.extClockSeconds = j.extClockSeconds === true;
-                if (j.extLockSeconds) root.extLockSeconds = j.extLockSeconds;
                 if (j.mainDisplay) root.mainDisplay = j.mainDisplay;
             } catch (e) {}
             if ((Quickshell.env("QS_LOCK_FACE") || "") !== "") root.mainDisplay = Quickshell.env("QS_LOCK_FACE");   // essais : stripmin | minimal | dynamicv2

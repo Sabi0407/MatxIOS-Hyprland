@@ -8,7 +8,7 @@ PanelWindow {
     id: win
 
     readonly property bool wanted: (DockPins.dock || DockPins.sound || DockPins.capture)
-    readonly property real gap: DockPins.floating && win.screen ? 0 * Flags.gapFor(win.screen.name) * (win.screen.height / 1080) * Flags.scaleFor(win.screen.name) : 0
+    readonly property real gap: DockPins.floating && win.screen ? 8 * Flags.gapFor(win.screen.name) * (win.screen.height / 1080) * Flags.scaleFor(win.screen.name) : 0
     readonly property int place: Math.round(56 * DockPins.zoomFor(win.screen) + win.gap) + 2
 
     screen: DockPins.screen

@@ -11,7 +11,7 @@ import "../Singletons"
 Item {
     id: root
 
-    readonly property bool busy: rainItem.opacity > 0.01 || snowItem.opacity > 0.01 || fogItem.opacity > 0.01 || flash.opacity > 0.01
+    readonly property bool busy: rainItem.opacity > 0.01 || snowItem.opacity > 0.01 || fogItem.opacity > 0.01 || seasonItem.opacity > 0.01 || flash.opacity > 0.01
 
     // --- BROUILLARD (sous la pluie) ---
     Item {
@@ -69,7 +69,7 @@ Item {
     Item {
         id: snowItem
         anchors.fill: parent
-        opacity: SkyFx.snow ? 1 : 0
+        opacity: (SkyFx.snow || Season.fx === "noel") ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Motion.ms(2500); easing.type: Easing.InOutQuad } }
 
         property real clock: 0
@@ -86,6 +86,34 @@ Item {
             property real wind: Flags.weatherSnowWind
             property size res: Qt.size(width, height)
             fragmentShader: Qt.resolvedUrl("../shaders/snow.frag.qsb")
+        }
+    }
+
+    // --- SAISON : feuilles, pétales, confettis, braises (la neige de Noël passe par la couche ci-dessus) ---
+    Item {
+        id: seasonItem
+        anchors.fill: parent
+        readonly property bool on: Season.active && Season.fx !== "noel"
+        opacity: on ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: Motion.ms(2500); easing.type: Easing.InOutQuad } }
+        // Dernière saison jouée : la pièce reste dessinée pendant le fondu de sortie.
+        property string held: "automne"
+        onOnChanged: if (on) held = Season.fx
+
+        property real clock: 0
+        NumberAnimation on clock {
+            running: seasonItem.opacity > 0.01
+            from: 0; to: 3600; duration: 3600000; loops: Animation.Infinite
+        }
+        ShaderEffect {
+            anchors.fill: parent
+            visible: seasonItem.opacity > 0.01
+            property real time: seasonItem.clock
+            property real density: seasonItem.held === "nouvelan" ? 0.30 : 0.22
+            property real alpha: 0.9
+            property real kind: Season.shaderKind(seasonItem.held) === undefined ? 0 : Season.shaderKind(seasonItem.held)
+            property size res: Qt.size(width, height)
+            fragmentShader: Qt.resolvedUrl("../shaders/season.frag.qsb")
         }
     }
 

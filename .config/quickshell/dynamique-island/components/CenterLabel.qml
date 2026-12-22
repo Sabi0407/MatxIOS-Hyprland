@@ -19,7 +19,7 @@ Item {
         text: lab.text
         color: Theme.faint
         font.family: Theme.font
-        font.pixelSize: 9 * lab.s
+        font.pixelSize: 10 * lab.s
         font.weight: Font.Medium
         font.capitalization: Font.AllUppercase
         font.letterSpacing: 1 * lab.s

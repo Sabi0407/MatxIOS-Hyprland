@@ -98,6 +98,7 @@ ReglagesGroupe {
         }
     }
     SettingsRow {
+        info: "Remet les boutons du dock dans leur ordre d'origine."
         last: true
         name: "Disposition par défaut"
         icon: "refresh"

@@ -5,11 +5,13 @@ function pad2(n) {
     return String(n).padStart(2, "0");
 }
 
-/** "m:ss" for a duration in seconds; 0 and below read as "0:00". */
+/** "m:ss" for a duration in seconds, "h:mm:ss" from one hour up (jamais 65:03) ; 0 and below read as "0:00". */
 function fmtDuration(sec) {
     if (!(sec > 0))
         return "0:00";
     var t = Math.floor(sec);
+    if (t >= 3600)
+        return Math.floor(t / 3600) + ":" + pad2(Math.floor((t % 3600) / 60)) + ":" + pad2(t % 60);
     return Math.floor(t / 60) + ":" + pad2(t % 60);
 }
 
@@ -68,4 +70,21 @@ function ago(iso) {
     if (m < 24 * 60) return "il y a " + Math.round(m / 60) + " h";
     return ("0" + d.getDate()).slice(-2) + "/" + ("0" + (d.getMonth() + 1)).slice(-2)
         + " " + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
+}
+
+/** Gigaoctets : « 3,5 Go », « 120 Go », « 1,3 To » (virgule décimale). */
+function fmtGb(g) {
+    return g >= 1000 ? (g / 1024).toFixed(1).replace(".", ",") + " To"
+        : g.toFixed(g >= 100 ? 0 : 1).replace(".", ",") + " Go";
+}
+
+/** Nombre à `n` décimales, virgule décimale : « 29,1 ». */
+function dec(v, n) {
+    return v.toFixed(n).replace(".", ",");
+}
+
+/** Nom du fichier (ou du dossier) d'un chemin : « /a/b/c.mp4 » → « c.mp4 ». */
+function baseName(p) {
+    p = String(p || "");
+    return p.substring(p.lastIndexOf("/") + 1);
 }

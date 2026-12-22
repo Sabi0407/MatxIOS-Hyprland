@@ -953,6 +953,13 @@ ramener_fenetres_externe_sur_portable() {
     ws_cible="$(head -n1 "$FICHIER_WORKSPACES_PORTABLE" 2>/dev/null || true)"
     workspace_id_valide "$ws_cible" || ws_cible=1
   fi
+  # 900+ : bureau vide de Super+D. Viser le bureau qu'il masque, sinon les fenêtres y restent introuvables.
+  if (( ws_cible > 900 )); then
+    local etat="${XDG_RUNTIME_DIR:-/tmp}/hypr_showdesktop/$ECRAN_PORTABLE"
+    ws_cible="$(cat "$etat" 2>/dev/null || true)"
+    workspace_id_valide "$ws_cible" || ws_cible=1
+    rm -f "$etat"
+  fi
   [[ "$ws_ext" != "$ws_cible" ]] || return 0
   while read -r addr; do
     [[ -n "$addr" ]] || continue

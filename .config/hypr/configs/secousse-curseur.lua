@@ -1,9 +1,9 @@
 -- Souris secouée = anneaux autour du curseur (l'île, CursorFinder.qml) pour le retrouver, surtout avec deux écrans.
 -- Détection : sur ~0,5 s, un chemin long (> 1400 px) qui revient près de son point de départ avec au moins 3 inversions de
 -- sens horizontales. Un geste normal (traverser l'écran) fait un grand déplacement net et aucune inversion : pas de déclenchement.
--- Lua natif : une lecture de la position toutes les 30 ms, un process seulement quand la secousse est détectée.
+-- Lua natif : une lecture de la position toutes les 40 ms (30 ms avant le 22/12/2026 : 25 réveils par seconde au lieu de 33), un process seulement quand la secousse est détectée.
 -- Désactivable : "cursorFinder": false dans flags.json de l'île.
-local PERIODE, FENETRE = 30, 16          -- ms entre deux lectures, nombre de lectures gardées (~0,5 s)
+local PERIODE, FENETRE = 40, 12          -- ms entre deux lectures, nombre de lectures gardées (~0,5 s)
 local CHEMIN_MIN, NET_MAX, INVERSIONS = 1400, 350, 3
 local PAUSE = 2.0                        -- s minimum entre deux déclenchements
 local hist, dernier = {}, 0

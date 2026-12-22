@@ -229,3 +229,46 @@ dialog window {
 .thunar statusbar {
     padding: 4px 14px;
 }
+
+/* Barre latérale en carte arrondie, détachée des bords (16/12/2026). Le fond est porté par la carte et la vue
+   intérieure est transparente : GTK 3 ne découpe pas les enfants aux coins arrondis. */
+.thunar .sidebar {
+    margin: 8px 6px 8px 8px;
+    padding: 6px 2px;
+    border-radius: 16px;
+    border: none;
+}
+window.thunar .sidebar .view:not(:selected) {
+    background-color: transparent;
+}
+.thunar paned > separator {
+    background-color: transparent;
+}
+
+/* Fenêtre d'un seul bloc : plus de traits entre la barre d'outils, la barre latérale et les fichiers (16/12/2026). */
+.thunar toolbar, .thunar scrolledwindow, .thunar frame > border, .thunar notebook, .thunar statusbar, .thunar statusbar frame > border {
+    border: none;
+    box-shadow: none;
+}
+.thunar separator {
+    background-color: transparent;
+    background-image: none;
+    border: none;
+}
+.thunar toolbar entry {
+    border-radius: 999px;
+    padding-left: 14px;
+    padding-right: 14px;
+}
+/* Barre d'état : texte discret, sans bande (GTK 3 ne sait pas la réduire à une pastille à droite). */
+.thunar statusbar {
+    background-color: transparent;
+    opacity: 0.7;
+}
+/* Sélecteur de vue (grille ▾) : sans pastille sombre, comme les autres boutons de la barre. */
+.thunar toolbar button:not(:hover):not(:active):not(:checked) {
+    background-color: transparent;
+    background-image: none;
+    border-color: transparent;
+    box-shadow: none;
+}

@@ -85,23 +85,37 @@ Column {
         SettingsRow {
             name: "Volume"
             status: Casque.outLabel
-            last: true
             icon: page.sink && page.sink.audio && page.sink.audio.muted ? "speaker-off" : Casque.outIcon
             Row {
                 spacing: 12
-                ReglagesCurseur {
+                ReglagesSlider {
+                    from: 0; to: 1; step: 0.01; continuous: true
+                    format: function (v) { return Math.round(v * (page.maxVol) * 100) + " %"; }
+                    accent: ((Casque.onHeadphones && page.sink && page.sink.audio && page.sink.audio.volume * 100 > Casque.limit) || (page.sink && page.sink.audio && page.sink.audio.volume > 1.001)) ? Theme.stateBad : Theme.vermLit
                     anchors.verticalCenter: parent.verticalCenter
                     value: page.sink && page.sink.audio ? page.sink.audio.volume / page.maxVol : 0
-                    displayScale: page.maxVol
-                    warn: (Casque.onHeadphones && page.sink && page.sink.audio && page.sink.audio.volume * 100 > Casque.limit)
-                        || (page.sink && page.sink.audio && page.sink.audio.volume > 1.001)
-                    onMoved: (v) => { if (page.sink && page.sink.audio) page.sink.audio.volume = v * page.maxVol; }
+                    onCommitted: (v) => { if (page.sink && page.sink.audio) page.sink.audio.volume = v * page.maxVol; }
                 }
                 LinkToggle {
                     anchors.verticalCenter: parent.verticalCenter
                     on: !!(page.sink && page.sink.audio && !page.sink.audio.muted)
                     onToggled: if (page.sink && page.sink.audio) page.sink.audio.muted = !page.sink.audio.muted
                 }
+            }
+        }
+
+        SettingsRow {
+            info: "Où s'affiche le volume quand tu le changes : dans l'île ou en curseur vertical à gauche."
+            flag: "osdPlace"
+            name: "Indicateur de volume"
+            status: "Volume, micro et luminosité"
+            icon: "gauge"
+            last: true
+            SettingsSeg {
+                plain: true
+                options: [{ label: "Dans l'île", value: "ile" }, { label: "Vertical", value: "vertical" }]
+                value: Flags.osdPlace
+                onPicked: (v) => Flags.osdPlace = v
             }
         }
     }
@@ -120,6 +134,7 @@ Column {
             }
         }
         SettingsRow {
+            info: "Enregistre quelques secondes puis les rejoue, pour vérifier le micro du PC."
             name: "Tester le micro du PC"
             status: Casque.auditPhase === "pc" ? "Silence 2 s, puis parle quand « PARLE » s'affiche"
                 : Casque.auditPc.length ? "Résultat : " + Casque.auditPc : "Micro intégré · silence, puis parle 4 s"
@@ -131,6 +146,7 @@ Column {
             }
         }
         SettingsRow {
+            info: "Enregistre quelques secondes puis les rejoue, pour vérifier le micro du casque."
             name: "Tester le micro du casque"
             status: !Casque.plugged ? "Aucun casque dans la prise du PC"
                 : Casque.auditPhase === "casque" ? "Silence 2 s, puis parle quand « PARLE » s'affiche"
@@ -143,6 +159,7 @@ Column {
             }
         }
         SettingsRow {
+            info: "Filtre les bruits de fond du micro (clavier, ventilateur)."
             name: "Réduction de bruit"
             icon: "waves"
             last: true
@@ -164,6 +181,7 @@ Column {
         folded: true
 
         SettingsRow {
+            info: "Permet de monter le volume au-delà de 100 %."
             name: "Volume maximum"
             icon: "gauge"
             last: page.otherSinks.length === 0
@@ -203,10 +221,12 @@ plain: true
             icon: page.source && page.source.audio && page.source.audio.muted ? "mic-off" : (Casque.plugged && Casque.mic ? "headphones" : "mic")
             Row {
                 spacing: 12
-                ReglagesCurseur {
+                ReglagesSlider {
+                    from: 0; to: 1; step: 0.01; continuous: true
+                    format: function (v) { return Math.round(v * 1 * 100) + " %"; }
                     anchors.verticalCenter: parent.verticalCenter
                     value: page.source && page.source.audio ? page.source.audio.volume : 0
-                    onMoved: (v) => { if (page.source && page.source.audio) page.source.audio.volume = v; }
+                    onCommitted: (v) => { if (page.source && page.source.audio) page.source.audio.volume = v; }
                 }
                 LinkToggle {
                     anchors.verticalCenter: parent.verticalCenter
@@ -216,6 +236,7 @@ plain: true
             }
         }
         SettingsRow {
+            info: "Renvoie le micro du PC dans le casque en direct, pour t'entendre."
             name: "Écouter le micro du PC"
             status: Casque.testPhase === "rec" ? "Parlez… 5 s" : Casque.testPhase === "play" ? "Réécoute" : "Enregistre 5 s puis les rejoue"
             icon: "mic"
@@ -226,6 +247,7 @@ plain: true
             }
         }
         SettingsRow {
+            info: "Renvoie le micro du casque dans le casque en direct, pour t'entendre."
             name: "Écouter le micro du casque"
             status: !Casque.plugged ? "Aucun casque dans la prise du PC" : !Casque.mic ? "Ce casque n'a pas de micro" : Casque.testPhase === "rec" ? "Parlez… 5 s" : Casque.testPhase === "play" ? "Réécoute" : "Enregistre 5 s puis les rejoue"
             icon: "headphones"
@@ -271,12 +293,13 @@ plain: true
                 last: arow.index === page.apps.length - 1
                 Row {
                     spacing: 12
-                    ReglagesCurseur {
+                    ReglagesSlider {
+                        from: 0; to: 1; step: 0.01; continuous: true
+                        format: function (v) { return Math.round(v * (page.maxVol) * 100) + " %"; }
                         anchors.verticalCenter: parent.verticalCenter
                         trackWidth: 150
-                        displayScale: page.maxVol
                         value: arow.modelData.audio ? arow.modelData.audio.volume / page.maxVol : 0
-                        onMoved: (v) => { if (arow.modelData.audio) arow.modelData.audio.volume = v * page.maxVol; }
+                        onCommitted: (v) => { if (arow.modelData.audio) arow.modelData.audio.volume = v * page.maxVol; }
                     }
                     LinkToggle {
                         anchors.verticalCenter: parent.verticalCenter
@@ -295,6 +318,8 @@ plain: true
         folded: true
 
         SettingsRow {
+            info: "Volume des petits sons de l'île (notifications, branchements)."
+            flag: "soundLevel"
             name: "Volume des sons"
             icon: "speaker"
             ReglagesSlider {
@@ -308,6 +333,23 @@ plain: true
         SoundRow { name: "Capture d'écran"; on: Flags.soundCapture; sound: "screen-capture"; onToggled: Flags.soundCapture = !Flags.soundCapture }
         SoundRow { name: "Chargeur"; on: Flags.soundPower; sound: "power-plug"; onToggled: Flags.soundPower = !Flags.soundPower }
         SoundRow { name: "Changement de volume"; on: Flags.soundVolume; sound: "audio-volume-change"; last: true; onToggled: Flags.soundVolume = !Flags.soundVolume }
+    }
+
+    // ── BRANCHEMENTS ───────────────────────────────────────────────────
+    ReglagesGroupe {
+        title: "Branchements"
+
+        SettingsRow {
+            flag: "plugReact"
+            name: "Annoncer dans l'île"
+            status: "Chargeur, casque et périphériques USB"
+            icon: "usb"
+            last: true
+            LinkToggle {
+                on: Flags.plugReact
+                onToggled: Flags.plugReact = !Flags.plugReact
+            }
+        }
     }
 
     /** Ligne d'un son : bouton écouter + interrupteur. */

@@ -1,20 +1,24 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <actions>
 <action>
-	<icon>edit-copy</icon>
+	<icon>edit-copy-symbolic</icon>
 	<name>Copier le chemin</name>
-	<submenu>Outils</submenu>
+	<submenu></submenu>
 	<unique-id>1760916221159090-3</unique-id>
 	<command>/home/your-user/.config/Scripts/system/fichiers/thunar-copy-path.sh %d %F</command>
 	<description>Copier le(s) chemin(s) sélectionné(s) dans le presse-papier</description>
-	<range></range>
+	<range>*</range>
 	<patterns>*</patterns>
 	<startup-notify/>
 	<directories/>
+	<audio-files/>
+	<image-files/>
+	<video-files/>
+	<text-files/>
 	<other-files/>
 </action>
 <action>
-	<icon>utilities-terminal</icon>
+	<icon>utilities-terminal-symbolic</icon>
 	<name>Ouvrir Terminal Ici</name>
 	<submenu>Outils</submenu>
 	<unique-id>1760916221159090-2</unique-id>
@@ -249,6 +253,47 @@
 	<description>Réduit à 1920 px maximum (ne grossit jamais)</description>
 	<range>*</range>
 	<patterns>*.png;*.jpg;*.jpeg;*.webp;*.bmp;*.tif;*.tiff;*.gif;*.PNG;*.JPG;*.JPEG;*.WEBP</patterns>
+	<image-files/>
+</action>
+<action>
+	<icon>view-reveal-symbolic</icon>
+	<name>Aperçu rapide</name>
+	<unique-id>1794000000000001-1</unique-id>
+	<command>/home/your-user/.config/Scripts/system/fichiers/thunar-apercu.sh %f</command>
+	<description>Image, vidéo, PDF ou texte : Espace pour ouvrir et refermer</description>
+	<range>*</range>
+	<patterns>*</patterns>
+	<audio-files/>
+	<image-files/>
+	<video-files/>
+	<text-files/>
+	<other-files/>
+</action>
+<action>
+	<icon>folder-syncthing</icon>
+	<name>Envoyer vers Échange (Syncthing)</name>
+	<submenu>Envoyer</submenu>
+	<unique-id>1794000000000002-2</unique-id>
+	<command>/home/your-user/.config/Scripts/system/fichiers/thunar-echange.sh %F</command>
+	<description>Copie dans ~/Échange, synchronisé avec les autres appareils</description>
+	<range>*</range>
+	<patterns>*</patterns>
+	<directories/>
+	<audio-files/>
+	<image-files/>
+	<video-files/>
+	<text-files/>
+	<other-files/>
+</action>
+<action>
+	<icon>preferences-desktop-wallpaper</icon>
+	<name>Définir comme fond d'écran</name>
+	<submenu>Image</submenu>
+	<unique-id>1794000000000003-3</unique-id>
+	<command>/home/your-user/.config/Scripts/system/fichiers/thunar-fond.sh %f</command>
+	<description>Fond d'écran de l'île, avec sa palette</description>
+	<range>*</range>
+	<patterns>*.jpg;*.jpeg;*.png;*.webp;*.JPG;*.JPEG;*.PNG;*.WEBP</patterns>
 	<image-files/>
 </action>
 </actions>

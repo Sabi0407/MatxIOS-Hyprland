@@ -24,7 +24,11 @@ Singleton {
      * exponential chase but with a long, visible settle tail. Use with
      * easeMorph (BezierSpline).
      */
-    readonly property var morphCurve: Flags.islandEasing === "rebond" ? [0.34, 1.4, 0.64, 1, 1, 1]
+    /** Verre liquide : l'île s'ouvre façon Dynamic Island (dépasse à peine puis se pose), quel que soit le type de mouvement. */
+    readonly property bool island: Flags.uiStyle === "classic" && Flags.glassEffect && !Flags.reduceMotion
+    // Dépassement réduit le 22/12/2026 (1.2 → 1.1) : à peine 1 à 2 %, comme le ressort d'Hyprland en verre liquide (≈ 0,8).
+    readonly property var morphCurve: island ? [0.3, 1.1, 0.45, 1, 1, 1]
+        : Flags.islandEasing === "rebond" ? [0.34, 1.4, 0.64, 1, 1, 1]
         : Flags.islandEasing === "vif" ? [0.2, 0.9, 0.1, 1, 1, 1] : [0.16, 1, 0.3, 1, 1, 1]
     /** Ouverture d'une notification façon Dynamic Island d'Apple : ressort doux (léger dépassement puis retour), un peu plus long qu'un morph ordinaire. */
     readonly property var toastCurve: [0.34, 1.32, 0.64, 1, 1, 1]
@@ -57,7 +61,8 @@ Singleton {
     // ── Verre liquide : ressorts (raideur, amortissement) à la place des courbes ; coupés en mouvement réduit.
     readonly property bool springs: !Flags.reduceMotion
     readonly property real springK: 3.4
-    readonly property real springDamp: 0.30
+    // Verre liquide : plus amorti (0,42 au lieu de 0,30, 22/12/2026) pour un léger rebond façon Apple, accordé à Hyprland.
+    readonly property real springDamp: Flags.uiStyle === "classic" ? 0.42 : 0.30
 
     /** Looping scan/pairing breath pulse. */
     readonly property int pulse: Math.round(420 * mult)

@@ -27,4 +27,6 @@ HomepageSurface HomepageSurface.qml
 AlertesSurface AlertesSurface.qml
 RaccourcisSurface RaccourcisSurface.qml
 SynchroSurface SynchroSurface.qml
+DisquesSurface DisquesSurface.qml
 HyprsunsetSurface HyprsunsetSurface.qml
+SideLevel SideLevel.qml

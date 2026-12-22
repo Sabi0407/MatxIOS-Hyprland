@@ -127,7 +127,13 @@ Item {
         Quickshell.execDetached([Quickshell.env("HOME") + "/.config/Scripts/system/appareils/toggle_output_mute.sh"]);
     }
     /** Molette sur la capsule : ±5 % sur ce qu'elle montre. */
+    /** Butée : volume ou luminosité arrivé à 0 ou au maximum (OsdPopup étire un peu la capsule). */
+    signal bumped()
+    function checkVolumeLimit() {
+        if (sink && sink.audio && (sink.audio.volume >= maxVol - 0.005 || sink.audio.volume <= 0.005)) bumped();
+    }
     function nudge(d) {
+        if (kind === "volume" && ((d > 0 && volume >= maxVol - 0.005) || (d < 0 && volume <= 0.005))) bumped();
         if (kind === "volume") setVolume(volume + d * 0.05);
         else if (kind === "mic" && source && source.audio) source.audio.volume = Math.max(0, Math.min(1, micVolume + d * 0.05));
         else if (kind === "brightness") Devices.setBacklight(brightness * 100 + d * 5);
@@ -189,7 +195,7 @@ Item {
 
     Connections {
         target: root.sink && root.sink.audio ? root.sink.audio : null
-        function onVolumesChanged() { root.flash("volume"); }
+        function onVolumesChanged() { if (root.flash("volume")) root.checkVolumeLimit(); }
         function onMutedChanged() { root.flash("volume"); }
     }
 
@@ -225,7 +231,8 @@ Item {
     Connections {
         target: Backlight
         function onChanged() {
-            root.flash("brightness");
+            if (root.flash("brightness") && (root.brightness >= 0.995 || root.brightness <= 0.015))
+                root.bumped();
         }
     }
 
@@ -424,7 +431,7 @@ Item {
                             text: chip.au && chip.au.muted ? "off" : Math.round(Math.max(0, Math.min(1, chip.au ? chip.au.volume : 0)) * 100) + "%"
                             color: chip.cMuted ? Theme.dim : Theme.subtle
                             font.family: Theme.font
-                            font.pixelSize: 9 * root.s
+                            font.pixelSize: 10 * root.s
                             font.weight: Font.DemiBold
                             font.features: { "tnum": 1 }
                         }
@@ -484,7 +491,7 @@ Item {
                         text: AudioApps.name(va.modelData)
                         color: va.vMuted ? Theme.dim : Theme.subtle
                         font.family: Theme.font
-                        font.pixelSize: 9.5 * root.s
+                        font.pixelSize: 10 * root.s
                     }
                     Text {
                         id: vaPct
@@ -495,7 +502,7 @@ Item {
                         text: va.au && va.au.muted ? "off" : Math.round(va.vVol * 100) + "%"
                         color: va.vMuted ? Theme.dim : Theme.subtle
                         font.family: Theme.font
-                        font.pixelSize: 9.5 * root.s
+                        font.pixelSize: 10 * root.s
                         font.features: { "tnum": 1 }
                     }
                     Rectangle {
@@ -986,7 +993,7 @@ Item {
             width: 17 * root.s
             height: 17 * root.s
             name: "bolt"
-            color: Theme.flameGlow
+            color: Theme.stateGood
             stroke: 1.7
         }
 
@@ -997,7 +1004,7 @@ Item {
             width: 40 * root.s
             horizontalAlignment: Text.AlignRight
             text: Battery.pct + "%"
-            color: Theme.cream
+            color: Theme.stateGood
             font.family: Theme.font
             font.pixelSize: 11 * root.s
             font.weight: Font.DemiBold
@@ -1024,8 +1031,8 @@ Item {
                 radius: parent.radius
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: Ui.flat ? (Theme.vermLit) : (Theme.vermDeep) }
-                    GradientStop { position: 1.0; color: Ui.flat ? (Theme.vermLit) : (Theme.flameGlow) }
+                    GradientStop { position: 0.0; color: Theme.stateGood }
+                    GradientStop { position: 1.0; color: Theme.stateGood }
                 }
                 Behavior on width { NumberAnimation { duration: Motion.fast } }
 

@@ -49,7 +49,7 @@ CcCard {
                     text: blk.copiedId === String(row.modelData.id) ? "copié" : (rowMa.containsMouse ? "copier" : "")
                     color: blk.copiedId === String(row.modelData.id) ? Theme.stateGood : Theme.faint
                     font.family: Theme.font
-                    font.pixelSize: 9 * blk.s
+                    font.pixelSize: 10 * blk.s
                     font.weight: Font.DemiBold
                 }
                 MouseArea {

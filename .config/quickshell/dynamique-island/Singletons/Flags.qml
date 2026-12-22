@@ -21,10 +21,10 @@ Singleton {
     /** Écran du portable : tout autre écran réel est « externe » (les écrans virtuels de test HEADLESS-n ne comptent pas). */
     readonly property string laptopScreen: "eDP-1"
     function isExternal(name) { return !!name && name !== root.laptopScreen && name.indexOf("HEADLESS") !== 0; }
-    /** Échelle, marge du haut et secondes de l'horloge de l'île pour CET écran (profil externe, sinon réglages du portable). */
+    /** Échelle, marge du haut de l'île pour CET écran (profil externe, sinon réglages du portable) ; les secondes sont les mêmes partout. */
     function scaleFor(name) { return (root.isExternal(name) && root.extUiScale > 0) ? root.extUiScale : root.uiScale; }
     function gapFor(name) { return (root.isExternal(name) && root.extTopGap >= 0) ? root.extTopGap : root.topGap; }
-    function clockSecondsFor(name) { return root.isExternal(name) ? root.extClockSeconds : root.clockSeconds; }
+    function clockSecondsFor(name) { return root.clockSeconds; }
     Timer { running: true; interval: 4000; onTriggered: root.settledSave = true }
 
     property alias dnd: adapter.dnd
@@ -38,6 +38,10 @@ Singleton {
     property alias uiStyle: adapter.uiStyle
     property alias tintSurfaces: adapter.tintSurfaces
     property alias glassEffect: adapter.glassEffect
+    property alias opaqueIsland: adapter.opaqueIsland
+    property alias opaqueDock: adapter.opaqueDock
+    property alias opaqueLeft: adapter.opaqueLeft
+    property alias opaqueRight: adapter.opaqueRight
     property alias islandMatugen: adapter.islandMatugen
     property alias powerOffDelay: adapter.powerOffDelay
     property alias multiTap: adapter.multiTap
@@ -61,11 +65,11 @@ Singleton {
     property alias dlPanel: adapter.dlPanel
     property alias torrentsOn: adapter.torrentsOn
     property alias netSpeedOn: adapter.netSpeedOn
+    property alias stripNetSpeed: adapter.stripNetSpeed
     property alias jellyWatch: adapter.jellyWatch
     property alias hiddenTray: adapter.hiddenTray
     property alias materialDepth: adapter.materialDepth
     property alias categoryColors: adapter.categoryColors
-    property alias waveShape: adapter.waveShape
     property alias deepBlack: adapter.deepBlack
     property alias notifSec: adapter.notifSec
     property alias notifCritical: adapter.notifCritical
@@ -78,7 +82,6 @@ Singleton {
     property alias xferHideWithIsland: adapter.xferHideWithIsland
     property alias notifDedup: adapter.notifDedup
     property alias notifAutoRead: adapter.notifAutoRead
-    property alias notifJournalDays: adapter.notifJournalDays
     property alias dndSched: adapter.dndSched
     property alias dndFrom: adapter.dndFrom
     property alias dndTo: adapter.dndTo
@@ -94,7 +97,6 @@ Singleton {
     property alias reglagesW: adapter.reglagesW
     property alias reglagesH: adapter.reglagesH
     property alias ccPillSliders: adapter.ccPillSliders
-    property alias ccMediaWide: adapter.ccMediaWide
     property alias ccVer: adapter.ccVer
     property alias ccHidden: adapter.ccHidden
     property alias protonCountry: adapter.protonCountry
@@ -111,11 +113,9 @@ Singleton {
     property alias wallpaperDir: adapter.wallpaperDir
     property alias wallpaperFit: adapter.wallpaperFit
     property alias randomScope: adapter.randomScope
-    property alias wallpaperAutoRotate: adapter.wallpaperAutoRotate
     property alias wallpaperOpenNewest: adapter.wallpaperOpenNewest
     /** Fonds clairs exclus du tirage au hasard : "jamais", "jour" (10 h–20 h, défaut) ou "toujours". */
     property alias wallpaperDarkMode: adapter.wallpaperDarkMode
-    property alias wallpaperRotateMin: adapter.wallpaperRotateMin
     /** Sauvegarde automatique Obsidian → SanDisk (minutes, 0 = jamais) ; lue aussi par backup-obsidian.sh --auto. */
     property alias obsidianAutoMin: adapter.obsidianAutoMin
     /** Style de palette matugen (type de schéma Material) ; lu aussi par wallcolors.py et wal-matugen.sh. */
@@ -134,27 +134,33 @@ Singleton {
     /** Transition au changement de fond d'écran : effet (random, iris, persiennes, mosaique, diagonale, zoom, none) et vitesse. */
     property alias wallTransition: adapter.wallTransition
     property alias wallSpeed: adapter.wallSpeed
+    /** Effets du bureau : coins d'écran arrondis, fond qui glisse au changement de bureau,
+     *  accent tiré de la pochette du morceau en cours. */
+    property alias screenCorners: adapter.screenCorners
+    property alias wallParallax: adapter.wallParallax
+    property alias albumAccent: adapter.albumAccent
     /** Fenêtres masquées avec Mod : prévenir dans l'île (hiddenNotify), et rappeler 3 s au retour sur leur espace si masquées depuis plus de hiddenRemindMin minutes. */
     property alias hiddenNotify: adapter.hiddenNotify
     property alias hiddenRemindMin: adapter.hiddenRemindMin
     property alias uiScale: adapter.uiScale
     /** Profil « écran externe » (Réglages › Bureau) : réglages propres à tout écran autre que celui du portable, pour l'île ET le verrouillage.
-     *  extUiScale 0 et extTopGap -1 = « comme le portable » ; extLockSeconds : "auto" (comme Verrouillage › secondes) | "on" | "off". */
+     *  extUiScale 0 et extTopGap -1 = « comme le portable » ; */
     property alias extUiScale: adapter.extUiScale
     property alias extTopGap: adapter.extTopGap
-    property alias extClockSeconds: adapter.extClockSeconds
-    property alias extLockSeconds: adapter.extLockSeconds
     property alias reduceMotion: adapter.reduceMotion
-    property alias settingsDense: adapter.settingsDense
+    property alias cursorSize: adapter.cursorSize
+    property alias cursorTheme: adapter.cursorTheme
+    property alias cursorThemeGlass: adapter.cursorThemeGlass
     property alias activeMode: adapter.activeMode
     property alias islandScreen: adapter.islandScreen
     property alias islandMotion: adapter.islandMotion
     property alias islandEasing: adapter.islandEasing
-    property alias activeProfile: adapter.activeProfile
     property alias presentationAuto: adapter.presentationAuto
     property alias manualHue: adapter.manualHue
     property alias manualSat: adapter.manualSat
     property alias pillOpacity: adapter.pillOpacity
+    /** Clarté du verre liquide : "lisible" | "equilibre" | "vitre" (Ui.setClarity). */
+    property alias glassClarity: adapter.glassClarity
     property alias autoHide: adapter.autoHide
     property alias netAutoHide: adapter.netAutoHide
     property alias netHoverOnly: adapter.netHoverOnly
@@ -205,6 +211,10 @@ Singleton {
     property alias recordMic: adapter.recordMic
     property alias recordDesktop: adapter.recordDesktop
     property alias recordClearedBefore: adapter.recordClearedBefore
+    property alias recordLastRegion: adapter.recordLastRegion
+    property alias recordMaxMin: adapter.recordMaxMin
+    property alias recordFrame: adapter.recordFrame
+    property alias recordSounds: adapter.recordSounds
     property alias weatherCity: adapter.weatherCity
     property alias rainCities: adapter.rainCities
     property alias rainAlerts: adapter.rainAlerts
@@ -235,9 +245,21 @@ Singleton {
     property alias weatherFxAllCities: adapter.weatherFxAllCities
     property alias weatherFollowMe: adapter.weatherFollowMe
     property alias soundMaxVolume: adapter.soundMaxVolume
+    /** Indicateur de volume, micro et luminosité : « vertical » (curseur à gauche) ou « ile » (capsule du haut), dans les deux styles. */
+    property alias osdPlace: adapter.osdPlace
     /** Volumes par appli dépliés (carte wifi et OSD du volume). */
     property alias appVolOpen: adapter.appVolOpen
     property alias soundLevel: adapter.soundLevel
+    /** Bruits d'ambiance (Ambiance.qml) : volume 0..1 et dernier son lancé. */
+    property alias ambVolume: adapter.ambVolume
+    /** Message dans l'île au branchement d'un chargeur, d'un casque ou d'un périphérique USB (PlugWatch.qml). */
+    property alias plugReact: adapter.plugReact
+    /** Averses de saison (Season.qml) et heure de la dernière, pour ne pas les répéter à chaque redémarrage de l'île. */
+    property alias seasonFx: adapter.seasonFx
+    /** Mascotte de l'île quand je ne fais rien (MascotWatch.qml, components/Mascot.qml). */
+    property alias mascot: adapter.mascot
+    property alias seasonLast: adapter.seasonLast
+    property alias ambLast: adapter.ambLast
     property alias soundNotif: adapter.soundNotif
     property alias soundCapture: adapter.soundCapture
     property alias soundPower: adapter.soundPower
@@ -286,6 +308,11 @@ Singleton {
             property bool tintSurfaces: true
             /** Verre liquide (style par défaut) : flou, reflets et dégradés ; coupé = surfaces unies mais la transparence reste. */
             property bool glassEffect: true
+            /** Verre liquide : fond plein (sans transparence) pour l'île, le dock central, le dock gauche et le dock droit. */
+            property bool opaqueIsland: false
+            property bool opaqueDock: false
+            property bool opaqueLeft: false
+            property bool opaqueRight: false
             /** Couleurs matugen (fond d'écran) pour l'île Pilule / Hub ; coupé = palette d'origine fixe. */
             property bool islandMatugen: true
             /** Super+Échap : action de 1, 2 et 3 appuis rapides (menu | lock | sleep | reboot | off | none) et délai avant l'extinction (s). */
@@ -304,6 +331,8 @@ Singleton {
             property bool torrentsOn: true
             /** Bulle du débit Internet ↓/↑ (coin haut droit) et sa carte VPN : lit les compteurs de l'interface réseau chaque seconde. */
             property bool netSpeedOn: true
+            /** Barre (encoche) : débit ↓/↑ soudé au côté droit de l'encoche. Coupé par défaut. */
+            property bool stripNetSpeed: false
             /** Bulle « qui regarde quoi » : interroge l'API Jellyfin (/Sessions) toutes les 10 s. */
             property bool jellyWatch: true
             /** Réglages : affiche aussi les groupes rares (marqués « avancé »). */
@@ -312,9 +341,7 @@ Singleton {
             /** Material : intensité du voile tonal des cartes et contrôles (0 léger, 1 normal, 2 marqué). */
             property int materialDepth: 1
             /** Réglages (Material) : une teinte par catégorie dans la barre latérale ; coupé : tout à l'accent matugen. */
-            property bool categoryColors: false
-            /** Material : la forme de l'île et de ses bulles ondule (voir WavyShape.qml) ; coupé : formes lisses. */
-            property bool waveShape: true
+            property bool categoryColors: true
             /** Réglages : habillage épuré (carte de profil, liste sans pastilles, transitions de page fluides) ; coupé : ancien aspect. */
             /** Material : fond d'un noir profond (surfaces quasi noires, cartes à peine plus claires) au lieu des gris teintés de l'accent. */
             property bool deepBlack: true
@@ -338,7 +365,6 @@ Singleton {
             property bool ccSimpleContent: true
             property bool notifDedup: true
             property bool notifAutoRead: true
-            property int notifJournalDays: 7
             property bool dndSched: false
             property string dndFrom: "22:00"
             property string dndTo: "07:00"
@@ -382,8 +408,6 @@ Singleton {
             property string ccSide: ""
             /** Centre de contrôle : curseurs Écran / Son en grosses pilules sans titre (icône dans la barre ; % et flèche au survol). */
             property bool ccPillSliders: true
-            /** Centre de contrôle : lecteur média « carte large » (pochette carrée, barre ondulée, gros bouton lecture) dès 100 px de haut. */
-            property bool ccMediaWide: true
             /** Version de la grille : 2 = cases de 28 px (les contrôles gardent la hauteur de la carte d'origine). */
             property int ccVer: 1
             /** Tuiles de « Plus de réglages » retirées de la carte (JSON : liste d'identifiants) ; elles reviennent depuis l'éditeur. */
@@ -412,13 +436,9 @@ Singleton {
             property string wallpaperFit: "crop"
             /** Super+B random target: "all" repaints every monitor, "cursor" only the one under the pointer. */
             property string randomScope: "all"
-            /** Rotation automatique periodique du fond d'ecran (voir Walls.qml). */
-            property bool wallpaperAutoRotate: false
             /** Le sélecteur (Super + W) s'ouvre sur le fond le plus récent (début de la liste) au lieu de se centrer sur le fond affiché. */
             property bool wallpaperOpenNewest: true
             property string wallpaperDarkMode: "jour"
-            // Intervalle de la rotation automatique, en minutes.
-            property int wallpaperRotateMin: 30
             // Fréquence de la sauvegarde automatique Obsidian, en minutes (0 = désactivée).
             property int obsidianAutoMin: 120
             // Type de schéma matugen : scheme-tonal-spot (défaut matugen), scheme-vibrant, etc.
@@ -433,6 +453,9 @@ Singleton {
             property string expandTo: "media"
             property string wallTransition: "random"
             property string wallSpeed: "normal"
+            property bool screenCorners: true
+            property bool wallParallax: true
+            property bool albumAccent: true
             property bool hiddenNotify: true
             property int hiddenRemindMin: 10
             // Vitesse des animations de l'île : "lente" | "normale" | "rapide"
@@ -440,22 +463,21 @@ Singleton {
             property string islandMotion: "normale"
             // Type de mouvement de l'île : "doux" | "rebond" | "vif".
             property string islandEasing: "doux"
-            // Profil appliqué depuis Réglages › Profils (Profiles.qml).
-            property string activeProfile: "normal"
             // Mode présentation automatique pendant un partage d'écran.
             property bool presentationAuto: true
             property real uiScale: 1.0
             property real extUiScale: 0
             property real extTopGap: -1
-            property bool extClockSeconds: true
-            property string extLockSeconds: "auto"
             property bool reduceMotion: false
-            property bool settingsDense: false
+            property int cursorSize: 40
+            property string cursorTheme: ""
+            property string cursorThemeGlass: ""
             property string activeMode: ""
             property string islandScreen: ""
             property int manualHue: 30
             property real manualSat: 0.5
             property real pillOpacity: 1.0
+            property string glassClarity: "equilibre"
             /** Masquage automatique : désactivé par défaut (Complet et Bubble restent affichés) ; à activer dans Réglages › Apparence › Comportement, ou avec la Barre fine. */
             property bool autoHide: false
             /** Débit Internet : faux = reste affiché même quand l'île se replie (masquage automatique) ; vrai = se replie avec elle. */
@@ -514,6 +536,14 @@ Singleton {
             property bool recordMic: true
             property bool recordDesktop: true
             property real recordClearedBefore: 0
+            /** Dernier cadre enregistré (« LxH+X+Y », coordonnées de l'écran) : proposé en « Dernière zone » et reposé dans le sélecteur. */
+            property string recordLastRegion: ""
+            /** Arrêt automatique de l'enregistrement après N minutes (0 = jamais). */
+            property int recordMaxMin: 0
+            /** Cadre rouge fin autour de la zone pendant l'enregistrement (dessiné hors de la zone : jamais dans la vidéo). */
+            property bool recordFrame: true
+            /** Petits sons au début et à la fin de l'enregistrement. */
+            property bool recordSounds: true
             property string weatherCity: ""
             property string rainCities: "[]"
             property bool rainAlerts: true
@@ -544,8 +574,15 @@ Singleton {
             property bool weatherFxAllCities: true
             property bool weatherFollowMe: true
             property int soundMaxVolume: 100
+            property string osdPlace: "vertical"
             property bool appVolOpen: false
             property real soundLevel: 0.6
+            property real ambVolume: 0.7
+            property bool plugReact: true
+            property bool seasonFx: true
+            property bool mascot: true
+            property real seasonLast: 0
+            property string ambLast: "pluie"
             property bool soundNotif: false
             property bool soundCapture: false
             property bool soundPower: false

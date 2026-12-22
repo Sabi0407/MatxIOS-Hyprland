@@ -59,7 +59,7 @@ Item {
 
     Timer {
         interval: Math.max(300, root.deadline - Date.now())
-        running: root.deadline > 0 && root.live
+        running: root.deadline > 0 && root.live && !Notifs.toastStays(root.notif)
             && !extras.replying && !keepHover.hovered
         onTriggered: Notifs.removePopup(root.notif)
     }
@@ -162,7 +162,7 @@ Item {
                         + (root.dup.sources.length > 1 ? "  ·  " + root.dup.sources.join(" + ") : "") : "")
                 color: Theme.dim
                 font.family: Theme.font
-                font.pixelSize: 8.5 * root.s
+                font.pixelSize: 10 * root.s
                 font.weight: Font.DemiBold
                 font.capitalization: Font.AllUppercase
                 font.letterSpacing: 1.4 * root.s

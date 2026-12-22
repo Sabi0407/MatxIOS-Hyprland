@@ -128,6 +128,26 @@ Item {
             width: (dragOverView.modern ? 46 : 26) * pill.s
             height: width
 
+            // Onde qui s'étend depuis le badge tant qu'on attend le dépôt (appel visuel : « lâche ici »).
+            Rectangle {
+                id: dzRing
+                visible: dragOverView.modern && dropZone.waiting
+                anchors.centerIn: parent
+                width: parent.width
+                height: width
+                radius: width / 2
+                color: "transparent"
+                border.width: 1.6 * pill.s
+                border.color: dragOverView.accent
+                transformOrigin: Item.Center
+                ParallelAnimation {
+                    running: dzRing.visible && dragOverView.visible
+                    loops: Animation.Infinite
+                    NumberAnimation { target: dzRing; property: "scale"; from: 1; to: 1.9; duration: Motion.ms(1300); easing.type: Easing.OutCubic }
+                    NumberAnimation { target: dzRing; property: "opacity"; from: 0.55; to: 0; duration: Motion.ms(1300); easing.type: Easing.OutCubic }
+                }
+            }
+
             // Badge rond (Material / verre liquide) : fond d'accent, léger rebond à l'arrivée.
             Rectangle {
                 visible: dragOverView.modern
@@ -146,11 +166,12 @@ Item {
                 width: (dragOverView.modern ? 22 : 26) * pill.s
                 height: width
                 stroke: 2
+                forceMaterial: pill.dragStage === "jelly"
                 color: dragOverView.accent
                 name: (pill.dragStage === "bad" || pill.dragStage === "fail") ? "close"
                     : (pill.dragStage === "installing" ? "reboot"
                     : (pill.dragStage === "done" ? "check"
-                    : (pill.dragStage === "jelly" ? "ethernet"
+                    : (pill.dragStage === "jelly" ? "jellyfin"
                     : (pill.dragStage === "tsconvert" ? "video" : "download"))))
 
                 RotationAnimation on rotation {
@@ -176,8 +197,8 @@ Item {
                     : (!pill.installedApp && pill.installKind === "font" ? "Police installee"
                     : (pill.installAction === "updated" ? "Mis a jour"
                     : (pill.installAction === "reinstalled" ? "Reinstalle" : "Installe")))))
-                : (pill.dragStage === "jelly" ? "Deposer pour envoyer a Jellyfin"
-                : (pill.dragStage === "tsconvert" ? "Deposer pour convertir en MP4" : "Deposer pour installer")))))
+                : (pill.dragStage === "jelly" ? "Déposer pour envoyer à Jellyfin"
+                : (pill.dragStage === "tsconvert" ? "Déposer pour convertir en MP4" : "Déposer pour installer")))))
             color: Theme.cream
             font.family: Theme.font
             font.pixelSize: 13 * pill.s

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Réglages › « Rétablir cette page » : écrit sur stdout, en JSON, { réglage: valeur d'origine } pour tous les réglages
 de l'île (Flags) utilisés par les fichiers d'une page de la fenêtre Réglages. Les valeurs d'origine viennent du bloc
-JsonAdapter de Singletons/Flags.qml (valeurs littérales seulement). Usage : reglages-reset.py <page>"""
+JsonAdapter de Singletons/Flags.qml (valeurs littérales seulement). Usage : reglages-reset.py <page> [onglet] | --defaults"""
 import json, os, re, sys
 
 ILE = os.path.expanduser("~/.config/quickshell/dynamique-island")
@@ -13,8 +13,9 @@ SECTIONS = {
     "meteo": ["Meteo"],
     "son/son": ["Son"],
     "energie/profil": ["Energie"], "energie/batterie": ["Energie"],
-    "reseau": ["Reseau"],
-    "centre/notifications": ["Notifications"],
+    "reseau/vpn": ["Reseau"],
+    "ile/ile": ["Apparence"], "ile/dock": ["Dock"],
+    "ile/notifications": ["Notifications"],
     "outils": ["Outils"],
 }
 # État ou choix lourds : jamais rétablis par ce bouton (le style bascule via son propre interrupteur).
@@ -36,6 +37,11 @@ def defaults():
     return out
 
 def main():
+    # --defaults (22/12/2026) : toutes les valeurs d'origine (hors EXCLUDE), pour le point « modifié » des lignes de Réglages.
+    if len(sys.argv) > 1 and sys.argv[1] == "--defaults":
+        d = defaults()
+        print(json.dumps({k: v for k, v in d.items() if not EXCLUDE.match(k)}, ensure_ascii=False))
+        return
     sec = sys.argv[1] if len(sys.argv) > 1 else ""
     tab = sys.argv[2] if len(sys.argv) > 2 else ""
     names = SECTIONS.get(sec + "/" + tab) or SECTIONS.get(sec, [])

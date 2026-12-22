@@ -32,6 +32,13 @@ Singleton {
 
     onSsidChanged: {
         if (ssid.length) {
+            // Barre : autre réseau qu'avant → son nom s'affiche un instant dans l'encoche.
+            if (root.armed && ssid !== lastSsid && Flags.mainDisplay === "stripmin") {
+                OsdMsg.icon = "wifi";
+                OsdMsg.text = ssid;
+                OsdMsg.target = "";
+                OsdMsg.pulse();
+            }
             lastSsid = ssid;
             lossTimer.stop();
             if (root.lost) {

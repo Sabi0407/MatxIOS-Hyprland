@@ -30,6 +30,7 @@ Column {
         title: "Enregistreur d'écran"
 
         SettingsRow {
+            info: "Qualité de la vidéo : plus haute, plus le fichier est lourd."
             name: "Qualité"
             icon: "video"
             ReglagesSelect{
@@ -39,6 +40,7 @@ Column {
             }
         }
         SettingsRow {
+            info: "Fluidité de la vidéo."
             name: "Images par seconde"
             icon: "gauge"
             SettingsSeg {
@@ -49,6 +51,8 @@ plain: true
             }
         }
         SettingsRow {
+            info: "Délai avant le début de l'enregistrement."
+            flag: "recordCountdown"
             name: "Compte à rebours"
             icon: "stopwatch"
             ReglagesSelect{
@@ -58,6 +62,8 @@ plain: true
             }
         }
         SettingsRow {
+            info: "Le curseur apparaît dans la vidéo."
+            flag: "recordCursor"
             name: "Curseur visible"
             icon: "cursor"
             LinkToggle {
@@ -66,6 +72,8 @@ plain: true
             }
         }
         SettingsRow {
+            info: "Enregistre aussi ta voix."
+            flag: "recordMic"
             name: "Micro"
             icon: "mic"
             LinkToggle {
@@ -74,6 +82,8 @@ plain: true
             }
         }
         SettingsRow {
+            info: "Enregistre le son des applis."
+            flag: "recordDesktop"
             name: "Son du bureau"
             icon: "speaker"
             LinkToggle {
@@ -82,6 +92,7 @@ plain: true
             }
         }
         SettingsRow {
+            info: "Dossier où sont rangées les vidéos."
             name: "Dossier"
             status: Flags.recordDir.replace(Quickshell.env("HOME"), "~")
             icon: "folder"

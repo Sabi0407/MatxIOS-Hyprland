@@ -59,14 +59,12 @@ Column {
         return r.pattern.replace(/^\^\(?|\)?\$$/g, "").split("|").map(function (x) { return x.split(".").pop(); }).join(" · ");
     }
 
-    Text {
+    ReglagesNote {
+        bad: true
         visible: page.message.length > 0
         width: parent.width
         text: page.message
         wrapMode: Text.WordWrap
-        color: Theme.stateBad
-        font.family: Theme.fontUi
-        font.pixelSize: 11
     }
 
     // ══ DISPOSITION ══════════════════════════════════════════════════════
@@ -76,6 +74,7 @@ Column {
         title: "Disposition"
 
         SettingsRow {
+            info: "Façon dont les fenêtres se partagent l'écran."
             name: "Rangement des fenêtres"
             status: page.lay.layout === "master" ? "Une grande fenêtre principale, les autres empilées à côté" : "Chaque nouvelle fenêtre partage la place de la fenêtre active"
             icon: "layers"
@@ -94,6 +93,7 @@ plain: true
         title: "Mode partage"
 
         SettingsRow {
+            info: "Côté où s'ouvre une nouvelle fenêtre quand l'écran se découpe."
             name: "Nouvelle fenêtre"
             icon: "app-window"
             SettingsSeg {
@@ -104,11 +104,13 @@ plain: true
             }
         }
         SettingsRow {
+            info: "La fenêtre se découpe du côté où se trouve le curseur."
             name: "Découpage selon la souris"
             icon: "expand"
             LinkToggle { on: !!page.lay.smart_split; onToggled: page.set("smart_split", !page.lay.smart_split) }
         }
         SettingsRow {
+            info: "Un découpage garde son sens (horizontal ou vertical) même quand la fenêtre change de taille."
             name: "Garder le sens du découpage"
             icon: "layers"
             last: true
@@ -129,12 +131,14 @@ plain: true
             LinkToggle { on: !!page.lay.smart_gaps; onToggled: page.set("smart_gaps", !page.lay.smart_gaps) }
         }
         SettingsRow {
+            info: "Une fenêtre flottante se colle aux autres et aux bords quand tu la déplaces près d'eux."
             name: "Aimanter les fenêtres flottantes"
             icon: "layers"
             last: !page.lay.snap
             LinkToggle { on: !!page.lay.snap; onToggled: page.set("snap", !page.lay.snap) }
         }
         SettingsRow {
+            info: "Distance à partir de laquelle deux fenêtres flottantes s'aimantent."
             visible: !!page.lay.snap
             name: "Distance entre fenêtres"
             icon: "app-window"
@@ -146,6 +150,7 @@ plain: true
             }
         }
         SettingsRow {
+            info: "Distance à partir de laquelle une fenêtre flottante se colle au bord de l'écran."
             visible: !!page.lay.snap
             name: "Distance au bord de l'écran"
             icon: "expand"
@@ -158,12 +163,14 @@ plain: true
             }
         }
         SettingsRow {
+            info: "Change la taille d'une fenêtre en tirant sur sa bordure à la souris."
             name: "Redimensionner en tirant sur le bord"
             icon: "scaling"
             last: !page.lay.resize_on_border
             LinkToggle { on: !!page.lay.resize_on_border; onToggled: page.set("resize_on_border", !page.lay.resize_on_border) }
         }
         SettingsRow {
+            info: "Largeur de la zone, autour de la bordure, où la souris attrape la fenêtre."
             visible: !!page.lay.resize_on_border
             name: "Zone de saisie du bord"
             icon: "expand"
@@ -182,20 +189,24 @@ plain: true
         title: "Focus et plein écran"
 
         SettingsRow {
+            info: "Une appli qui demande l'attention (lien ouvert, notification cliquée) passe au premier plan."
             name: "Donner le focus à l'appli qui le demande"
             icon: "eye"
             LinkToggle { on: !!page.lay.focus_on_activate; onToggled: page.set("focus_on_activate", !page.lay.focus_on_activate) }
         }
         SettingsRow {
+            info: "Ce qui arrive à une fenêtre qui s'ouvre pendant qu'une autre est en plein écran."
             name: "Fenêtre qui s'ouvre pendant un plein écran"
             icon: "windows"
-            ReglagesSelect {
+            SettingsSeg {
+                plain: true
                 options: [{ label: "Reste derrière", value: 0 }, { label: "Prend la place", value: 1 }, { label: "Sort du plein écran", value: 2 }]
                 value: page.lay.fullscreen_takeover
                 onPicked: (v) => page.set("fullscreen_takeover", v)
             }
         }
         SettingsRow {
+            info: "Opacité d'une fenêtre en plein écran (1 = opaque)."
             name: "Opacité en plein écran"
             icon: "sun"
             ReglagesSlider {
@@ -206,6 +217,7 @@ plain: true
             }
         }
         SettingsRow {
+            info: "Écart visible entre deux bureaux pendant l'animation de changement."
             name: "Espace entre les bureaux"
             icon: "layers"
             ReglagesSlider {
@@ -248,6 +260,7 @@ plain: true
         title: "Mode principale + pile"
 
         SettingsRow {
+            info: "Disposition « principale + pile » : la nouvelle fenêtre devient la principale ou rejoint la pile."
             name: "Nouvelle fenêtre"
             icon: "app-window"
             SettingsSeg {
@@ -258,6 +271,7 @@ plain: true
             }
         }
         SettingsRow {
+            info: "Côté de l'écran où se place la fenêtre principale."
             name: "Place de la principale"
             icon: "expand"
             ReglagesSelect{
@@ -267,6 +281,7 @@ plain: true
             }
         }
         SettingsRow {
+            info: "Part de l'écran occupée par la fenêtre principale."
             name: "Taille de la principale"
             icon: "layers"
             last: true
@@ -300,11 +315,13 @@ plain: true
         title: "Curseur de la souris"
 
         SettingsRow {
+            info: "Le curseur disparaît pendant que tu tapes au clavier."
             name: "Masquer en tapant"
             icon: "eye"
             LinkToggle { on: !!page.lay.cursor_hide_typing; onToggled: page.set("cursor_hide_typing", !page.lay.cursor_hide_typing) }
         }
         SettingsRow {
+            info: "Le curseur disparaît après ce nombre de secondes sans bouger (0 = jamais)."
             name: "Masquer après inactivité"
             icon: "moon"
             ReglagesSlider {
@@ -315,6 +332,7 @@ plain: true
             }
         }
         SettingsRow {
+            info: "Le curseur ne saute plus tout seul vers la fenêtre ou l'écran qui prend le focus."
             name: "Ne pas téléporter le curseur"
             icon: "app-window"
             last: true
@@ -330,27 +348,32 @@ plain: true
         note: "Un groupe réunit plusieurs fenêtres en onglets dans le même cadre (action togglegroup)."
 
         SettingsRow {
+            info: "Une nouvelle fenêtre rejoint le groupe d'onglets actif s'il y en a un."
             name: "Grouper automatiquement"
             icon: "layers"
             LinkToggle { on: !!page.lay.group_auto; onToggled: page.set("group_auto", !page.lay.group_auto) }
         }
         SettingsRow {
+            info: "Le nouvel onglet se place juste après l'onglet actif, et non à la fin."
             name: "Insérer après l'onglet actif"
             icon: "plus"
             LinkToggle { on: !!page.lay.group_after_current; onToggled: page.set("group_after_current", !page.lay.group_after_current) }
         }
         SettingsRow {
+            info: "Glisser une fenêtre sur un groupe l'y ajoute comme onglet."
             name: "Fusionner en glissant"
             icon: "windows"
             LinkToggle { on: !!page.lay.group_merge; onToggled: page.set("group_merge", !page.lay.group_merge) }
         }
         SettingsRow {
+            info: "Affiche la barre de titres au-dessus des fenêtres groupées."
             name: "Barre d'onglets"
             icon: "app-window"
             last: !page.lay.groupbar
             LinkToggle { on: !!page.lay.groupbar; onToggled: page.set("groupbar", !page.lay.groupbar) }
         }
         SettingsRow {
+            info: "Hauteur de la barre d'onglets."
             visible: !!page.lay.groupbar
             name: "Hauteur de la barre"
             icon: "expand"
@@ -362,6 +385,7 @@ plain: true
             }
         }
         SettingsRow {
+            info: "Taille du texte des onglets."
             visible: !!page.lay.groupbar
             name: "Taille du texte"
             icon: "note"
@@ -373,6 +397,7 @@ plain: true
             }
         }
         SettingsRow {
+            info: "Onglets en dégradé au lieu d'une couleur unie."
             visible: !!page.lay.groupbar
             name: "Onglets dégradés"
             icon: "palette"
@@ -431,6 +456,7 @@ plain: true
             }
         }
         SettingsRow {
+            info: "Choisis une fenêtre ouverte : son appli s'ouvrira toujours sur le bureau indiqué."
             name: "Ajouter une appli ouverte"
             status: adder.open ? "Choisis l'appli, puis son bureau" : "Prend une fenêtre déjà ouverte comme modèle"
             icon: "plus"
@@ -483,7 +509,7 @@ plain: true
                         readonly property bool on: adder.picked === crow.modelData.cls
                         width: addCol.width
                         height: 34
-                        radius: 8
+                        radius: Ui.shape(8)
                         color: crow.on ? Qt.alpha(Theme.vermLit, 0.14) : (carea.containsMouse ? Theme.frameBg : "transparent")
                         border.width: crow.on ? 1 : 0
                         border.color: Qt.alpha(Theme.vermLit, 0.5)
@@ -494,7 +520,7 @@ plain: true
                             anchors.rightMargin: 12
                             anchors.verticalCenter: parent.verticalCenter
                             Text { text: crow.modelData.cls; color: Theme.cream; font.family: Theme.fontUi; font.pixelSize: 12; font.weight: Font.Medium }
-                            Text { width: parent.width; elide: Text.ElideRight; text: crow.modelData.title; color: Theme.faint; font.family: Theme.fontUi; font.pixelSize: 10 }
+                            Text { width: parent.width; elide: Text.ElideRight; text: crow.modelData.title; color: Theme.faint; font.family: Theme.fontUi; font.pixelSize: 11 }
                         }
                         MouseArea { id: carea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: adder.picked = crow.modelData.cls }
                     }
@@ -539,7 +565,7 @@ plain: true
                 required property int modelData
                 width: wb.modelData === 0 ? 30 : 24
                 height: 24
-                radius: 8
+                radius: Ui.shape(8)
                 color: wb.modelData !== 0 && wbArea.containsMouse ? Theme.frameBg : (wb.modelData === 0 ? Qt.alpha(Theme.vermLit, 0.14) : "transparent")
                 border.width: 1
                 border.color: wb.modelData === 0 ? Qt.alpha(Theme.vermLit, 0.5) : "transparent"

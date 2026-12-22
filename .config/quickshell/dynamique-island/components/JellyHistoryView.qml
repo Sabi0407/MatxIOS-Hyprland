@@ -12,6 +12,7 @@ Item {
     property int failedCount: 0
     property var quarantineRows: ({})
     property var queueRows: ({})
+    property var dayCounts: ({})
     property var rows: ({})
     function dayKey(d) { return 0; }
     function dayLabel(d) { return 0; }

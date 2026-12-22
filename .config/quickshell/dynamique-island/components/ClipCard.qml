@@ -128,7 +128,7 @@ CardFrame {
                     elide: Text.ElideRight
                     color: ClipSmart.kind === "command" && ClipSmart.dangerous ? Theme.stateBad : Theme.faint
                     font.family: Theme.font
-                    font.pixelSize: 8.5 * cc.s
+                    font.pixelSize: 10 * cc.s
                     font.weight: Font.DemiBold
                     font.letterSpacing: 0.6 * cc.s
                 }

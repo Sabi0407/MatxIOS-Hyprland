@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
@@ -27,6 +28,10 @@ PanelWindow {
     /** Dynamic V2 : le centre de contrôle porte déjà nuit, veille, alimentation, volume et luminosité, et le VPN est en haut à droite : le dock ne garde que Mises à jour Arch, Homelab et Téléchargements. */
     readonly property bool compact: Flags.dynamicV2 && Flags.mainDisplay !== "stripmin"
     readonly property string home: Quickshell.env("HOME")
+    /** Bubble : pas de fond commun, chaque bouton est sa propre bulle, comme autour de l'île. */
+    readonly property bool bubbles: !Flags.dynamicV2 && Flags.mainDisplay === "minimal"
+    readonly property color bubbleFill: Ui.liquid ? DockPins.fill : Ui.surface
+    readonly property color bubbleEdge: Ui.liquid ? "transparent" : Ui.edge
 
     readonly property bool fullscreenHere: {
         var mons = Hyprland.monitors.values;
@@ -169,32 +174,66 @@ PanelWindow {
     /** Sélecteur de profils réduit à une seule pastille (profil actif) ; un clic le déplie, choisir un profil le replie. */
     property bool profilsOpen: false
     function itemW(k) { return k === "maj" ? 76 : (k === "profils" ? (profilsOpen ? 112 : 40) : 40); }
-    /** Position x de chaque bouton affiché (somme des largeurs précédentes). */
+    /** Groupe d'un bouton : un trait sépare deux groupes voisins. */
+    function groupOf(k) { return k === "maj" ? "system" : k === "cours" ? "cours" : (k === "power" || k === "moon") ? "power" : "apps"; }
+    /** Position x de chaque bouton affiché (somme des largeurs précédentes, plus un peu d'air autour des traits). */
     readonly property var slotXs: {
         var m = {}, x = 0;
-        for (var i = 0; i < shownKeys.length; i++) { m[shownKeys[i]] = x; x += itemW(shownKeys[i]) + 10; }
+        for (var i = 0; i < shownKeys.length; i++) {
+            if (i > 0 && groupOf(shownKeys[i]) !== groupOf(shownKeys[i - 1])) x += win.bubbles ? 10 : 8;
+            m[shownKeys[i]] = x;
+            x += itemW(shownKeys[i]) + (win.bubbles ? 12 : 10);
+        }
         return m;
     }
-    readonly property real rowW: Math.max(0, shownKeys.reduce(function (s, k) { return s + itemW(k) + 10; }, 0) - 10)
+    /** Abscisses des traits de séparation (milieu de l'écart). */
+    readonly property var sepXs: {
+        var out = [];
+        for (var i = 1; i < shownKeys.length; i++)
+            if (groupOf(shownKeys[i]) !== groupOf(shownKeys[i - 1])) out.push(slotXs[shownKeys[i]] - 9);
+        return out;
+    }
+    /** Bouton de la rangée sous le pointeur : la surbrillance glisse jusqu'à lui. */
+    property string hoverKey: ""
+    /** Centre du dernier bouton cliqué, par rapport au milieu de la rangée : les panneaux sortent de là. */
+    property real originDx: 0
+    property real grow: 1
+    NumberAnimation { id: growAnim; target: win; property: "grow"; from: 0.55; to: 1; duration: Motion.morph; easing.type: Motion.easeMorph; easing.bezierCurve: Motion.morphCurve }
+    onPanelOpenChanged: if (panelOpen) growAnim.restart(); else originDx = 0
+    function fromButton(item) { if (item.slot >= 0) originDx = item.x + item.width / 2 - rowW / 2; }
+    /** Grossissement au survol, façon macOS : selon la distance entre le pointeur et le centre du bouton. */
+    function magAt(cx) {
+        if (!rowHover.hovered) return 1;
+        return 1 + 0.24 * Math.max(0, 1 - Math.abs(cx - rowHover.point.position.x) / 85);
+    }
+    readonly property real rowW: shownKeys.length > 0 ? slotXs[shownKeys[shownKeys.length - 1]] + itemW(shownKeys[shownKeys.length - 1]) : 0
 
     /** Dynamic « Complet » : même forme que l'île du haut (détachée du bord, même marge, arrondie partout). En Barre : collée au bord. */
     readonly property bool floating: DockPins.floating
     readonly property real lift: DockPins.lift(win.screen)
     /** Surélevé comme le dock de GNOME : le double de la marge de l'île. */
-    readonly property real gap: floating && win.screen ? 0 * Flags.gapFor(win.screen.name) * (win.screen.height / 1080) * Flags.scaleFor(win.screen.name) : 0
+    readonly property real gap: floating && win.screen ? 8 * Flags.gapFor(win.screen.name) * (win.screen.height / 1080) * Flags.scaleFor(win.screen.name) : 0
     /** Agrandissement du dock (boutons et panneaux). */
     readonly property bool internalScreen: win.screen !== null && /^eDP/.test(win.screen.name)
     /** Taille de base 1,15 × réglage « Taille du dock » (85 % par défaut) × réglage « Taille sur l'écran du portable » (écran intégré, plus petit à l'œil à pixels égaux). */
     readonly property real zoom: DockPins.zoomFor(win.screen)
+    /** Bubble : au repos les bulles du dock ont la hauteur de l'île (× réglage « Taille du dock ») ; un panneau ouvert garde sa taille. */
+    readonly property real bubbleZoom: win.screen ? 38 * (win.screen.height / 1080) * Flags.scaleFor(win.screen.name) / 40 * Math.max(0.5, Math.min(1.5, Flags.dockScale / 100)) : 1
     /** Masquage automatique coupé : le dock reste affiché ; seuls ses panneaux se referment. */
     readonly property bool pinned: DockPins.dock
     onPinnedChanged: if (enabledDock) open = pinned
     function reopen() { if (win.pinned && win.enabledDock) win.open = true; }
 
     /** Adaptation à la largeur de l'écran : au-delà de la place disponible, la carte se réduit (jamais en dessous de 60 %). */
-    readonly property real fit: win.screen ? Math.max(0.55, Math.min(1, (win.screen.width - 2 * 170) / Math.max(1, (card.width + 16) * zoom))) : 1
+    readonly property real fit: win.screen ? Math.max(0.55, Math.min(1, (win.screen.width - 2 * 170) / Math.max(1, (fullW + 16) * zoom))) : 1
 
     property bool open: false
+    /** Largeur de la carte une fois déployée. */
+    property real fullW: Math.max(row.implicitWidth + 28, win.showPower || (win.showModes && win.modesView === "ecrans") ? 240 : (win.panelOpen ? 420 : 0))
+    Behavior on fullW { NumberAnimation { duration: Motion.morph; easing.type: Motion.easeMorph; easing.bezierCurve: Motion.morphCurve } }
+    /** 0 = petite capsule, 1 = carte entière : même courbe que l'île. */
+    property real unfold: open ? 1 : 0
+    Behavior on unfold { NumberAnimation { duration: win.open ? Motion.morph : Motion.ms(240); easing.type: Motion.easeMorph; easing.bezierCurve: Motion.morphCurve } }
     /** PhoneBox : état du service utilisateur phonebox.service, relu à chaque ouverture du dock et après un clic. */
     property bool phoneboxOn: false
     Process {
@@ -286,7 +325,7 @@ PanelWindow {
         id: peek
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        width: card.width * win.fit * win.zoom
+        width: win.fullW * win.fit * win.zoom
         height: 14 + win.lift
         HoverHandler {
             enabled: win.enabledDock && Flags.dockOpenOnHover
@@ -297,7 +336,7 @@ PanelWindow {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom
             anchors.bottomMargin: win.lift
-            width: card.width * win.fit * win.zoom * 0.5
+            width: win.fullW * win.fit * win.zoom * 0.5
             shown: win.enabledDock && !win.open
         }
         MouseArea {
@@ -333,13 +372,44 @@ PanelWindow {
         width: 40
         height: 40
 
+        // Animations de l'icône : rotation, saut, retournement quand l'icône change.
+        property real spin: 0
+        property real hop: 0
+        property real flip: 1
+        function play() {
+            if (Flags.reduceMotion) return;
+            if (key === "phonebox") shakeAnim.restart();
+            else if (key === "moon" || key === "power" || key === "more") spinAnim.restart();
+            else hopAnim.restart();
+        }
+        onGlyphChanged: if (win.open && !Flags.reduceMotion) flipAnim.restart()
+        SequentialAnimation {
+            id: shakeAnim
+            NumberAnimation { target: btn; property: "spin"; to: -20; duration: Motion.ms(70) }
+            NumberAnimation { target: btn; property: "spin"; to: 18; duration: Motion.ms(90) }
+            NumberAnimation { target: btn; property: "spin"; to: -13; duration: Motion.ms(90) }
+            NumberAnimation { target: btn; property: "spin"; to: 9; duration: Motion.ms(90) }
+            NumberAnimation { target: btn; property: "spin"; to: 0; duration: Motion.ms(80) }
+        }
+        NumberAnimation { id: spinAnim; target: btn; property: "spin"; from: btn.key === "more" ? -90 : -180; to: 0; duration: Motion.ms(420); easing.type: Easing.OutBack }
+        SequentialAnimation {
+            id: hopAnim
+            NumberAnimation { target: btn; property: "hop"; to: -7; duration: Motion.ms(130); easing.type: Easing.OutQuad }
+            NumberAnimation { target: btn; property: "hop"; to: 0; duration: Motion.ms(360); easing.type: Easing.OutBounce }
+        }
+        NumberAnimation { id: flipAnim; target: btn; property: "flip"; from: -1; to: 1; duration: Motion.ms(420); easing.type: Easing.OutCubic }
+
 
         // Animation façon Cadre : les boutons « popent » en cascade (rebond), le survol grossit, l'appui écrase.
         property int order: slot
         property real appear: 0
-        property real pressTarget: (ma.pressed ? 0.92 : (ma.containsMouse ? 1.07 : 1))
+        property real pressTarget: (ma.pressed ? 0.92 : (ma.containsMouse && key === "" ? 1.07 : 1))
         property real press: pressTarget
-        scale: appear * press
+        property real mag: key !== "" && slot >= 0 ? win.magAt(x + width / 2) : 1
+        Behavior on mag { NumberAnimation { duration: Motion.ms(110) } }
+        scale: appear * press * mag
+        transformOrigin: key !== "" ? Item.Bottom : Item.Center
+        z: ma.containsMouse ? 3 : mag
         Behavior on press { NumberAnimation { duration: Motion.ms(160); easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
         opacity: Math.min(1, appear * 1.4)
         Connections {
@@ -351,13 +421,25 @@ PanelWindow {
             id: popAnim
             PropertyAction { target: btn; property: "appear"; value: 0 }
             PauseAnimation { duration: Motion.ms(90 + btn.order * 50) }
-            NumberAnimation { target: btn; property: "appear"; to: 1; duration: Motion.ms(420); easing.type: Easing.OutBack; easing.overshoot: 1.5 }
+            NumberAnimation { target: btn; property: "appear"; to: 1; duration: Motion.ms(300); easing.type: Easing.OutCubic }
+        }
+        readonly property bool disc: win.bubbles && key !== ""
+        RectangularShadow {
+            visible: btn.disc
+            anchors.fill: bg
+            radius: bg.radius
+            blur: 16
+            offset: Qt.vector2d(0, 3)
+            color: Qt.rgba(0, 0, 0, 0.32)
         }
         Rectangle {
             id: bg
             anchors.fill: parent
-            radius: width / 2
-            color: btn.active ? Qt.alpha(btn.tint, 0.25) : (ma.containsMouse || ma.pressed ? Ui.tileOn : Ui.tileOff)
+            radius: btn.disc ? height / 2 : 14
+            border.width: btn.disc ? 1.5 : 0
+            border.color: win.bubbleEdge
+            // Dans la rangée, le survol est peint par la surbrillance glissante : le fond s'efface pour la laisser voir.
+            color: btn.active ? (ma.containsMouse ? Qt.lighter(Ui.deepOn, 1.15) : Ui.deepOn) : btn.disc ? (ma.containsMouse || ma.pressed ? Qt.tint(win.bubbleFill, Qt.alpha(Theme.cream, 0.14)) : win.bubbleFill) : (ma.pressed || (btn.key === "" && ma.containsMouse) ? Ui.tileOn : (ma.containsMouse ? "transparent" : Ui.tileOff))
             Behavior on color { ColorAnimation { duration: Motion.fast } }
         }
         // Remplissage de l'appui maintenu (monte du bas).
@@ -365,18 +447,18 @@ PanelWindow {
             visible: btn.hold && btn.progress > 0
             anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
             height: parent.height * btn.progress
-            radius: width / 2
+            radius: btn.disc ? Math.min(20, height / 2) : 14
             color: Qt.alpha(Theme.stateBad, 0.55)
             clip: true
         }
         Rectangle {
             visible: btn.badge > 0
             anchors.top: parent.top; anchors.right: parent.right
-            anchors.topMargin: -3; anchors.rightMargin: -3
-            width: Math.max(17, bdg.implicitWidth + 9); height: 17; radius: 8.5
-            color: Theme.cream   // pastille monochrome (plus d'orange)
+            anchors.topMargin: -2; anchors.rightMargin: -2
+            width: Math.max(14, bdg.implicitWidth + 7); height: 14; radius: 7
+            color: Theme.vermLit   // couleur d'accent du fond d'écran
             z: 5
-            Text { id: bdg; anchors.centerIn: parent; text: btn.badge; color: Theme.cardBot; font.family: Theme.font; font.pixelSize: 10; font.weight: Font.Bold }
+            Text { id: bdg; anchors.centerIn: parent; text: btn.badge; color: Theme.cardBot; font.family: Theme.font; font.pixelSize: 11; font.weight: Font.Bold }
         }
         // Témoin rouge : un point avec un halo qui pulse (serveurs injoignables, services hors ligne…).
         Item {
@@ -407,16 +489,18 @@ PanelWindow {
         Item {
             visible: btn.icons.length > 0
             anchors.fill: parent
+            transform: Translate { y: btn.hop }
             Repeater {
-                model: btn.icons.slice(0, 3)
+                model: btn.icons.slice(0, 4)
                 delegate: Image {
                     required property var modelData
                     required property int index
-                    readonly property int n: Math.min(3, btn.icons.length)
-                    width: 17; height: 17
-                    x: (btn.width - (17 + (n - 1) * 9)) / 2 + index * 9
-                    anchors.verticalCenter: parent.verticalCenter
-                    z: n - index
+                    readonly property int n: Math.min(4, btn.icons.length)
+                    // Grille 2 × 2 (une seule icône : au centre, deux : côte à côte, trois : la dernière centrée dessous).
+                    readonly property real step: win.bubbles ? 12.5 : 15
+                    width: n === 1 ? 20 : (win.bubbles ? 11 : 13); height: width
+                    x: n === 1 ? (btn.width - width) / 2 : (n === 3 && index === 2 ? (btn.width - width) / 2 : (btn.width - step - width) / 2 + (index % 2) * step)
+                    y: n <= 2 ? (btn.height - height) / 2 : (btn.height - step - height) / 2 + Math.floor(index / 2) * step
                     source: modelData
                     sourceSize.width: 34; sourceSize.height: 34
                     fillMode: Image.PreserveAspectFit
@@ -430,8 +514,13 @@ PanelWindow {
             anchors.centerIn: parent
             width: btn.glyphSize; height: btn.glyphSize
             name: ma.pressed && btn.glyphPressed !== "" ? btn.glyphPressed : btn.glyph
-            color: btn.tint
+            color: btn.active ? Theme.vermLit : btn.tint
             stroke: 1.8
+            rotation: btn.spin
+            transform: [
+                Scale { origin.x: btn.glyphSize / 2; origin.y: btn.glyphSize / 2; xScale: Math.abs(btn.flip) < 0.05 ? 0.05 : Math.abs(btn.flip) },
+                Translate { y: btn.hop }
+            ]
         }
 
         NumberAnimation {
@@ -440,7 +529,7 @@ PanelWindow {
             property: "progress"
             from: 0; to: 1
             duration: 1100
-            onFinished: { btn.progress = 0; btn.activated(); }
+            onFinished: { btn.progress = 0; btn.play(); btn.activated(); }
         }
         MouseArea {
             id: ma
@@ -448,31 +537,26 @@ PanelWindow {
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             acceptedButtons: Qt.LeftButton | Qt.RightButton
+            onContainsMouseChanged: {
+                if (btn.key === "") return;
+                if (containsMouse) win.hoverKey = btn.key;
+                else if (win.hoverKey === btn.key) win.hoverKey = "";
+            }
             onPressed: (m) => { if (btn.hold && m.button === Qt.LeftButton) holdAnim.restart(); }
             onReleased: if (btn.hold && holdAnim.running) { holdAnim.stop(); btn.progress = 0; }
             onCanceled: if (btn.hold && holdAnim.running) { holdAnim.stop(); btn.progress = 0; }
-            onClicked: (m) => { if (m.button === Qt.RightButton) btn.secondary(); else if (!btn.hold) { btn.activated(); } }
+            onClicked: (m) => { if (btn.key !== "") win.fromButton(btn); if (m.button === Qt.RightButton) btn.secondary(); else if (!btn.hold) { btn.play(); btn.activated(); } }
         }
-        // Info-bulle simple
-        Rectangle {
+        // Info-bulle courte.
+        DockTip {
             visible: ma.containsMouse && btn.tip !== ""
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.top
             anchors.bottomMargin: 8
-            width: tipText.implicitWidth + 16
-            height: 22
-            radius: 12
-            color: Theme.cardTop
-            border.width: 1
-            border.color: Ui.edge
-            Text {
-                id: tipText
-                anchors.centerIn: parent
-                text: btn.tip
-                color: Theme.cream
-                font.family: Theme.font
-                font.pixelSize: 11
-            }
+            // L'info-bulle garde sa taille quand le bouton grossit.
+            scale: 1 / btn.mag
+            transformOrigin: Item.Bottom
+            text: btn.tip
         }
     }
 
@@ -503,7 +587,10 @@ PanelWindow {
         // Même apparition en cascade que les autres boutons.
         property int order: slot
         property real appear: 0
-        scale: appear
+        property real mag: slot >= 0 ? 1 + (win.magAt(x + width / 2) - 1) * 0.5 : 1
+        Behavior on mag { NumberAnimation { duration: Motion.ms(110) } }
+        scale: appear * mag
+        transformOrigin: Item.Bottom
         opacity: Math.min(1, appear * 1.4)
         Connections {
             target: win
@@ -514,15 +601,29 @@ PanelWindow {
             id: psPop
             PropertyAction { target: ps; property: "appear"; value: 0 }
             PauseAnimation { duration: Motion.ms(90 + ps.order * 50) }
-            NumberAnimation { target: ps; property: "appear"; to: 1; duration: Motion.ms(420); easing.type: Easing.OutBack; easing.overshoot: 1.5 }
+            NumberAnimation { target: ps; property: "appear"; to: 1; duration: Motion.ms(300); easing.type: Easing.OutCubic }
         }
-        Rectangle { anchors.fill: parent; radius: height / 2; color: Ui.tileOff }
+        RectangularShadow {
+            visible: win.bubbles
+            anchors.fill: parent
+            radius: height / 2
+            blur: 16
+            offset: Qt.vector2d(0, 3)
+            color: Qt.rgba(0, 0, 0, 0.32)
+        }
+        Rectangle {
+            anchors.fill: parent
+            radius: win.bubbles ? height / 2 : 14
+            color: win.bubbles ? win.bubbleFill : Ui.tileOff
+            border.width: win.bubbles ? 1.5 : 0
+            border.color: win.bubbleEdge
+        }
         // Pastille allumée : glisse d'un élément à l'autre.
         Rectangle {
             visible: ps.cur >= 0
-            y: 2; width: 36; height: 36; radius: 18
+            y: 2; width: 36; height: 36; radius: win.bubbles ? 18 : 12
             x: ps.shut ? 2 : 2 + Math.max(0, ps.cur) * 36
-            color: Qt.alpha(Dyn.primary, 0.25)
+            color: Ui.deepOn
             Behavior on x { NumberAnimation { duration: Motion.ms(220); easing.type: Easing.OutCubic } }
         }
         Repeater {
@@ -533,22 +634,29 @@ PanelWindow {
                 required property int index
                 visible: !ps.shut || index === ps.cur
                 x: ps.shut ? 2 : 2 + index * 36; y: 2; width: 36; height: 36
+                property real hop: 0
+                SequentialAnimation {
+                    id: segHop
+                    NumberAnimation { target: seg; property: "hop"; to: -7; duration: Motion.ms(130); easing.type: Easing.OutQuad }
+                    NumberAnimation { target: seg; property: "hop"; to: 0; duration: Motion.ms(360); easing.type: Easing.OutBounce }
+                }
                 GlyphIcon {
                     forceMaterial: true
                     anchors.centerIn: parent
+                    anchors.verticalCenterOffset: seg.hop
                     width: seg.modelData === "arch" ? 14 : 16; height: width
                     name: seg.modelData
-                    color: seg.index === ps.cur ? Dyn.primary : Theme.cream
+                    color: seg.index === ps.cur ? Theme.vermLit : Theme.cream
                     stroke: 1.8
                 }
                 Rectangle {
                     visible: (ps.badges[seg.index] || 0) > 0
                     anchors.top: parent.top; anchors.right: parent.right
                     anchors.topMargin: -2; anchors.rightMargin: -2
-                    width: Math.max(15, bdgTxt.implicitWidth + 8); height: 15; radius: 7.5
-                    color: Theme.cream
+                    width: Math.max(14, bdgTxt.implicitWidth + 7); height: 14; radius: 7
+                    color: Theme.vermLit
                     z: 5
-                    Text { id: bdgTxt; anchors.centerIn: parent; text: ps.badges[seg.index] || 0; color: Theme.cardBot; font.family: Theme.font; font.pixelSize: 9; font.weight: Font.Bold }
+                    Text { id: bdgTxt; anchors.centerIn: parent; text: ps.badges[seg.index] || 0; color: Theme.cardBot; font.family: Theme.font; font.pixelSize: 11; font.weight: Font.Bold }
                 }
                 Rectangle {
                     visible: !!ps.alerts[seg.index]
@@ -564,30 +672,47 @@ PanelWindow {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onContainsMouseChanged: { if (containsMouse) ps.hov = seg.index; else if (ps.hov === seg.index) ps.hov = -1; }
-                    onClicked: { if (ps.shut) ps.expandRequested(); else ps.picked(seg.index); }
+                    onClicked: { if (!Flags.reduceMotion) segHop.restart(); win.fromButton(ps); if (ps.shut) ps.expandRequested(); else ps.picked(seg.index); }
                 }
             }
         }
-        Rectangle {
+        DockTip {
             visible: ps.hov >= 0 && !!ps.tips[ps.hov]
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.top
             anchors.bottomMargin: 8
-            width: psTip.implicitWidth + 16
-            height: 22
-            radius: 12
-            color: Theme.cardTop
-            border.width: 1
-            border.color: Ui.edge
-            Text {
-                id: psTip
-                anchors.centerIn: parent
-                text: ps.hov >= 0 ? (ps.tips[ps.hov] || "") + (ps.shut ? " · clic : choisir un profil" : (ps.hov === ps.cur ? " · actif" : "")) : ""
-                color: Theme.cream
-                font.family: Theme.font
-                font.pixelSize: 11
-            }
+            text: ps.hov >= 0 ? (ps.tips[ps.hov] || "") + (ps.shut ? " · clic : choisir un profil" : (ps.hov === ps.cur ? " · actif" : "")) : ""
         }
+    }
+
+    /** Tuile à icône des panneaux Alimentation et Écrans : allumée = teintée. */
+    component PwTile: Rectangle {
+        id: pt
+        property string glyph: ""
+        property string label: ""          // texte à la place de l'icône (tuile plus basse)
+        property string tip: ""
+        property bool on: false
+        signal picked()
+        signal secondary()
+        width: 64; height: label === "" ? 40 : 32
+        // Même langage que les tuiles du centre de contrôle : fond toujours sombre, ronde éteinte, carré arrondi allumée.
+        radius: on ? 12 : height / 2
+        Behavior on radius { NumberAnimation { duration: Motion.standard; easing.type: Easing.OutBack } }
+        color: on ? (ptm.containsMouse ? Qt.lighter(Ui.deepOn, 1.15) : Ui.deepOn) : Qt.rgba(1, 1, 1, ptm.containsMouse ? 0.10 : 0.065)
+        scale: ptm.pressed ? 0.94 : 1
+        Behavior on color { ColorAnimation { duration: Motion.fast } }
+        Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
+        GlyphIcon { forceMaterial: true; visible: pt.label === ""; anchors.centerIn: parent; width: 20; height: 20; name: pt.glyph; color: pt.on ? Theme.vermLit : Theme.cream; stroke: 1.8 }
+        Text { visible: pt.label !== ""; anchors.centerIn: parent; text: pt.label; color: pt.on ? Theme.vermLit : Theme.cream; font.family: Theme.font; font.pixelSize: 11; font.weight: Font.DemiBold }
+        MouseArea {
+            id: ptm
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            onClicked: (m) => { if (m.button === Qt.RightButton) pt.secondary(); else pt.picked(); }
+        }
+        HoverTip { shown: ptm.containsMouse; text: pt.tip }
     }
 
     component DockPill: Rectangle {
@@ -609,21 +734,22 @@ PanelWindow {
     }
 
     /** Info-bulle au survol (même style que celle des boutons du dock) : à poser dans l'élément survolé. */
-    component HoverTip: Rectangle {
+    component HoverTip: DockTip {
         property bool shown: false
-        property string text: ""
         z: 20
         visible: shown && text !== ""
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.top
         anchors.bottomMargin: 6
-        width: hoverTipText.implicitWidth + 16
-        height: 22
-        radius: 12
-        color: Theme.cardTop
-        border.width: 1
-        border.color: Ui.edge
-        Text { id: hoverTipText; anchors.centerIn: parent; text: parent.text; color: Theme.cream; font.family: Theme.font; font.pixelSize: 11 }
+    }
+
+    /** Titre d'un panneau : le même partout. */
+    component PanelTitle: Text {
+        anchors.horizontalCenter: parent.horizontalCenter
+        color: Theme.cream
+        font.family: Theme.font
+        font.pixelSize: 14
+        font.weight: Font.Bold
     }
 
     // ── Carte ouverte
@@ -632,42 +758,90 @@ PanelWindow {
         // Zone de survol et de clic : la carte telle qu'affichée (agrandie) plus la marge jusqu'au bord de l'écran.
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        width: card.width * win.fit * win.zoom
+        width: win.fullW * win.fit * win.zoom
         height: card.height * win.fit * win.zoom + win.gap
         HoverHandler {
             enabled: win.open
             onHoveredChanged: { if (hovered) { closeTimer.stop(); win.kbOpen = false; } else closeTimer.restart(); }
+        }
+        // Molette sur le dock : luminosité (même script que les touches). Coupée quand un panneau est ouvert.
+        WheelHandler {
+            enabled: win.open && !win.panelOpen
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+            property real acc: 0
+            onWheel: (ev) => {
+                acc += ev.angleDelta.y;
+                if (Math.abs(acc) < 120) return;
+                const up = acc > 0;
+                acc = 0;
+                Quickshell.execDetached([win.home + "/.config/Scripts/system/alimentation/luminosite-ecran.sh", up ? "up" : "down"]);
+            }
         }
 
         Rectangle {
             id: card
             // Les panneaux (Mises à jour, Homelab) sont dessinés pour un dock large : en mode réduit (3 boutons), la carte
             // s'élargit à leur largeur quand un panneau est ouvert, sinon leurs boutons dépassaient.
-            width: Math.max(row.implicitWidth + 28, win.panelOpen ? 420 : 0)   // les panneaux prennent exactement la largeur du dock
-            height: win.panelOpen ? 28 + (win.showHomelab ? hlPanel.height : 0) + (win.showPower ? pwPanel.height : 0) + (win.showNight ? nightPanel.height : 0) + (win.showModes ? modesPanel.height : 0) + (win.showTray ? trayPanel.height : 0) + (win.showMore ? morePanel.height : 0) : 56
-            Behavior on height { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
+            width: win.fullW * (0.3 + 0.7 * win.unfold)
+            height: win.panelOpen ? 28 + (win.showHomelab ? hlPanel.height : 0) + (win.showPower ? pwPanel.height : 0) + (win.showNight ? nightPanel.height : 0) + (win.showModes ? modesPanel.height : 0) + (win.showTray ? trayPanel.height : 0) + (win.showMore ? morePanel.height : 0) : (win.bubbles ? 40 : 56)
+            Behavior on height { NumberAnimation { duration: Motion.morph; easing.type: Motion.easeMorph; easing.bezierCurve: Motion.morphCurve } }
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom
             anchors.bottomMargin: win.open ? win.gap : -(height + 4)
             Behavior on anchors.bottomMargin { NumberAnimation { duration: win.open ? 420 : 260; easing.type: win.open ? Easing.OutQuart : Easing.InCubic } }
-            Behavior on width { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
             opacity: win.open ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: win.open ? 160 : 120 } }
-            // Effet Dynamic Island : la carte se déploie depuis une petite capsule du bord bas, avec un léger rebond.
             transformOrigin: Item.Bottom
-            scale: (win.open ? 1 : 0.55) * win.fit * win.zoom
-            Behavior on scale { NumberAnimation { duration: win.open ? 520 : 240; easing.type: win.open ? Easing.OutBack : Easing.InCubic; easing.overshoot: 1.6 } }
-            radius: 28
-            topLeftRadius: 28
-            topRightRadius: 28
-            bottomLeftRadius: win.floating ? 28 : 0
-            bottomRightRadius: win.floating ? 28 : 0
+            scale: win.fit * (win.bubbles && !win.panelOpen ? win.bubbleZoom : win.zoom)
+            Behavior on scale { NumberAnimation { duration: Motion.morph; easing.type: Motion.easeMorph; easing.bezierCurve: Motion.morphCurve } }
+            /** Barre : le dock est une encoche à l'envers (collé en bas, raccords évasés, même noir que l'île). */
+            readonly property bool notch: Flags.mainDisplay === "stripmin" && !win.floating
+            // Fermé ou rangée d'icônes : capsule comme l'île au repos ; panneau ouvert : l'arrondi des cartes de l'île.
+            radius: notch || win.panelOpen ? 22 : 28
+            Behavior on radius { NumberAnimation { duration: Motion.morph; easing.type: Motion.easeMorph; easing.bezierCurve: Motion.morphCurve } }
+            bottomLeftRadius: win.floating ? radius : 0
+            bottomRightRadius: win.floating ? radius : 0
             // Barre seule : un peu transparente ; dès qu'un panneau (fenêtre) s'ouvre, fond plein.
-            color: Ui.liquid ? (win.panelOpen ? Qt.alpha(DockPins.fill, 0.92) : DockPins.fill) : Qt.alpha(Ui.material ? Ui.surface : Theme.cardTop, win.panelOpen ? 1 : DockPins.fillAlpha)
+            color: win.bubbles && !win.panelOpen ? Qt.alpha(win.bubbleFill, 0) : notch && !Ui.liquid ? Qt.alpha(Theme.cardTop, Ui.material ? 1 : DockPins.fillAlpha) : Ui.liquid ? (win.panelOpen ? Qt.alpha(DockPins.fill, Flags.opaqueDock ? 1 : 0.92) : DockPins.fill) : Qt.alpha(Ui.material ? Ui.surface : Theme.cardTop, win.panelOpen ? 1 : DockPins.fillAlpha)
             Behavior on color { ColorAnimation { duration: Motion.fast } }
             // Aucun contour (demande du 12/12/2026) : ni liseré ni GlassRim.
             border.width: 0
 
+            Repeater {
+                model: card.notch ? [false, true] : []
+                delegate: NotchEar {
+                    required property bool modelData
+                    rightSide: modelData
+                    r: 11
+                    x: modelData ? card.width - 1 : 1 - r
+                    y: card.height - r
+                    fill: card.color
+                    transform: Scale { origin.y: 5.5; yScale: -1 }
+                }
+            }
+
+            // Ombre portée, comme l'île (dessinée derrière la carte, sans rasteriser son contenu).
+            RectangularShadow {
+                z: -1
+                visible: !win.bubbles || win.panelOpen
+                anchors.fill: parent
+                radius: parent.radius
+                blur: 18
+                offset: Qt.vector2d(0, 4)
+                color: Qt.rgba(0, 0, 0, 0.38)
+            }
+
+            // Repère sous le panneau, à l'aplomb du bouton qui l'a ouvert.
+            Rectangle {
+                visible: win.panelOpen
+                x: parent.width / 2 + win.originDx - width / 2
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: 4
+                width: 22 * win.grow
+                height: 3
+                radius: 1.5
+                color: Qt.alpha(Dyn.primary, 0.8)
+            }
 
             // Plus : Terminal, presse-papier, capture et lanceurs perso rangés dans une petite carte (bouton « … »).
             Column {
@@ -675,6 +849,7 @@ PanelWindow {
                 visible: win.showMore
                 opacity: win.showMore ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: Motion.fast } }
+                transform: Scale { origin.x: morePanel.width / 2 + win.originDx; origin.y: morePanel.height; xScale: win.grow; yScale: win.grow }
                 anchors.left: parent.left; anchors.right: parent.right
                 anchors.top: parent.top
                 anchors.margins: 14
@@ -705,11 +880,13 @@ PanelWindow {
                 visible: win.showHomelab
                 opacity: win.showHomelab ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: Motion.fast } }
+                transform: Scale { origin.x: hlPanel.width / 2 + win.originDx; origin.y: hlPanel.height; xScale: win.grow; yScale: win.grow }
                 anchors.left: parent.left; anchors.right: parent.right
                 anchors.top: parent.top
                 anchors.margins: 14
                 anchors.topMargin: 14
                 spacing: 10
+                PanelTitle { text: "Homelab" }
                 // Services hors ligne, nommés (sinon rien).
                 Text {
                     visible: win.hlOffline.length > 0
@@ -755,7 +932,7 @@ PanelWindow {
                                 text: pkRow.modelData.text
                                 color: pkRow.modelData.kind === "pkg" ? Theme.cream : Theme.subtle
                                 font.family: Theme.font
-                                font.pixelSize: pkRow.modelData.kind === "pkg" ? 12 : 10
+                                font.pixelSize: pkRow.modelData.kind === "pkg" ? 12 : 11
                                 font.weight: pkRow.modelData.kind === "pkg" ? Font.DemiBold : Font.Normal
                             }
                             Text {
@@ -765,14 +942,14 @@ PanelWindow {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: pkRow.modelData.ver
                                 color: Theme.subtle
-                                font.family: Theme.font; font.pixelSize: 10
+                                font.family: Theme.font; font.pixelSize: 11
                             }
                         }
                     }
                     Text {
                         visible: Homelab.pkgLines.length > 8
                         text: "… et " + (Homelab.pkgLines.length - 8) + " lignes de plus (fenêtre Homelab)"
-                        color: Theme.subtle; font.family: Theme.font; font.pixelSize: 10
+                        color: Theme.subtle; font.family: Theme.font; font.pixelSize: 11
                     }
                 }
                 // Sauvegardes : dernier instantané Backrest du homelab (rouge au-delà de 30 h, comme la sonde Kuma)
@@ -811,148 +988,74 @@ PanelWindow {
                 }
             }
 
-            // ── Alimentation : les cinq actions de la carte de l'île ; les trois destructives demandent un appui maintenu.
+            // ── Alimentation : actions de session, puis réglages rapides et modes d'écran en tuiles identiques.
+            //    Les trois rangées ont la même largeur ; les trois actions destructives demandent un appui maintenu.
             Column {
                 id: pwPanel
                 visible: win.showPower
                 opacity: win.showPower ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: Motion.fast } }
+                transform: Scale { origin.x: pwPanel.width / 2 + win.originDx; origin.y: pwPanel.height; xScale: win.grow; yScale: win.grow }
                 anchors.left: parent.left; anchors.right: parent.right
                 anchors.top: parent.top
                 anchors.margins: 14
                 spacing: 10
-                GlyphIcon { forceMaterial: true; anchors.horizontalCenter: parent.horizontalCenter; width: 20; height: 20; name: "shutdown"; color: Theme.cream; stroke: 1.8 }
+                PanelTitle { text: "Alimentation" }
+                component PwAction: Column {
+                    id: pa
+                    property string glyph: ""
+                    property string label: ""
+                    property bool hold: false
+                    signal run()
+                    width: 40
+                    DockButton { anchors.horizontalCenter: parent.horizontalCenter; glyph: pa.glyph; hold: pa.hold; tip: pa.label; onActivated: pa.run() }
+                }
                 Row {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    spacing: 14
-                    component PwAction: Column {
-                        id: pa
-                        property string glyph: ""
-                        property string label: ""
-                        property bool hold: false
-                        property color tint: Theme.cream
-                        signal run()
-                        width: 40
-                        DockButton { anchors.horizontalCenter: parent.horizontalCenter; glyph: pa.glyph; tint: pa.tint; hold: pa.hold; tip: pa.label; onActivated: pa.run() }
-                    }
+                    spacing: 17
                     PwAction { glyph: "lock"; label: "Verrouiller"; onRun: { Quickshell.execDetached([win.home + "/.config/quickshell/dynamique-island/scripts/lock.sh"]); win.open = false; } }
                     PwAction { glyph: "logout"; label: "Fermer la session"; hold: true; onRun: Hyprland.dispatch("hl.dsp.exit()") }
                     PwAction { glyph: "reboot"; label: "Redémarrer"; hold: true; onRun: { Quickshell.execDetached([win.home + "/.config/Scripts/system/alimentation/clean-poweroff.sh", "reboot"]); win.open = false; } }
                     PwAction { glyph: "shutdown"; label: "Éteindre"; hold: true; onRun: { Quickshell.execDetached([win.home + "/.config/Scripts/system/alimentation/clean-poweroff.sh", "poweroff"]); win.open = false; } }
                 }
-                // Un seul interrupteur : activé = l'écran ne se verrouille pas (ni veille) ; désactivé = verrouillage normal, comme hypridle.
-                Item {
-                    id: swRow
-                    readonly property bool isOn: Flags.keepAwake
-                    width: pwPanel.width
-                    height: 40
-                    GlyphIcon { forceMaterial: true; anchors.left: parent.left; anchors.leftMargin: 6; anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18; name: "awake"; color: swRow.isOn ? Dyn.primary : Theme.cream; stroke: 1.8 }
-                    Rectangle {
-                        id: swToggle
-                        anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-                        width: 44; height: 24; radius: 12
-                        color: swRow.isOn ? Qt.alpha(Dyn.primary, 0.9) : Ui.tileOff
-                        Behavior on color { ColorAnimation { duration: Motion.fast } }
-                        Rectangle {
-                            width: 18; height: 18; radius: 8
-                            anchors.verticalCenter: parent.verticalCenter
-                            x: swRow.isOn ? parent.width - width - 3 : 3
-                            color: swRow.isOn ? Theme.cardBot : Theme.cream
-                            Behavior on x { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
-                        }
+                Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 212; height: 1; color: Qt.alpha(Theme.cream, 0.12) }
+                // Allumé = fonction active. « Rester éveillé » : ni verrouillage ni veille.
+                Row {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    spacing: 10
+                    PwTile {
+                        glyph: "awake"; on: Flags.keepAwake
+                        tip: on ? "Reste éveillé : ni verrouillage ni veille" : "Veille normale · clic : rester éveillé"
+                        onPicked: Flags.keepAwake = !Flags.keepAwake
                     }
-                    MouseArea { id: swMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Flags.keepAwake = !Flags.keepAwake }
-                    HoverTip { shown: swMa.containsMouse; text: swRow.isOn ? "Mode veille : l'écran ne se verrouille pas" : "Mode veille : verrouillage normal" }
+                    PwTile {
+                        visible: !Cours.active
+                        glyph: "moon"; on: win.nightOn
+                        tip: (on ? "Mode nuit activé" : "Mode nuit désactivé") + " · clic droit : réglages"
+                        onPicked: NightLight.toggleNow()
+                        onSecondary: win.showNight = true
+                    }
+                    PwTile {
+                        glyph: "dnd"; on: Flags.dnd
+                        tip: on ? "Ne pas déranger activé" : "Ne pas déranger désactivé"
+                        onPicked: Flags.dnd = !Flags.dnd
+                    }
                 }
-                // Mode nuit (hyprsunset) : clic = activer / désactiver, clic droit = réglages du filtre.
-                Item {
-                    id: nightRow
-                    visible: !Cours.active
-                    readonly property bool isOn: win.nightOn
-                    width: pwPanel.width
-                    height: visible ? 32 : 0
-                    GlyphIcon { forceMaterial: true; anchors.left: parent.left; anchors.leftMargin: 6; anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18; name: "moon"; color: nightRow.isOn ? Dyn.primary : Theme.cream; stroke: 1.8 }
-                    Rectangle {
-                        id: nightToggle
-                        anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-                        width: 44; height: 24; radius: 12
-                        color: nightRow.isOn ? Qt.alpha(Dyn.primary, 0.9) : Ui.tileOff
-                        Behavior on color { ColorAnimation { duration: Motion.fast } }
-                        Rectangle {
-                            width: 18; height: 18; radius: 8
-                            anchors.verticalCenter: parent.verticalCenter
-                            x: nightRow.isOn ? parent.width - width - 3 : 3
-                            color: nightRow.isOn ? Theme.cardBot : Theme.cream
-                            Behavior on x { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
-                        }
-                    }
-                    MouseArea {
-                        id: nightMa
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        acceptedButtons: Qt.LeftButton | Qt.RightButton
-                        onClicked: (m) => { if (m.button === Qt.RightButton) win.showNight = true; else NightLight.toggleNow(); }
-                    }
-                    HoverTip { shown: nightMa.containsMouse; text: nightRow.isOn ? "Mode nuit : actif · clic droit : réglages" : "Mode nuit : inactif · clic droit : réglages" }
-                }
-                // Ne pas déranger : clic = activer / désactiver (tous les styles d'île).
-                Item {
-                    id: dndRow
-                    readonly property bool isOn: Flags.dnd
-                    width: pwPanel.width
-                    height: visible ? 32 : 0
-                    GlyphIcon { forceMaterial: true; anchors.left: parent.left; anchors.leftMargin: 6; anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18; name: "dnd"; color: dndRow.isOn ? Dyn.primary : Theme.cream; stroke: 1.8 }
-                    Rectangle {
-                        id: dndToggle
-                        anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-                        width: 44; height: 24; radius: 12
-                        color: dndRow.isOn ? Qt.alpha(Dyn.primary, 0.9) : Ui.tileOff
-                        Behavior on color { ColorAnimation { duration: Motion.fast } }
-                        Rectangle {
-                            width: 18; height: 18; radius: 8
-                            anchors.verticalCenter: parent.verticalCenter
-                            x: dndRow.isOn ? parent.width - width - 3 : 3
-                            color: dndRow.isOn ? Theme.cardBot : Theme.cream
-                            Behavior on x { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
-                        }
-                    }
-                    MouseArea {
-                        id: dndMa
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: Flags.dnd = !Flags.dnd
-                    }
-                    HoverTip { shown: dndMa.containsMouse; text: dndRow.isOn ? "Ne pas déranger : activé" : "Ne pas déranger : désactivé" }
-                }
-                // Modes d'écran (seulement avec un écran externe) : Étendre, Externe seul, Portable seul, en icônes.
+                // Modes d'écran (seulement avec un écran externe) : Étendre, Externe seul, Portable seul.
                 Row {
                     visible: Displays.connected
                     anchors.horizontalCenter: parent.horizontalCenter
                     spacing: 10
                     Repeater {
                         model: Displays.connected ? Displays.order : []
-                        delegate: Rectangle {
-                            id: dtile
+                        delegate: PwTile {
                             required property string modelData
-                            readonly property bool on: Displays.mode === modelData
-                            width: 64; height: 40; radius: 16
+                            glyph: Displays.glyphs[modelData]
+                            tip: Displays.labels[modelData] || ""
+                            on: Displays.mode === modelData
+                            enabled: !Displays.busy
                             opacity: Displays.busy ? 0.45 : 1
-                            color: on ? Qt.alpha(Dyn.primary, 0.25) : (dtm.containsMouse ? Ui.tileOn : Ui.tileOff)
-                            border.width: on ? 1 : 0
-                            border.color: Qt.alpha(Dyn.primary, 0.6)
-                            Behavior on color { ColorAnimation { duration: Motion.fast } }
-                            GlyphIcon { forceMaterial: true; anchors.centerIn: parent; width: 20; height: 20; name: Displays.glyphs[dtile.modelData]; color: dtile.on ? Dyn.primary : Theme.cream; stroke: 1.8 }
-                            MouseArea {
-                                id: dtm
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                enabled: !Displays.busy
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: { Displays.setMode(dtile.modelData); win.showPower = false; win.open = false; }
-                            }
-                            HoverTip { shown: dtm.containsMouse; text: Displays.labels[dtile.modelData] || "" }
+                            onPicked: { Displays.setMode(modelData); win.showPower = false; win.open = false; }
                         }
                     }
                 }
@@ -965,11 +1068,12 @@ PanelWindow {
                 visible: win.showModes
                 opacity: win.showModes ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: Motion.fast } }
+                transform: Scale { origin.x: modesPanel.width / 2 + win.originDx; origin.y: modesPanel.height; xScale: win.grow; yScale: win.grow }
                 anchors.left: parent.left; anchors.right: parent.right
                 anchors.top: parent.top
                 anchors.margins: 14
                 spacing: 10
-                Text { anchors.horizontalCenter: parent.horizontalCenter; text: win.modesView === "energie" ? "Énergie" : "Écrans"; color: Theme.cream; font.family: Theme.font; font.pixelSize: 14; font.weight: Font.Bold }
+                PanelTitle { text: win.modesView === "energie" ? "Énergie" : "Écrans" }
 
                 // Profil d'énergie
                 Text { visible: win.modesView === "energie"; anchors.horizontalCenter: parent.horizontalCenter; text: "Processeur et luminosité de l'écran"; color: Theme.subtle; font.family: Theme.font; font.pixelSize: 11 }
@@ -983,145 +1087,64 @@ PanelWindow {
                             id: etile
                             required property string modelData
                             readonly property bool on: Energy.profile === modelData
-                            width: 109; height: 46; radius: 16
-                            color: on ? Qt.alpha(Dyn.primary, 0.25) : (em.containsMouse ? Ui.tileOn : Ui.tileOff)
-                            border.width: on ? 1 : 0
-                            border.color: Qt.alpha(Dyn.primary, 0.6)
+                            width: 109; height: 46; radius: 12
+                            color: on ? (em.containsMouse ? Qt.lighter(Ui.deepOn, 1.15) : Ui.deepOn) : (em.containsMouse ? Ui.tileOn : Ui.tileOff)
                             Behavior on color { ColorAnimation { duration: Motion.fast } }
                             Row {
                                 anchors.centerIn: parent
                                 spacing: 8
-                                GlyphIcon { forceMaterial: true; anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18; name: Energy.glyphs[etile.modelData]; color: etile.on ? Dyn.primary : Theme.cream; stroke: 1.8 }
-                                Text { anchors.verticalCenter: parent.verticalCenter; text: Energy.labels[etile.modelData]; color: etile.on ? Dyn.primary : Theme.cream; font.family: Theme.font; font.pixelSize: 11; font.weight: Font.DemiBold }
+                                GlyphIcon { forceMaterial: true; anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18; name: Energy.glyphs[etile.modelData]; color: etile.on ? Theme.vermLit : Theme.cream; stroke: 1.8 }
+                                Text { anchors.verticalCenter: parent.verticalCenter; text: Energy.labels[etile.modelData]; color: etile.on ? Theme.vermLit : Theme.cream; font.family: Theme.font; font.pixelSize: 11; font.weight: Font.DemiBold }
                             }
                             MouseArea { id: em; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Energy.set(etile.modelData); win.showModes = false; win.open = false; } }
                         }
                     }
                 }
 
-                // Écrans
-                Text {
+                // Écrans : les trois modes, puis les réglages de l'écran branché, sur la même largeur.
+                Row {
                     visible: win.modesView === "ecrans"
                     anchors.horizontalCenter: parent.horizontalCenter
-                    text: Displays.busy ? "Application…" : (Displays.external ? "Portable + " + Displays.external.name : "Aucun écran externe branché")
-                    color: Theme.subtle; font.family: Theme.font; font.pixelSize: 11
-                }
-                Grid {
-                    visible: win.modesView === "ecrans"
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    columns: 2
-                    spacing: 8
+                    spacing: 10
                     Repeater {
                         model: Displays.order
-                        delegate: Rectangle {
-                            id: tile
+                        delegate: PwTile {
                             required property string modelData
-                            readonly property bool on: Displays.connected && Displays.mode === modelData
-                            width: 168; height: 46; radius: 16
-                            opacity: Displays.busy || !Displays.connected ? 0.45 : 1
-                            color: on ? Qt.alpha(Dyn.primary, 0.25) : (tm.containsMouse && Displays.connected ? Ui.tileOn : Ui.tileOff)
-                            border.width: on ? 1 : 0
-                            border.color: Qt.alpha(Dyn.primary, 0.6)
-                            Behavior on color { ColorAnimation { duration: Motion.fast } }
-                            Row {
-                                anchors.centerIn: parent
-                                spacing: 10
-                                GlyphIcon { forceMaterial: true; anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18; name: Displays.glyphs[tile.modelData]; color: tile.on ? Dyn.primary : Theme.cream; stroke: 1.8 }
-                                Text {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: 112; elide: Text.ElideRight
-                                    text: ({ "etendu": "Étendre", "externe-seul": "Externe seul", "interne-seul": "Portable seul" })[tile.modelData]
-                                    color: tile.on ? Dyn.primary : Theme.cream
-                                    font.family: Theme.font; font.pixelSize: 11; font.weight: Font.DemiBold
-                                }
-                            }
-                            MouseArea {
-                                id: tm
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                enabled: Displays.connected && !Displays.busy
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: { Displays.setMode(tile.modelData); win.showModes = false; win.open = false; }
-                            }
+                            glyph: Displays.glyphs[modelData]
+                            tip: Displays.labels[modelData] || ""
+                            on: Displays.connected && Displays.mode === modelData
+                            enabled: Displays.connected && !Displays.busy
+                            opacity: enabled ? 1 : 0.45
+                            onPicked: { Displays.setMode(modelData); win.showModes = false; win.open = false; }
                         }
                     }
                 }
-
-                DockPill {
-                    visible: win.modesView === "ecrans" && Displays.connected
+                Text {
+                    visible: win.modesView === "ecrans" && (Displays.busy || !Displays.connected)
                     anchors.horizontalCenter: parent.horizontalCenter
-                    off: Displays.busy
-                    text: "Débrancher l'écran proprement"
-                    onClicked: { Displays.unplugSafe(); win.showModes = false; win.open = false; }
+                    text: Displays.busy ? "Application…" : "Aucun écran externe"
+                    color: Theme.subtle; font.family: Theme.font; font.pixelSize: 11
                 }
-
-                // Profils d'écrans : un clic remet mode, position, fréquence, VRR, volume et luminosités enregistrés.
-                Flow {
-                    visible: win.modesView === "ecrans" && (Displays.profiles.length > 0 || Displays.connected)
-                    width: 344
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    spacing: 6
-                    Text { visible: Displays.profiles.length > 0; width: 344; text: "Profils"; color: Theme.subtle; font.family: Theme.font; font.pixelSize: 11; horizontalAlignment: Text.AlignHCenter }
-                    Repeater {
-                        model: Displays.profiles
-                        delegate: DockPill {
-                            required property var modelData
-                            required property int index
-                            primary: Displays.activeIdx === index
-                            off: Displays.busy
-                            text: (modelData.auto ? "★ " : "") + modelData.n
-                            onClicked: Displays.applyProfile(index)
-                        }
-                    }
-                    DockPill { visible: Displays.profiles.length < 4; text: "+ Enregistrer l'état actuel"; onClicked: Displays.saveProfile(win.volume) }
-                }
-                Row {
-                    visible: win.modesView === "ecrans" && Displays.activeIdx >= 0 && Displays.activeIdx < Displays.profiles.length
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    spacing: 6
-                    DockPill {
-                        primary: Displays.profiles[Displays.activeIdx] ? Displays.profiles[Displays.activeIdx].auto === true : false
-                        text: primary ? "★ Au branchement : oui" : "Au branchement : non"
-                        onClicked: Displays.toggleAuto(Displays.activeIdx)
-                    }
-                    DockPill { text: "Supprimer"; onClicked: Displays.deleteProfile(Displays.activeIdx) }
-                }
-
-                // Fond d'écran : un fond propre à chaque écran (survolez un fond dans le sélecteur : petites cases d'écran), ou le même partout.
-                Row {
-                    visible: win.modesView === "ecrans" && Displays.connected
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    spacing: 6
-                    DockPill { text: "Choisir les fonds…"; onClicked: { Displays.pickWallpaper(); win.showModes = false; win.open = false; } }
-                    DockPill { text: "Même fond partout"; onClicked: Displays.sameWallpaperEverywhere() }
-                }
+                Rectangle { visible: win.modesView === "ecrans" && Displays.connected; anchors.horizontalCenter: parent.horizontalCenter; width: 212; height: 1; color: Qt.alpha(Theme.cream, 0.12) }
                 // Position de l'écran externe (mode Étendre) : retenue pour CET écran, réappliquée à chaque branchement.
                 Row {
                     visible: win.modesView === "ecrans" && Displays.connected && Displays.mode === "etendu"
                     anchors.horizontalCenter: parent.horizontalCenter
-                    spacing: 6
-                    Text { anchors.verticalCenter: parent.verticalCenter; text: "Position"; color: Theme.subtle; font.family: Theme.font; font.pixelSize: 11; width: 62 }
-                    DockPill { primary: Displays.pos === "left"; text: "À gauche"; onClicked: Displays.setPos("left") }
-                    DockPill { primary: Displays.pos === "right"; text: "À droite"; onClicked: Displays.setPos("right") }
-                    DockPill { primary: Displays.pos === "above"; text: "Au-dessus"; onClicked: Displays.setPos("above") }
+                    spacing: 10
+                    PwTile { on: Displays.pos === "left"; label: "Gauche"; onPicked: Displays.setPos("left") }
+                    PwTile { on: Displays.pos === "above"; label: "Haut"; onPicked: Displays.setPos("above") }
+                    PwTile { on: Displays.pos === "right"; label: "Droite"; onPicked: Displays.setPos("right") }
                 }
-                // Fréquence (si l'écran en propose plusieurs à sa définition) et synchro adaptative (VRR).
+                // Fréquence maximale ou 60 Hz, et synchro adaptative (VRR).
                 Row {
-                    visible: win.modesView === "ecrans" && Displays.connected && Displays.rates.length > 1
+                    visible: win.modesView === "ecrans" && Displays.connected && Displays.mode !== "interne-seul"
                     anchors.horizontalCenter: parent.horizontalCenter
-                    spacing: 6
-                    Text { anchors.verticalCenter: parent.verticalCenter; text: "Fréquence"; color: Theme.subtle; font.family: Theme.font; font.pixelSize: 11; width: 62 }
+                    spacing: 10
                     Repeater {
-                        model: Displays.rates.slice(0, 4)
-                        delegate: DockPill { required property int modelData; primary: Displays.refreshNow === modelData; text: modelData + " Hz"; onClicked: Displays.setRefresh(modelData) }
+                        model: Displays.rates.filter(function (r, i) { return i === 0 || r === 60; })
+                        delegate: PwTile { required property int modelData; on: Displays.refreshNow === modelData; label: modelData + " Hz"; onPicked: Displays.setRefresh(modelData) }
                     }
-                }
-                Row {
-                    visible: win.modesView === "ecrans" && Displays.connected
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    spacing: 6
-                    DockPill { primary: Displays.vrrNow; text: Displays.vrrNow ? "Synchro adaptative : oui" : "Synchro adaptative : non"; onClicked: Displays.setVrr(!Displays.vrrNow) }
-                    DockPill { primary: Displays.audioAuto; text: Displays.audioAuto ? "Son HDMI auto : oui" : "Son HDMI auto : non"; onClicked: Displays.setAudioAuto(!Displays.audioAuto) }
+                    PwTile { on: Displays.vrrNow; label: "VRR"; tip: "Synchro adaptative"; onPicked: Displays.setVrr(!Displays.vrrNow) }
                 }
             }
 
@@ -1131,6 +1154,7 @@ PanelWindow {
                 visible: win.showNight
                 opacity: win.showNight ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: Motion.fast } }
+                transform: Scale { origin.x: nightPanel.width / 2 + win.originDx; origin.y: nightPanel.height; xScale: win.grow; yScale: win.grow }
                 anchors.left: parent.left; anchors.right: parent.right
                 anchors.top: parent.top
                 anchors.margins: 14
@@ -1214,11 +1238,12 @@ PanelWindow {
                 visible: win.showTray
                 opacity: win.showTray ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: Motion.fast } }
+                transform: Scale { origin.x: trayPanel.width / 2 + win.originDx; origin.y: trayPanel.height; xScale: win.grow; yScale: win.grow }
                 anchors.left: parent.left; anchors.right: parent.right
                 anchors.top: parent.top
                 anchors.margins: 14
                 spacing: 8
-                Text { anchors.horizontalCenter: parent.horizontalCenter; text: "Applis en arrière-plan"; color: Theme.cream; font.family: Theme.font; font.pixelSize: 14; font.weight: Font.Bold }
+                PanelTitle { text: "Applis en arrière-plan" }
                 Repeater {
                     model: win.trayList
                     delegate: Item {
@@ -1267,9 +1292,30 @@ PanelWindow {
                 opacity: win.panelOpen ? 0 : 1
                 Behavior on opacity { NumberAnimation { duration: Motion.fast } }
                 anchors.bottom: parent.bottom
-                anchors.bottomMargin: 8
+                anchors.bottomMargin: win.bubbles ? 0 : 8
                 // Centrée : quand la carte s'élargit (curseurs), les boutons ne bougent pas sous la souris (sinon le survol sautait en boucle).
                 anchors.horizontalCenter: parent.horizontalCenter
+
+                HoverHandler { id: rowHover }
+
+                Rectangle {
+                    id: slide
+                    readonly property bool on: win.hoverKey !== "" && win.slotXs[win.hoverKey] !== undefined
+                    property real lx: 0
+                    Connections {
+                        target: win
+                        function onHoverKeyChanged() { if (slide.on) slide.lx = win.slotXs[win.hoverKey]; }
+                    }
+                    x: lx
+                    Behavior on x { enabled: slide.opacity > 0.05; NumberAnimation { duration: Motion.ms(200); easing.type: Easing.OutCubic } }
+                    visible: !win.bubbles
+                    width: 40; height: 40; radius: 12
+                    color: Ui.tileOn
+                    scale: win.magAt(lx + 20)
+                    transformOrigin: Item.Bottom
+                    opacity: on ? 1 : 0
+                    Behavior on opacity { NumberAnimation { duration: Motion.fast } }
+                }
 
                 DockButton {
                     key: "moon"
@@ -1384,13 +1430,15 @@ PanelWindow {
                 DockTriple {
                     key: "maj"
                     glyphs: ["arch", "server"]
-                    alerts: [false, !SshKeys.allLoaded]
+                    alerts: [false, false]
                     badges: [Updates.known ? Updates.count : 0, Homelab.checkedTs.length > 0 ? Homelab.pending + Homelab.images + (Homelab.pve ? Homelab.pve.pending : 0) : 0]
                     cur: ArchMenu.open ? 0 : (win.showHomelab ? 1 : -1)
-                    tips: ["Système, sauvegardes et mises à jour" + (Updates.known && Updates.count > 0 ? " · " + Updates.count + " paquets" : ""),
-                           (SshKeys.allLoaded ? "" : SshKeys.missing + (SshKeys.missing > 1 ? " clés SSH à déverrouiller (clic : saisir les phrases) · " : " clé SSH à déverrouiller (clic : saisir la phrase) · "))
-                               + "Homelab : services et mises à jour · Super+Maj+H" + (Homelab.pending > 0 ? " · " + Homelab.pending + " paquets en attente" : "") + (Homelab.images > 0 ? " · " + Homelab.images + (Homelab.images > 1 ? " images Docker" : " image Docker") : "") + (Homelab.pve && Homelab.pve.pending > 0 ? " · hôte Proxmox : " + Homelab.pve.pending + " paquets" : "") + (HomepageStatus.loaded && win.hlOffline.length > 0 ? " · " + win.hlOffline.length + " hors ligne" : "")
-                               + (Homelab.down > 0 ? " · " + Homelab.down + " serveur" + (Homelab.down > 1 ? "s" : "") + " injoignable" + (Homelab.down > 1 ? "s" : "") : "")]
+                    // Libellé court : le détail (paquets, images, Proxmox, services) est dans la carte.
+                    tips: ["Système" + (Updates.known && Updates.count > 0 ? " · " + Updates.count + " paquets" : ""),
+                           "Homelab" + (!SshKeys.allLoaded ? " · clé SSH verrouillée"
+                               : (badges[1] > 0 ? " · " + badges[1] + " MAJ" : "")
+                                 + (HomepageStatus.loaded && win.hlOffline.length > 0 ? " · " + win.hlOffline.length + " hors ligne" : "")
+                                 + (Homelab.down > 0 ? " · " + Homelab.down + " injoignable" + (Homelab.down > 1 ? "s" : "") : ""))]
                     onPicked: (i) => {
                         if (i === 0) { ArchMenu.toggle(win.screen ? win.screen.name : ""); win.open = false; }
                         else if (!SshKeys.allLoaded && !SshKeys.asking) { SshKeys.ask(); win.open = false; }
@@ -1417,7 +1465,8 @@ PanelWindow {
                         : Cours.busy ? "Mode cours : en cours…"
                         : Cours.active ? "Mode cours : actif · clic : repasser en normal (mot de passe + YubiKey)"
                         : "Mode cours : inactif · clic : activer (seuls les profils Cours restent accessibles)"
-                    onActivated: { Cours.toggle(); win.open = false; }
+                    onActivated: { Cours.toggle(); coursClose.restart(); }
+                    Timer { id: coursClose; interval: 750; onTriggered: win.open = false }
                 }
             }
         }

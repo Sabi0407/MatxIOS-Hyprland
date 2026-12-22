@@ -37,59 +37,8 @@ Rectangle {
     readonly property bool done: SeriesRename.message.length > 0 && !hasError && SeriesRename.done.length > 0
 
     // ── Briques (mêmes boutons ronds à icône qu'Archiver)
-    component Btn: Rectangle {
-        id: b
-        property string tip: ""
-        property string keys: ""
-        property string icon: ""
-        property bool primary: false
-        property bool danger: false
-        property bool dim: false
-        property string tipAt: "below"
-        signal clicked()
-        width: 32 * win.s
-        height: 32 * win.s
-        radius: height / 2
-        opacity: b.dim ? 0.35 : 1
-        color: b.primary ? Qt.alpha(Theme.vermLit, ba.containsMouse && !b.dim ? 0.32 : 0.2)
-                         : (ba.containsMouse && !b.dim ? Theme.frameBg : "transparent")
-        border.width: 1
-        border.color: b.primary ? Qt.alpha(Theme.vermLit, 0.6) : Theme.frameBorder
-        Behavior on color { ColorAnimation { duration: Motion.fast } }
-        GlyphIcon {
-            anchors.centerIn: parent
-            width: 14 * win.s
-            height: 14 * win.s
-            name: b.icon
-            color: b.danger && ba.containsMouse ? Theme.stateBad : (b.primary || ba.containsMouse ? Theme.cream : Theme.iconDim)
-            stroke: 1.8
-        }
-        MouseArea {
-            id: ba
-            anchors.fill: parent
-            hoverEnabled: true
-            enabled: !b.dim
-            cursorShape: Qt.PointingHandCursor
-            onClicked: b.clicked()
-        }
-        HoverHandler { id: bh }
-        Tooltip {
-            s: win.s
-            title: b.tip
-            desc: b.keys
-            show: bh.hovered && b.tip.length > 0
-            placement: b.tipAt
-            align: "right"
-        }
-    }
-    component Cell: Text {
-        color: Theme.subtle
-        font.family: Theme.fontUi
-        font.pixelSize: 11 * win.s
-        font.features: { "tnum": 1 }
-        elide: Text.ElideRight
-        verticalAlignment: Text.AlignVCenter
-    }
+    component Btn: WinBtn { s: win.s }
+    component Cell: WinCell { s: win.s }
 
     function addDir() { if (!SeriesRename.busy && !picker.running) picker.running = true; }
 
@@ -187,7 +136,7 @@ Rectangle {
                 Cell { width: parent.width; text: row.modelData.new; color: row.conflict ? Theme.stateBad : Theme.cream; elide: Text.ElideMiddle }
                 Cell {
                     width: parent.width
-                    font.pixelSize: 9.5 * win.s
+                    font.pixelSize: 10 * win.s
                     color: Ui.faintText
                     elide: Text.ElideMiddle
                     text: row.oldName

@@ -31,7 +31,7 @@ CcCard {
                 text: m.label
                 color: Theme.dim
                 font.family: Theme.font
-                font.pixelSize: 8.5 * blk.s
+                font.pixelSize: 10 * blk.s
                 font.weight: Font.DemiBold
                 font.capitalization: Font.AllUppercase
             }

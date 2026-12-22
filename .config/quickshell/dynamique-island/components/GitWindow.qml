@@ -119,7 +119,7 @@ Rectangle {
                                         + " · " + (card.modelData.ahead > 0 ? card.modelData.ahead + " commit(s) pas encore envoyé(s)" : "tout est envoyé")
                                     color: card.modelData.changes > 0 || card.modelData.ahead > 0 ? Theme.vermLit : Theme.subtle
                                     font.family: Theme.fontUi
-                                    font.pixelSize: 9.5 * win.s
+                                    font.pixelSize: 10 * win.s
                                 }
                             }
                             Row {

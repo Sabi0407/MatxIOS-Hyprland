@@ -77,7 +77,7 @@ Rectangle {
             elide: Text.ElideRight
             color: Ui.material ? Theme.subtle : Theme.faint
             font.family: Theme.font
-            font.pixelSize: (Ui.material ? 10.5 : 9.5) * tile.s
+            font.pixelSize: (Ui.material ? 10.5 : 10) * tile.s
         }
     }
 

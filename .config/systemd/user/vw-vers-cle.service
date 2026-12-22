@@ -1,0 +1,10 @@
+[Unit]
+Description=Copie des archives Vaultwarden sur les clés USB chiffrées montées (silencieux sans clé)
+
+[Service]
+Type=oneshot
+ExecStartPre=/usr/bin/sleep 8
+ExecStart=%h/.config/Scripts/system/sauvegarde/vw-vers-cle.sh
+SuccessExitStatus=3
+Nice=10
+IOSchedulingClass=idle

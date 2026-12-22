@@ -25,12 +25,7 @@ if [ "${1:-}" = "reload-tail" ]; then
     sleep 1.2
     [ "$(cat "${XDG_RUNTIME_DIR:-/tmp}/dynamique-island-wallpaper-reload" 2>/dev/null)" = "${2:-}" ] || exit 0
     hyprctl reload >/dev/null 2>&1 || true
-    busctl --user call com.mitchellh.ghostty /com/mitchellh/ghostty org.gtk.Actions \
-        Activate "sava{sv}" reload-config 0 0 >/dev/null 2>&1 || true
-    # kitty : rechargement par controle a distance (allow_remote_control) ; ignore si kitty est absent ou son IPC coupe.
-    command -v kitty >/dev/null 2>&1 \
-        && kitty @ set-colors "$HOME/.cache/dynamique-island/kitty-colors" >/dev/null 2>&1 || true
-    # Le fond de kitty = fond de l'île (set-colors vient de remettre celui de la palette) : on le réapplique.
+    # kitty : generate-kitty-colors.sh réécrit colors.conf puis recharge la config de chaque kitty ouvert (socket /tmp/kitty-*).
     "$HOME/.config/Scripts/pywal/generate-kitty-colors.sh" >/dev/null 2>&1 || true
     exit 0
 fi
@@ -279,7 +274,7 @@ palette_update() {
         printf '[%s] [palette] wal introuvable : palette terminal/bordures non mise à jour\n' "$(date +%T)" >>"$WLOG"
     fi
 
-    # Queue lourde (rechargement Hyprland / ghostty / kitty) : lancee detachee apres un court delai et abandonnee
+    # Queue lourde (rechargement Hyprland / kitty) : lancee detachee apres un court delai et abandonnee
     # si un changement de fond plus recent l'a remplacee, pour ne recharger qu'une fois lors d'une rafale.
     local tok="$$-$(date +%s%N)"
     printf '%s\n' "$tok" > "$RELOAD_TOKEN"

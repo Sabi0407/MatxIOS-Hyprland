@@ -43,6 +43,8 @@ Item {
     function playIn() {
         if (!notif || notif.id === shownId) return;
         shownId = notif.id;
+        life = 1;
+        Qt.callLater(lifeStart);
         enterAnim.restart();
     }
     onNotifChanged: playIn()
@@ -69,11 +71,36 @@ Item {
     property double deadline: 0
     Component.onCompleted: { deadline = Notifs.expireAt[notif.id] || (Date.now() + 5000); playIn(); }
 
+    // ── Durée restante : fine ligne qui se vide, figée tant qu'on survole ou qu'on répond.
+    property real life: 1
+    readonly property bool lifeRuns: deadline > 0 && live && !Notifs.toastStays(notif) && !extras.replying && !keepHover.hovered
+    function lifeStart() {
+        lifeAnim.stop();
+        if (!lifeRuns) return;
+        lifeAnim.from = life;
+        lifeAnim.duration = Math.max(300, deadline - Date.now());
+        lifeAnim.start();
+    }
+    onLifeRunsChanged: lifeStart()
+    onDeadlineChanged: Qt.callLater(lifeStart)
+    NumberAnimation { id: lifeAnim; target: root; property: "life"; to: 0 }
+
+    Rectangle {
+        visible: !root.critical && root.live
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: -8 * root.s
+        x: (parent.width - width) / 2
+        width: parent.width * root.life
+        height: 2 * root.s
+        radius: height / 2
+        color: Qt.alpha(Theme.vermLit, 0.75)
+    }
+
     Timer {
         /** En pause tant qu'on tape une réponse : sans ça, le toast (5 s par
          *  défaut) disparaissait sous les doigts avant d'avoir fini d'écrire. */
         interval: Math.max(300, root.deadline - Date.now())
-        running: root.deadline > 0 && root.live
+        running: root.deadline > 0 && root.live && !Notifs.toastStays(root.notif)
             && !extras.replying && !keepHover.hovered
         onTriggered: Notifs.removePopup(root.notif)
     }
@@ -182,7 +209,7 @@ Item {
                         + (root.dup.sources.length > 1 ? "  ·  " + root.dup.sources.join(" + ") : "") : "")
                 color: Theme.dim
                 font.family: Theme.font
-                font.pixelSize: 8.5 * root.s
+                font.pixelSize: 10 * root.s
                 font.weight: Font.DemiBold
                 font.capitalization: Font.AllUppercase
                 font.letterSpacing: 1.4 * root.s

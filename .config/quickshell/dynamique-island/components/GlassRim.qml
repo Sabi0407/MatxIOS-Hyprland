@@ -2,12 +2,11 @@ import QtQuick
 import "../Singletons"
 
 /**
- * Bord du verre liquide, sur TOUT le contour : l'épaisseur d'une vitre qui capte la lumière (le compositeur
- * ne permet pas de dévier ce qu'il y a derrière : c'est une approximation visuelle). De l'extérieur vers l'intérieur :
+ * Bord du verre liquide, sur TOUT le contour, volontairement discret (16/12/2026 : l'ancien bord à quatre passes cernait
+ * chaque carte d'un trait blanc épais). De l'extérieur vers l'intérieur :
  *   1. un contour sombre très fin, qui détache la vitre d'un fond clair ;
- *   2. le liseré spéculaire : lumière venue du haut (tout le bord haut), accent plus dur sur les coins haut-gauche et bas-droite ;
- *   3. une bande intérieure lumineuse (biseau) qui s'estompe vers le bas et le centre, comme la lumière réfractée par le bord épais ;
- *   4. un fin halo, décalé d'un pixel.
+ *   2. un liseré fin, un peu plus clair en haut et sur les coins haut-gauche et bas-droite ;
+ *   3. un biseau à peine visible.
  * À poser comme enfant d'un Rectangle arrondi ; invisible hors verre liquide. Se redessine seulement quand sa
  * taille, son rayon ou la palette changent.
  */
@@ -15,7 +14,7 @@ Canvas {
     id: rim
 
     property real radius: parent && parent.radius ? parent.radius : 0
-    property real strokePx: 1.2
+    property real strokePx: 1
     property real strength: 1
     /** Épaisseur du biseau intérieur (facteur) : 0 = liseré seul. Les petites bulles le réduisent d'elles-mêmes (proportionnel à la plus petite dimension). */
     property real bevel: 1
@@ -68,19 +67,19 @@ Canvas {
         var o = 1;
         var p0 = o + strokePx / 2, pw = w - 2 * o - strokePx, ph = h - 2 * o - strokePx, pr = radius - o - strokePx / 2;
         var gv = ctx.createLinearGradient(0, 0, 0, h);
-        gv.addColorStop(0.0, c(0.62));
-        gv.addColorStop(0.22, c(0.26));
-        gv.addColorStop(0.55, c(0.04));
-        gv.addColorStop(1.0, c(0.22));
+        gv.addColorStop(0.0, c(0.20));
+        gv.addColorStop(0.22, c(0.09));
+        gv.addColorStop(0.55, c(0.03));
+        gv.addColorStop(1.0, c(0.08));
         ctx.lineWidth = strokePx;
         ctx.strokeStyle = gv;
         path(ctx, p0, p0, pw, ph, pr);
         ctx.stroke();
         var g = ctx.createLinearGradient(0, 0, w, h);
-        g.addColorStop(0.0, c(0.55));
+        g.addColorStop(0.0, c(0.12));
         g.addColorStop(0.2, c(0.0));
         g.addColorStop(0.8, c(0.0));
-        g.addColorStop(1.0, c(0.40));
+        g.addColorStop(1.0, c(0.08));
         ctx.strokeStyle = g;
         path(ctx, p0, p0, pw, ph, pr);
         ctx.stroke();
@@ -88,7 +87,7 @@ Canvas {
         // 3. Biseau : trois traits de plus en plus fins vers l'intérieur (chute progressive de la lumière), éclairés par le haut.
         var bw = Math.max(1.5, Math.min(4, Math.min(w, h) * 0.07)) * bevel;
         if (bw > 0.4) {
-            var step = bw / 3, k = [0.40, 0.24, 0.11];
+            var step = bw / 3, k = [0.07, 0.04, 0.015];
             for (var i = 0; i < 3; i++) {
                 var inset = o + strokePx + i * step;
                 var gb = ctx.createLinearGradient(0, 0, 0, h);
@@ -103,15 +102,5 @@ Canvas {
             }
         }
 
-        // 4. Halo intérieur très doux, du haut vers le bas.
-        var hs = o + strokePx + bw + 0.5;
-        var g2 = ctx.createLinearGradient(0, 0, 0, h);
-        g2.addColorStop(0.0, c(0.16));
-        g2.addColorStop(0.35, c(0.0));
-        g2.addColorStop(1.0, c(0.06));
-        ctx.lineWidth = 1;
-        ctx.strokeStyle = g2;
-        path(ctx, hs, hs, w - 2 * hs, h - 2 * hs, radius - hs);
-        ctx.stroke();
     }
 }
