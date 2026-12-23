@@ -35,8 +35,21 @@ USB_UNLOCK = HOME / ".config/Scripts/system/sauvegarde/usb-unlock.sh"
 RP_ID = "yubi-unlock.your-user.local"
 CLES_SSH = {"admin": HOME / ".ssh/id_ed25519_admin", "vpn": HOME / ".ssh/id_ed25519_vpn",
             "github": HOME / ".ssh/id_ed25519_github"}
-ESSAIS_PIN_PAR_LANCEMENT = 2
-SEUIL_PRUDENCE = 3  # essais restants sur la clé en dessous desquels le démarrage ne demande plus rien
+ESSAIS_PIN_PAR_LANCEMENT = 3
+SEUIL_PRUDENCE = 3  # essais restants sur la clé en dessous desquels le démarrage ne demande plus rien (vérifié avant CHAQUE essai)
+JOURNAL = Path(os.environ.get("XDG_STATE_HOME") or HOME / ".local/state") / "yubi-unlock.log"
+
+
+def journal(msg):
+    """Trace de l'ouverture (jamais de PIN ni de phrase) : pourquoi le démarrage a tout redemandé, ou non."""
+    try:
+        JOURNAL.parent.mkdir(parents=True, exist_ok=True)
+        if JOURNAL.exists() and JOURNAL.stat().st_size > 200_000:
+            JOURNAL.replace(JOURNAL.with_name(JOURNAL.name + ".1"))
+        with JOURNAL.open("a") as f:
+            f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {msg}\n")
+    except OSError:
+        pass
 
 
 class Abandon(Exception):
@@ -372,7 +385,8 @@ def deverrouiller_usb(dev, phrase):
 
 # ─── Carte de l'île ───
 
-def demander_pin(avertissement="", description="Puis un toucher : le trousseau et les clés SSH s'ouvrent.",
+def demander_pin(avertissement="", description="PIN de la YubiKey, pas la phrase du disque Data. "
+                                                "Puis un toucher : trousseau, clés SSH et clés USB chiffrées s'ouvrent.",
                  annuler="Plus tard", delai=600, message="Code PIN de la YubiKey"):
     dossier = RT / "qs-keyring"
     dossier.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -618,7 +632,7 @@ def ajouter_usb():
         raise Abandon("Rien ajouté.")
 
     nonce, chiffre = chiffrer(secret, contenu)
-    coffre.update(nonce=b64(nonce), chiffre=b64(chiffre),
+    coffre.update(nonce=b64(nonce), chiffre=b64(chiffre), noms=sorted(contenu),
                   usb=sorted({n.split(":", 1)[1] for n in contenu if n.startswith("luks:")}))
     ecrire_coffre(coffre)
     print(f"\nAjouté : {', '.join(ajoutes)}. Au prochain branchement : PIN dans l'île + un toucher.")
@@ -641,7 +655,14 @@ def usb(dev_usb, uuid):
 
     avertissement = ""
     contenu = None
-    for _ in range(ESSAIS_PIN_PAR_LANCEMENT):
+    for essai in range(ESSAIS_PIN_PAR_LANCEMENT):
+        # Même garde-fou qu'à la connexion : vérifié avant CHAQUE essai, jamais sous le seuil.
+        restants = essais_restants(dev)
+        if restants <= SEUIL_PRUDENCE:
+            journal(f"clé USB : plus que {restants} essais de PIN → arrêt, phrase de passe")
+            notifier("YubiKey : PIN non demandé",
+                     f"Plus que {restants} essais sur la clé. Lance « deverrouiller tester » dans un terminal.", "critical")
+            return 3 if essai == 0 else 1
         pin = demander_pin(avertissement, "Puis un toucher : la clé USB chiffrée s'ouvre.", "Phrase de passe", 90,
                            "Code PIN de la YubiKey")
         if pin is None:
@@ -680,8 +701,10 @@ def a_ouvrir(contenu_possible=True):
 
 
 def ouvrir(demarrage):
+    quand = "démarrage" if demarrage else "à la main"
     coffre = lire_coffre()
     if not coffre or not coffre.get("teste"):
+        journal(f"{quand} : coffre absent ou non testé → mots de passe")
         return 3
     dev = trouver_cle()
     # Au démarrage la clé peut ne pas être encore énumérée : on lui laisse jusqu'à 20 s.
@@ -691,27 +714,35 @@ def ouvrir(demarrage):
         time.sleep(2)
         dev = trouver_cle()
     if dev is None:
+        journal(f"{quand} : YubiKey absente → mots de passe")
         if not demarrage:
             notifier("YubiKey absente", "Branche-la puis recommence.")
         return 3
     refus = RT / "yubi-unlock.declined"
     if demarrage and refus.exists():
+        journal(f"{quand} : « Plus tard » déjà choisi dans cette session → mots de passe")
         return 3
     col, cles = a_ouvrir()
-    if not col and not cles:
+    # Clés USB chiffrées DÉJÀ branchées dont la phrase est dans le coffre (SCoffre, your-user…) : ouvertes avec le même PIN
+    # (22/12/2026 ; avant, seul un branchement les ouvrait, une clé présente au démarrage restait fermée).
+    usb_a_ouvrir = [c for c in cles_luks() if not c["ouverte"] and c["uuid"] in coffre.get("usb", [])]
+    if not col and not cles and not usb_a_ouvrir:
+        journal(f"{quand} : rien à ouvrir (trousseau, clés SSH et clés USB déjà ouverts)")
         return 0
-
-    restants = essais_restants(dev)
-    if restants <= SEUIL_PRUDENCE:
-        notifier("YubiKey : PIN non demandé",
-                 f"Plus que {restants} essais sur la clé. Lance « deverrouiller tester » dans un terminal.", "critical")
-        return 3
 
     avertissement = ""
     contenu = None
-    for _ in range(ESSAIS_PIN_PAR_LANCEMENT):
+    for essai in range(ESSAIS_PIN_PAR_LANCEMENT):
+        # Garde-fou avant CHAQUE essai : la clé ne doit jamais descendre sous le seuil à cause d'une carte de démarrage.
+        restants = essais_restants(dev)
+        if restants <= SEUIL_PRUDENCE:
+            journal(f"{quand} : plus que {restants} essais de PIN sur la clé → arrêt, mots de passe")
+            notifier("YubiKey : PIN non demandé",
+                     f"Plus que {restants} essais sur la clé. Lance « deverrouiller tester » dans un terminal.", "critical")
+            return 3 if essai == 0 else 1
         pin = demander_pin(avertissement)
         if pin is None:
+            journal(f"{quand} : « Plus tard » → mots de passe")
             refus.touch()
             return 1
         notif = []
@@ -722,13 +753,16 @@ def ouvrir(demarrage):
         except Exception as e:
             code, message = erreur_fido(e) if not isinstance(e, Abandon) else ("stop", str(e))
             if code != "pin":
+                journal(f"{quand} : {message} → mots de passe")
                 notifier("YubiKey", message, "critical")
                 return 1
             avertissement = f"{message} · {essais_restants(dev)} essais restants"
+            journal(f"{quand} : PIN refusé (essai {essai + 1}/{ESSAIS_PIN_PAR_LANCEMENT}, {avertissement.split(' · ')[-1]})")
         finally:
             for ident in notif:
                 fermer_notification(ident)
     if contenu is None:
+        journal(f"{quand} : {ESSAIS_PIN_PAR_LANCEMENT} PIN refusés → mots de passe")
         notifier("YubiKey", avertissement or "Abandon", "critical")
         return 1
 
@@ -745,9 +779,23 @@ def ouvrir(demarrage):
         phrase = contenu.get(f"ssh:{nom}")
         if phrase and not charger_ssh(CLES_SSH[nom], phrase):
             echecs.append(f"SSH {nom}")
+    usb_ok = []
+    for c in usb_a_ouvrir:
+        phrase = contenu.get(f"luks:{c['uuid']}")
+        nom = c["label"] or c["uuid"][:8]
+        if not phrase:
+            continue
+        bon, _ = deverrouiller_usb(c["path"], phrase)
+        if bon:
+            usb_ok.append(nom)
+        else:
+            echecs.append(f"clé USB {nom}")
     if echecs:
+        journal(f"{quand} : PIN bon mais non ouvert : {', '.join(echecs)} → mots de passe pour ceux-là")
         notifier("YubiKey : non ouvert", f"{', '.join(echecs)} (mot de passe changé ? refais « enregistrer »)", "critical")
         return 1
+    journal(f"{quand} : ouvert (trousseau : {'oui' if col else 'déjà ouvert'}, SSH : {', '.join(cles) or 'déjà chargées'}"
+            f"{', clés USB : ' + ', '.join(usb_ok) if usb_ok else ''})")
     return 0
 
 
