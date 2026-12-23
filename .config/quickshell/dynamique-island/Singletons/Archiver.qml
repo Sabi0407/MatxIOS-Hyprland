@@ -130,6 +130,8 @@ Singleton {
             maker.command = ["bash", root.script, "extract", root.outDirCustom, epw ? "1" : "0"]
                 .concat(root.items.map(function (f) { return f.path; }));
             maker.pendingPw = epw ? root.password : "";
+            maker.srcs = root.items.map(function (f) { return f.path; });
+            maker.trash = Flags.archiveTrashSources;
             maker.extracting = true;
             root.phase = "extract";
             root.running = true;
@@ -141,8 +143,35 @@ Singleton {
         maker.command = ["bash", root.script, "make", root.format, root.outPath, root.checksum ? "1" : "0", pw ? "1" : "0"]
             .concat(root.items.map(function (f) { return f.path; }));
         maker.pendingPw = pw ? root.password : "";
+        maker.srcs = root.items.map(function (f) { return f.path; });
+        maker.trash = Flags.archiveTrashSources;
+        maker.fmtUsed = root.format;
+        // Mot de passe gardé en mémoire le temps de la relecture seulement (jamais écrit ni passé en argument).
+        maker.testPw = pw && maker.trash ? root.password : "";
         root.running = true;
         maker.running = true;
+    }
+    /** Originaux à la corbeille (22/12/2026) : archive relue d'abord (archive.sh trash-checked), rien n'est touché sinon. */
+    function trashSources(fmt, arc, pw, srcs) {
+        if (!srcs.length) return;
+        trasher.pw = pw;
+        trasher.command = ["bash", root.script, "trash-checked", fmt, arc, pw.length ? "1" : "0"].concat(srcs);
+        trasher.running = true;
+    }
+    Process {
+        id: trasher
+        property string pw: ""
+        stdinEnabled: true
+        onStarted: { if (pw.length) write(pw + "\n"); pw = ""; }
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var r;
+                try { r = JSON.parse(this.text.trim().split("\n").pop()); } catch (e) { return; }
+                if (r.error) Quickshell.execDetached(["notify-send", "-a", "Archives", "-i", "dialog-warning-symbolic", "Originaux gardés", r.error]);
+                else Quickshell.execDetached(["notify-send", "-a", "Archives", "-i", "user-trash-symbolic", "Originaux à la corbeille",
+                    r.trashed + (r.trashed > 1 ? " éléments" : " élément") + (r.trashed < r.total ? " sur " + r.total : "") + " · récupérables depuis la corbeille"]);
+            }
+        }
     }
     function cancel() { if (maker.running) maker.signal(15); }
     /** Pause / reprise : extraction seulement (l'archivage reste continu). */
@@ -181,6 +210,10 @@ Singleton {
         id: maker
         property string pendingPw: ""
         property bool extracting: false
+        property var srcs: []
+        property bool trash: false
+        property string fmtUsed: ""
+        property string testPw: ""
         stdinEnabled: true
         onStarted: {
             // Mot de passe : une ligne sur l'entrée standard, puis oublié.
@@ -203,10 +236,15 @@ Singleton {
         onExited: function (code) {
             root.running = false;
             root.paused = false;
+            // Mot de passe de relecture : effacé quoi qu'il arrive (succès, échec ou annulation).
+            var testPw = maker.testPw;
+            maker.testPw = "";
             if (maker.extracting) {
                 if (code === 0) {
                     root.items = [];
                     root.needPassword = false;
+                    // Extraction réussie : les archives d'origine peuvent partir à la corbeille (pas de relecture à faire).
+                    if (maker.trash) root.trashSources("none", "", "", maker.srcs);
                     root.succeeded();
                     Quickshell.execDetached(["sh", "-c",
                         'a="$(notify-send -a Archives -i package-x-generic-symbolic -A show="Afficher dans le dossier" "Extraction terminée" "$1")"; [ "$a" = show ] && bash "$2" show "$3"',
@@ -219,6 +257,7 @@ Singleton {
             }
             if (code === 0 && root.lastOut.length) {
                 root.items = [];
+                if (maker.trash) root.trashSources(maker.fmtUsed, root.lastOut, testPw, maker.srcs);
                 root.succeeded();
                 Quickshell.execDetached(["sh", "-c",
                     'a="$(notify-send -a Archives -i package-x-generic-symbolic -A show="Afficher dans le dossier" "Archive créée" "$1")"; [ "$a" = show ] && bash "$2" show "$3"',
