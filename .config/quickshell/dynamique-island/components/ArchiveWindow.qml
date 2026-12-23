@@ -67,13 +67,12 @@ Rectangle {
             onClicked: parent.activated()
         }
     }
+    // Material : étiquette en casse normale (les capitales espacées sont du style iOS), 22/12/2026.
     component Label: Text {
         color: win.mat ? Ui.faintText : Theme.cream
         font.family: Theme.fontUi
-        font.pixelSize: (win.mat ? 10 : 12.5) * win.s
-        font.weight: win.mat ? Font.DemiBold : Font.Normal
-        font.letterSpacing: (win.mat ? 1.2 : 0) * win.s
-        font.capitalization: win.mat ? Font.AllUppercase : Font.MixedCase
+        font.pixelSize: (win.mat ? 12 : 12.5) * win.s
+        font.weight: win.mat ? Font.Medium : Font.Normal
     }
     /** Filet entre deux réglages (style iOS seulement) ; `visible` à lier à la ligne qui le précède. */
     component Sep: Rectangle {
@@ -181,14 +180,16 @@ Rectangle {
         anchors.leftMargin: win.pad
         anchors.rightMargin: win.pad
         // Hauteur des lignes, plafonnée par la place que laissent les réglages
-        height: Math.min(opts.y - listCard.y - 10 * win.s, list.contentHeight + (win.mat ? 16 : 0) * win.s)
+        height: Math.min(opts.y - listCard.y - 10 * win.s, list.contentHeight)
         visible: Archiver.items.length > 0
+        // Material : pas de bloc autour, chaque ligne est sa propre carte (liste groupée d'Android 16).
+        color: win.mat ? "transparent" : Ui.card
     ListView {
         id: list
         anchors.fill: parent
-        anchors.margins: win.mat ? 8 * win.s : 0
         clip: true
         boundsBehavior: Flickable.StopAtBounds
+        spacing: win.mat ? 2 * win.s : 0
         model: Archiver.items
         delegate: Rectangle {
             id: row
@@ -196,8 +197,15 @@ Rectangle {
             required property int index
             width: list.width
             height: (win.mat ? 58 : 54) * win.s
-            radius: win.mat ? 16 * win.s : 0
-            color: rowArea.containsMouse ? (win.mat ? Ui.stateLayer(Theme.cream, true, false) : Qt.rgba(1, 1, 1, 0.06)) : "transparent"
+            // Material : grands coins en haut et en bas du groupe, petits entre deux lignes (Android 16).
+            readonly property bool firstRow: index === 0
+            readonly property bool lastRow: index === Archiver.items.length - 1
+            topLeftRadius: win.mat ? (firstRow ? 20 : 4) * win.s : 0
+            topRightRadius: win.mat ? (firstRow ? 20 : 4) * win.s : 0
+            bottomLeftRadius: win.mat ? (lastRow ? 20 : 4) * win.s : 0
+            bottomRightRadius: win.mat ? (lastRow ? 20 : 4) * win.s : 0
+            color: win.mat ? Qt.tint(Qt.color(Dyn.surfaceContainerHigh), Ui.stateLayer(Theme.cream, rowArea.containsMouse, false))
+                : rowArea.containsMouse ? Qt.rgba(1, 1, 1, 0.06) : "transparent"
             MouseArea { id: rowArea; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
             WinIcon {
                 id: rowIcon
@@ -238,15 +246,15 @@ Rectangle {
                 anchors.right: parent.right
                 anchors.rightMargin: win.ip
                 anchors.verticalCenter: parent.verticalCenter
-                width: 24 * win.s
-                height: 24 * win.s
+                width: 28 * win.s
+                height: 28 * win.s
                 Rectangle { anchors.fill: parent; radius: width / 2; color: delArea.containsMouse ? Theme.frameBg : "transparent" }
                 GlyphIcon {
                     anchors.centerIn: parent
-                    width: 11 * win.s
-                    height: 11 * win.s
+                    width: 16 * win.s
+                    height: 16 * win.s
                     name: "close"
-                    color: delArea.containsMouse ? Theme.stateBad : Theme.iconDim
+                    color: delArea.containsMouse ? Theme.stateBad : Theme.subtle
                     stroke: 1.9
                 }
                 MouseArea {
@@ -404,6 +412,27 @@ plain: true
             }
             Sep { visible: !win.mat }
 
+            // Originaux à la corbeille (22/12/2026) : après une archive relue sans erreur, ou une extraction réussie
+            Row {
+                spacing: 14 * win.s
+                Label { width: win.lw; anchors.verticalCenter: parent.verticalCenter; text: "Originaux" }
+                LinkToggle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    s: win.s
+                    on: Flags.archiveTrashSources
+                    onToggled: Flags.archiveTrashSources = !Flags.archiveTrashSources
+                }
+                Hint {
+                    reserve: 130
+                    clickable: true
+                    onActivated: Flags.archiveTrashSources = !Flags.archiveTrashSources
+                    text: !Flags.archiveTrashSources ? "Gardés à leur place"
+                        : Archiver.extractMode ? "Archives à la corbeille une fois extraites"
+                        : "À la corbeille une fois l'archive relue sans erreur"
+                }
+            }
+            Sep { visible: !win.mat }
+
             // Mot de passe : 7z à créer, ou archive protégée à extraire
             Row {
                 visible: Archiver.extractMode ? Archiver.needPassword : Archiver.format === "7z"
@@ -448,14 +477,14 @@ plain: true
                         anchors.right: parent.right
                         anchors.rightMargin: 6 * win.s
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 22 * win.s
-                        height: 22 * win.s
+                        width: 28 * win.s
+                        height: 28 * win.s
                         GlyphIcon {
                             anchors.centerIn: parent
-                            width: 12 * win.s
-                            height: 12 * win.s
+                            width: 16 * win.s
+                            height: 16 * win.s
                             name: win.showPw ? "eye-off" : "eye"
-                            color: eyeArea.containsMouse ? Theme.cream : Theme.iconDim
+                            color: eyeArea.containsMouse ? Theme.cream : Theme.subtle
                             stroke: 1.8
                         }
                         MouseArea { id: eyeArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.showPw = !win.showPw }
