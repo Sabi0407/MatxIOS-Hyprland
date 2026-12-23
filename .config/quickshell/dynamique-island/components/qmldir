@@ -65,6 +65,7 @@ IslandStyleTiles IslandStyleTiles.qml
 UiStyleTiles UiStyleTiles.qml
 LockLayoutTiles LockLayoutTiles.qml
 TorrentBubble TorrentBubble.qml
+TaskBubble TaskBubble.qml
 StackBubble StackBubble.qml
 GitWindow GitWindow.qml
 ReglagesPanel ReglagesPanel.qml
@@ -84,7 +85,6 @@ CursorFinder CursorFinder.qml
 ReglagesBureau ReglagesBureau.qml
 ReglagesEnergie ReglagesEnergie.qml
 ReglagesOutils ReglagesOutils.qml
-WeatherFx WeatherFx.qml
 WeatherIcon WeatherIcon.qml
 ReglagesMeteo ReglagesMeteo.qml
 ReglagesDisposition ReglagesDisposition.qml
@@ -192,11 +192,16 @@ PressScale PressScale.qml
 WinBtn WinBtn.qml
 WinToolbar WinToolbar.qml
 WinCard WinCard.qml
+CountBadge CountBadge.qml
 WinField WinField.qml
 WinPrimary WinPrimary.qml
 WinIcon WinIcon.qml
 AmbianceWindow AmbianceWindow.qml
 Mascot Mascot.qml
+MascotWalker MascotWalker.qml
+Aquarium Aquarium.qml
+AbyssScene AbyssScene.qml
+PlantGlyph PlantGlyph.qml
 CalculatorWindow CalculatorWindow.qml
 WinCell WinCell.qml
 SelRow SelRow.qml
