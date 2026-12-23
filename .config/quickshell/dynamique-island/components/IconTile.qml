@@ -16,6 +16,8 @@ Item {
     property real s: 1
     /** Côté avant échelle `s`. */
     property real size: 28
+    /** Rayon exact (avant échelle `s`) pour des coins concentriques avec la ligne qui porte la tuile ; -1 = forme d'origine. */
+    property real corner: -1
     property color tint: "transparent"
     property bool lifted: false
     property string glyph: ""
@@ -48,7 +50,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        radius: tile.height * (Ui.material ? 0.30 : 0.27)
+        radius: tile.corner >= 0 ? tile.corner * tile.s : tile.height * (Ui.material ? 0.30 : 0.27)
         color: tile.swatchOn ? tile.swatch
             : tile.check ? (Ui.material ? Qt.alpha(Theme.stateGood, 0.28) : Theme.stateGood)
             : tile.tinted ? (Ui.material ? Qt.alpha(tile.base, tile.lifted ? 0.32 : 0.20) : "transparent")
