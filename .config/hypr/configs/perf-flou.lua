@@ -1,6 +1,7 @@
 -- FLOU ALLÉGÉ QUAND BEAUCOUP DE FENÊTRES SONT VISIBLES
--- Au-delà de SEUIL_HAUT fenêtres visibles (tous écrans), le flou passe à 1 passe et le flou de mouvement ainsi que
--- l'élasticité des fenêtres sont coupés ; on revient aux réglages d'origine dès qu'il n'en reste que SEUIL_BAS.
+-- Au-delà de SEUIL_HAUT fenêtres visibles (tous écrans), le flou passe à 1 passe et le flou de mouvement est coupé ;
+-- on revient aux réglages d'origine dès qu'il n'en reste que SEUIL_BAS. L'élasticité des fenêtres (wobble) n'est plus
+-- coupée (23/12/2026) : elle ne coûte presque rien et elle restait éteinte dès 6 fenêtres ouvertes.
 -- Les valeurs d'origine sont relues au moment d'alléger (donc Réglages › Fenêtres et le profil batterie restent respectés).
 -- Un rechargement de la configuration remet tout en place et le décompte reprend.
 
@@ -22,15 +23,13 @@ local function evaluer()
     if not allege and n >= SEUIL_HAUT then
         sauve.passes = hl.get_config("decoration.blur.passes")
         sauve.motion = hl.get_config("decoration.motion_blur.enabled")
-        sauve.wobble = hl.get_config("decoration.wobble.enabled")
         allege = true
-        hl.config({ decoration = { blur = { passes = 1 }, motion_blur = { enabled = false }, wobble = { enabled = false } } })
+        hl.config({ decoration = { blur = { passes = 1 }, motion_blur = { enabled = false } } })
     elseif allege and n <= SEUIL_BAS then
         allege = false
         hl.config({ decoration = {
             blur        = { passes = sauve.passes or 3 },
             motion_blur = { enabled = sauve.motion ~= false },
-            wobble      = { enabled = sauve.wobble ~= false },
         } })
     end
 end
