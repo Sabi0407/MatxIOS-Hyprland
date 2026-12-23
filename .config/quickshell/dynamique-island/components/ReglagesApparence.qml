@@ -825,7 +825,7 @@ plain: true
             info: "Un petit personnage apparaît dans l'île quand tu ne touches plus à rien."
             flag: "mascot"
             name: "Mascotte quand je ne fais rien"
-            status: "Sort la tête après 45 s, dort après 2 min"
+            status: "Sort après 2 min, dort après 3 min 30"
             icon: "sparkles"
             Row {
                 spacing: 10
@@ -842,6 +842,71 @@ plain: true
                     onToggled: Flags.mascot = !Flags.mascot
                 }
             }
+        }
+        SettingsRow {
+            visible: Flags.mascot
+            info: "Chauve-souris noire pendue sous l'île, méduse translucide qui flotte, ou Kyubi orange et renfrogné à neuf queues. Le choix la montre aussitôt."
+            flag: "mascotKind"
+            name: "Personnage"
+            icon: "moon"
+            SettingsSeg {
+                plain: true
+                options: [{ label: "Chauve-souris", value: "bat" }, { label: "Méduse", value: "jelly" }, { label: "Kyubi", value: "fox" }]
+                value: Flags.mascotKind
+                onPicked: (v) => { Flags.mascotKind = v; MascotWatch.demo("peek"); }
+            }
+        }
+        SettingsRow {
+            visible: Flags.mascot
+            info: "Bonnet de Noël en décembre, chapeau de fête au Nouvel an, chapeau de sorcière à Halloween."
+            flag: "mascotHats"
+            name: "Accessoires de saison"
+            icon: "calendar"
+            LinkToggle { on: Flags.mascotHats; onToggled: { Flags.mascotHats = !Flags.mascotHats; MascotWatch.demo("peek"); } }
+        }
+        SettingsRow {
+            visible: Flags.mascot
+            info: "Après 25 s dehors, elle quitte l'île et se promène sur le bord haut de la fenêtre active ; elle rentre dès que tu bouges."
+            flag: "mascotWalk"
+            name: "Promenade sur les fenêtres"
+            icon: "windows"
+            Row {
+                spacing: 10
+                ReglagesBouton {
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: Flags.mascotWalk
+                    label: "Voir"
+                    icon: "play"
+                    onClicked: MascotWatch.walkNow()
+                }
+                LinkToggle { anchors.verticalCenter: parent.verticalCenter; on: Flags.mascotWalk; onToggled: Flags.mascotWalk = !Flags.mascotWalk }
+            }
+        }
+        SettingsRow {
+            visible: Flags.mascot
+            info: "Quand la mascotte s'est endormie, l'écran plonge dans les abysses (méduses Atolla, cténophores, et deux visiteurs des profondeurs) jusqu'à son extinction ; tout file vers le haut au premier mouvement."
+            flag: "mascotAquarium"
+            name: "Abysses avant la veille"
+            icon: "waves"
+            Row {
+                spacing: 10
+                ReglagesBouton {
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: Flags.mascotAquarium
+                    label: "Voir"
+                    icon: "play"
+                    onClicked: MascotWatch.aquariumNow()
+                }
+                LinkToggle { anchors.verticalCenter: parent.verticalCenter; on: Flags.mascotAquarium; onToggled: Flags.mascotAquarium = !Flags.mascotAquarium }
+            }
+        }
+        SettingsRow {
+            info: "Petite plante à gauche de l'heure : elle pousse avec le temps passé en mode cours (en fleur à 10 h) et fane après 3 jours sans réviser."
+            flag: "studyPlant"
+            name: "Plante de révision"
+            status: StudyPlant.summary
+            icon: "leaf"
+            LinkToggle { on: Flags.studyPlant; onToggled: Flags.studyPlant = !Flags.studyPlant }
         }
         SettingsRow {
             info: "Caractère des animations de l'île : douces, avec un rebond, ou vives."
