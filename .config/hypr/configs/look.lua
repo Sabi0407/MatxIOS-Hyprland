@@ -76,8 +76,9 @@ hl.config({
         dim_special      = 0.35,   -- bureau assombri derrière un scratchpad
         dim_around       = 0.32,   -- derrière les dialogues (règle dim_around de windowrules.lua)
 
-        -- Fenêtres élastiques pendant les déplacements, et flou de mouvement (intégrés à Hyprland ≥ 0.57).
-        wobble      = { enabled = true, intensity = 0.2 },
+        -- Fenêtres élastiques (effet « squish ») pendant les déplacements et redimensionnements, dans les deux styles
+        -- (Material et verre liquide), et flou de mouvement (intégrés à Hyprland ≥ 0.57). Intensité 0.5 (0.2 se voyait à peine).
+        wobble      = { enabled = true, intensity = 0.5 },
         motion_blur = { enabled = true, samples = 7 },
 
         shadow = {
@@ -106,10 +107,10 @@ hl.config({
             size              = 14,
             passes            = 3,
             new_optimizations = true,
-            vibrancy          = 0.75,
+            vibrancy          = 0.45,
             noise             = 0.012,
             contrast          = 1.02,
-            brightness        = 1.0,
+            brightness        = 0.8,
             ignore_opacity    = true,
             -- Menus (clic droit, listes déroulantes) : flous eux aussi, pour le verre des menus GTK (16/12/2026).
             popups            = true,
