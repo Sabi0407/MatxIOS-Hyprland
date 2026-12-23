@@ -1,0 +1,8 @@
+# Vue adaptée au contenu et badges automatiques des dossiers dans Thunar (thunar-auto.py).
+[Unit]
+Description=Thunar : vues et badges automatiques des dossiers
+
+[Service]
+Type=oneshot
+Nice=10
+ExecStart=/usr/bin/python3 -I %h/.config/Scripts/system/fichiers/thunar-auto.py
