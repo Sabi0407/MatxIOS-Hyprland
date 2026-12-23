@@ -451,14 +451,11 @@ PanelWindow {
             color: Qt.alpha(Theme.stateBad, 0.55)
             clip: true
         }
-        Rectangle {
-            visible: btn.badge > 0
+        CountBadge {
+            count: btn.badge
             anchors.top: parent.top; anchors.right: parent.right
-            anchors.topMargin: -2; anchors.rightMargin: -2
-            width: Math.max(14, bdg.implicitWidth + 7); height: 14; radius: 7
-            color: Theme.vermLit   // couleur d'accent du fond d'écran
+            anchors.topMargin: -3; anchors.rightMargin: -3
             z: 5
-            Text { id: bdg; anchors.centerIn: parent; text: btn.badge; color: Theme.cardBot; font.family: Theme.font; font.pixelSize: 11; font.weight: Font.Bold }
         }
         // Témoin rouge : un point avec un halo qui pulse (serveurs injoignables, services hors ligne…).
         Item {
@@ -649,14 +646,11 @@ PanelWindow {
                     color: seg.index === ps.cur ? Theme.vermLit : Theme.cream
                     stroke: 1.8
                 }
-                Rectangle {
-                    visible: (ps.badges[seg.index] || 0) > 0
+                CountBadge {
+                    count: ps.badges[seg.index] || 0
                     anchors.top: parent.top; anchors.right: parent.right
-                    anchors.topMargin: -2; anchors.rightMargin: -2
-                    width: Math.max(14, bdgTxt.implicitWidth + 7); height: 14; radius: 7
-                    color: Theme.vermLit
+                    anchors.topMargin: -3; anchors.rightMargin: -3
                     z: 5
-                    Text { id: bdgTxt; anchors.centerIn: parent; text: ps.badges[seg.index] || 0; color: Theme.cardBot; font.family: Theme.font; font.pixelSize: 11; font.weight: Font.Bold }
                 }
                 Rectangle {
                     visible: !!ps.alerts[seg.index]
