@@ -20,8 +20,9 @@ PillSurface {
     id: root
 
     mTop: 15
-    mLeft: 17
-    mRight: 17
+    // Coins concentriques (22/12/2026) : carte de l'île 22, marge 12, lignes 10, vignettes 5.
+    mLeft: 12
+    mRight: 12
     mBottom: 14
 
     property string query: ""
@@ -505,13 +506,14 @@ PillSurface {
                 // Éclat de la nouvelle copie, qui s'estompe.
                 Rectangle {
                     anchors.fill: parent
-                    radius: Ui.shape(Ui.rRow) * root.s
+                    radius: 10 * root.s
                     color: Qt.alpha(Theme.vermLit, 0.28)
                     opacity: row.fresh ? 1 - row.enterT * 0.6 : 0
                     visible: opacity > 0.01
                     Behavior on opacity { NumberAnimation { duration: Motion.ms(900); easing.type: Easing.OutQuad } }
                 }
                 SelRow {
+                    exactRadius: 10
                     anchors.fill: parent
                     s: root.s
                     selected: row.selected
@@ -570,7 +572,7 @@ PillSurface {
                         visible: row.entry !== undefined && row.entry.isImage
                         width: visible ? 64 * root.s : 0
                         height: 38 * root.s
-                        radius: Ui.shape(8) * root.s
+                        radius: 5 * root.s
                         color: Ui.material ? Ui.tonal : Qt.rgba(1, 1, 1, 0.10)
                         border.width: Ui.material ? 0 : 1
                         border.color: Qt.rgba(1, 1, 1, 0.16)
