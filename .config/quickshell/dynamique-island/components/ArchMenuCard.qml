@@ -65,13 +65,14 @@ CardFrame {
                 color: at.busy ? Ui.activeText : Theme.cream
                 stroke: 1.8
             }
-            Rectangle {
-                visible: at.badge > 0
+            CountBadge {
+                count: at.badge
                 anchors.right: parent.right; anchors.top: parent.top
                 anchors.rightMargin: -5 * am.s; anchors.topMargin: -4 * am.s
-                width: Math.max(17 * am.s, bt.implicitWidth + 9 * am.s); height: 17 * am.s; radius: height / 2
+                h: 17 * am.s
+                px: 10 * am.s
                 color: Theme.stateBad
-                Text { id: bt; anchors.centerIn: parent; text: at.badge > 99 ? "99+" : at.badge; color: "white"; font.family: Theme.font; font.pixelSize: 10 * am.s; font.weight: Font.Bold }
+                ink: "white"
             }
             // Pastille rouge : sauvegarde trop ancienne
             Rectangle {
