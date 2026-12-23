@@ -267,6 +267,12 @@ Item {
             width: 0
             height: 0
         }
+        /** Plante de révision (StudyPlant) : pousse avec le mode cours, fane après 3 jours sans. */
+        PlantGlyph {
+            visible: host.faceFree && Flags.studyPlant && (host.face === "minimal" || host.v2)
+            anchors.verticalCenter: parent.verticalCenter
+            s: host.s * 1.05
+        }
         RestCover {
             visible: host.faceFree && host.v2 && rf.mediaOn
             anchors.verticalCenter: parent.verticalCenter
