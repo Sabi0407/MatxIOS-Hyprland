@@ -18,6 +18,9 @@
 #
 # Mode « copy » (mêmes codecs, résolution, images/s, audio) : les vidéos sont
 # recopiées sans réencodage — rapide (quelques secondes) et sans perte.
+# Pas de « -movflags +faststart » : il fait réécrire TOUT le fichier à la fin
+# pour mettre l'index au début (≈ 5 min bloqué à 99 % pour 7 Go) ; mpv,
+# Jellyfin et les navigateurs lisent très bien un MP4 avec l'index à la fin.
 # Sinon mode « encode » : H.264 (CRF 20) + AAC, au format de la 1re vidéo
 # (redimensionnée avec bandes noires si besoin ; silence ajouté si une vidéo
 # n'a pas de son).
@@ -121,7 +124,6 @@ merge() {
         # son : les pistes de données, timecode ou images de couverture font
         # échouer le MP4 (« Cannot map stream … unsupported type »).
         args=(-f concat -safe 0 -i "$list" -map 0:V:0 -map "0:a?" -dn -sn -c copy)
-        [[ "${ext,,}" =~ ^(mp4|m4v|mov)$ ]] && args+=(-movflags +faststart)
     else
         # Format de référence : celui de la 1re vidéo.
         local w h fps i flt="" cat="" ai=$n has
@@ -153,7 +155,6 @@ merge() {
             args+=(-filter_complex "$flt" -map "[v]" -map "[a]" -c:v libx264 -preset veryfast -crf 20 -pix_fmt yuv420p)
         fi
         args+=(-c:a aac -b:a 192k)
-        [[ "${ext,,}" =~ ^(mp4|m4v|mov)$ ]] && args+=(-movflags +faststart)
     fi
 
     local fifo="$list.fifo"
@@ -169,8 +170,8 @@ merge() {
             out_time_us) [[ "$val" =~ ^[0-9]+$ ]] && t="$(awk -v u="$val" 'BEGIN{print u/1e6}')" ;;
             speed) speed="${val%x}"; speed="${speed// /}"; [[ "$speed" =~ ^[0-9.]+$ ]] || speed=0 ;;
             progress)
-                # Fin du flux : ffmpeg réécrit encore le fichier pour mettre
-                # l'index au début (faststart), sans plus donner d'avancement.
+                # Fin du flux : reste l'écriture de l'index, la vérification
+                # de durée et le renommage (quelques secondes).
                 if [[ "$val" == end ]]; then
                     say '{"pct":99,"eta":-1,"speed":0,"phase":"final"}'
                     continue
