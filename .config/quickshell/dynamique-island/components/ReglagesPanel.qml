@@ -173,8 +173,8 @@ Item {
           page: aproposPage },
 
         { id: "meteo", more: true, block: "Personnalisation", category: "ile", icon: "cloud", label: "Météo",
-          blurb: "Ville, alertes de pluie et effets à l'écran.",
-          tabs: [{ id: "ville", label: "Ville et alertes" }, { id: "effets", label: "Effets à l'écran" }, { id: "ilemeteo", label: "Dans l'île" }], keywords: "météo meteo ville pluie neige orage éclair tonnerre averse intensité mm vent humidité température ressenti effets à l'écran flocons éclair prévisions heures brouillard brume test tester durée secondes unités fahrenheit celsius icône animée",
+          blurb: "Ville, alertes de pluie et météo dans l'île.",
+          tabs: [{ id: "ville", label: "Ville et alertes" }, { id: "ilemeteo", label: "Dans l'île" }], keywords: "météo meteo ville pluie neige orage averse intensité mm vent humidité température ressenti prévisions heures unités fahrenheit celsius icône animée",
           page: meteoPage },
 
         { id: "homelab", more: true, block: "Système", category: "systeme", icon: "server", label: "Homelab",
