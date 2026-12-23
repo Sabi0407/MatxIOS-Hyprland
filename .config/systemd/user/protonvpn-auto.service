@@ -1,5 +1,5 @@
 [Unit]
-Description=Connexion ProtonVPN à l'ouverture de session (sans kill switch)
+Description=Connexion ProtonVPN à l'ouverture de session (Roumanie, mode Torrent)
 After=graphical-session.target
 PartOf=graphical-session.target
 
