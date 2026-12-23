@@ -15,12 +15,24 @@ import "../Singletons"
 Capsule {
     id: sb
 
-    /** Activités empilées, dans l'ordre : "dl", "tor", "copy", "backup" (rappel, sans progression). */
+    /** Activités empilées, dans l'ordre : "task" (GitHub, clé USB, MAJ, homelab), "xfer" (transferts), "dl", "tor", "copy",
+     *  "backup" (rappel, sans progression). */
     property var ids: []
+    // Une activité qui entre dans le tiroir : petit rebond, quand la bulle qui vole l'atteint.
+    property int _lastCount: 0
+    onIdsChanged: { if (ids.length > _lastCount && _lastCount > 0 && !Flags.reduceMotion) gulp.restart(); _lastCount = ids.length; }
+    SequentialAnimation {
+        id: gulp
+        PauseAnimation { duration: Motion.ms(420) }
+        NumberAnimation { target: sb; property: "scale"; to: 1.18; duration: Motion.ms(140); easing.type: Easing.OutCubic }
+        NumberAnimation { target: sb; property: "scale"; to: 1; duration: Motion.ms(260); easing.type: Easing.OutBack }
+    }
     /** Éventail ouvert (pour la flèche). */
     property bool open: false
 
     function progressOf(id) {
+        if (id === "task") return ArchMenu.tagState === 1 ? ArchMenu.tagFrac : (ArchMenu.tagState > 1 ? 1 : -1);
+        if (id === "xfer") return Activity.allProgress;
         if (id === "dl") {
             if (Downloads.done !== null) return 1;
             var b = 0, t = 0;
@@ -48,6 +60,7 @@ Capsule {
         return -1;
     }
     function stateOf(id) {
+        if (id === "task") return ArchMenu.tagState === 2 ? "done" : (ArchMenu.tagState === 3 ? "fail" : "run");
         if (id === "dl") return Downloads.failed !== null && !Downloads.busy ? "fail" : (Downloads.done !== null && !Downloads.busy ? "done" : "run");
         if (id === "tor") return !Torrents.busy && Torrents.done !== null ? "done" : "run";
         if (id === "copy") {
@@ -59,12 +72,14 @@ Capsule {
     /** Ferme une activité terminée ou en échec, directement depuis la pile
      *  (sans passer par l'éventail). */
     function dismiss(id) {
-        if (id === "dl") Downloads.dismiss();
+        if (id === "task") ArchMenu.resShown = false;
+        else if (id === "dl") Downloads.dismiss();
         else if (id === "tor") Torrents.done = null;
         else if (id === "copy") Copies.dismiss(Copies.cur);
     }
     function labelOf(id) {
-        return { dl: "Téléchargement", tor: "Torrents", copy: Copies.cur ? Copies.cur.name : "Copie", backup: "Sauvegarde" }[id] || "";
+        return { task: ArchMenu.tagText || "Tâche", xfer: "Transferts", dl: "Téléchargement", tor: "Torrents",
+                 copy: Copies.cur ? Copies.cur.name : "Copie", backup: "Sauvegarde" }[id] || "";
     }
     readonly property real speed: {
         var v = 0;
