@@ -152,7 +152,7 @@ ShellRoot {
         void DndMute.ready;      // Ne pas déranger coupe aussi le son
         void DimGuard.ready;     // rend la luminosité si l'assombrissement d'inactivité est resté coincé
         void MascotWatch.ready; // mascotte de l'île pendant l'inactivité
-        void Season.ready;    // averses de saison (neige à Noël, feuilles à l'automne…)
+        void StudyPlant.ready;  // plante de révision (pousse avec le mode cours)
         void PlugWatch.ready; // réaction au branchement (chargeur, casque, USB) dans l'île
         void Ambiance.ready; // bruits d'ambiance : reprend un son lancé avant un redémarrage de l'île
         void DisplayWatch.ready; // branchement d'écrans (remplace le démon gestion-hotplug-ecrans.sh)
@@ -693,8 +693,6 @@ ShellRoot {
             Quickshell.execDetached([Quickshell.env("HOME") + "/.config/Scripts/system/ile/hyprquickshot-launch.sh"]);
         }
         function sysmon(mon: string): void { root.toggleSurface(mon, "sysmon"); }
-        /** Averse de saison d'essai : noel, nouvelan, halloween, automne, printemps ; `stop` l'arrête. */
-        function seasonFx(kind: string): void { Season.preview(kind); }
         /** Bruits d'ambiance : `ambiance pluie` lance/arrête un son, `ambiance stop` coupe tout, sans argument ouvre la fenêtre. */
         function ambiance(name: string): void {
             if (name === "stop") Ambiance.stop();
@@ -754,7 +752,21 @@ ShellRoot {
         /** Ouvre / ferme la fenêtre « Calculatrice ». */
         function calculatorWindow(): void { root.calcWinOpen = !root.calcWinOpen; }
         /** Mascotte d'essai : `mascot sleep` (bâille puis dort), `mascot peek` (sort la tête), `mascot off` (retour à la normale). */
-        function mascot(state: string): void { if (state === "off") MascotWatch.clear(); else MascotWatch.demo(state === "peek" ? "peek" : "sleep"); }
+        /** Plante de révision : `plant 60` ajoute 60 min, `plant fane` bascule l'air fané, `plant reset` repart de la graine. */
+        function plant(arg: string): string { StudyPlant.test(arg); return StudyPlant.summary; }
+        /** État de la mascotte et des promenades (diagnostic, JSON). */
+        function mascotState(): string { return MascotWatch.stateText(); }
+        /** Mascotte : `peek` / `sleep` pour la voir sans attendre, `off` pour l'arrêter, `startle` / `joy` pour essayer une réaction,
+         *  `hat:noel` / `hat:fete` / `hat:halloween` / `hat:aucun` pour essayer un accessoire (`hat:` = selon la date),
+         *  `walk` pour la voir partir en promenade sur la fenêtre active, `aquarium` pour 20 s d'aquarium. */
+        function mascot(state: string): void {
+            if (state === "off") MascotWatch.clear();
+            else if (state === "startle" || state === "joy") MascotWatch.poke(state);
+            else if (state.indexOf("hat:") === 0) { MascotWatch.hatForce = state.slice(4); MascotWatch.demo("peek"); }
+            else if (state === "walk") MascotWatch.walkNow();
+            else if (state === "aquarium") MascotWatch.aquariumNow();
+            else MascotWatch.demo(state === "peek" ? "peek" : "sleep");
+        }
         /** Ouvre / ferme la fenêtre « Ambiance » (Super+Alt+Z). */
         function ambianceWindow(): void { root.ambianceWinOpen = !root.ambianceWinOpen; }
 
@@ -1161,46 +1173,22 @@ ShellRoot {
     CursorFinder { id: cursorFinder }
 
 
+    /** Aquarium de méduses avant l'extinction de l'écran, sur tous les écrans (affiché seulement à ce moment). */
+    Variants {
+        model: Quickshell.screens
+        Aquarium {}
+    }
+
+    /** Promenade de la mascotte sur le bord de la fenêtre active, une fenêtre par écran de l'île (affichée seulement pendant la promenade). */
+    Variants {
+        model: root.islandScreens
+        MascotWalker {}
+    }
+
     /** Cadre de l'enregistrement vidéo : voile + grand chiffre pendant le compte à rebours, liseré rouge autour de la zone ensuite. */
     Variants {
         model: Quickshell.screens
         RecFrame {}
-    }
-
-    /** Pluie à l'écran quand il pleut (RainAlert.fxLevel) : plein écran, au-dessus des fenêtres, sans prendre ni souris ni clavier ; coupée en plein écran. */
-    Variants {
-        model: Quickshell.screens
-
-        PanelWindow {
-            id: rainWin
-            required property var modelData
-            readonly property bool fullscreenHere: {
-                var mons = Hyprland.monitors.values;
-                for (var i = 0; i < mons.length; i++) {
-                    if (mons[i].name === modelData.name) {
-                        var ws = mons[i].activeWorkspace;
-                        var o = ws ? ws.lastIpcObject : null;
-                        return o ? !!o.hasfullscreen : false;
-                    }
-                }
-                return false;
-            }
-
-            screen: modelData
-            visible: (SkyFx.active || Season.active || weatherFx.busy) && !rainWin.fullscreenHere && !Cours.active
-            color: "transparent"
-            exclusionMode: ExclusionMode.Ignore
-            WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.namespace: "dynamique-island-rain"
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-            anchors { top: true; left: true; right: true; bottom: true }
-            mask: Region {}
-
-            WeatherFx {
-                id: weatherFx
-                anchors.fill: parent
-            }
-        }
     }
 
     Variants {
@@ -1272,8 +1260,12 @@ ShellRoot {
              *  centré et l'alerte batterie critique aussi, tant qu'ils sont
              *  affichés. */
             readonly property bool modal: surfaceOpen || pill.held || pill.quickChoosing
+            /** Île au repos : la mascotte peut sortir (et partir en promenade, voir MascotWalker). */
+            readonly property bool mascotRestOk: pill.mode === "rest" && !overlay.monFullscreen && !overlay.modal && !Flags.autoHide
+            onMascotRestOkChanged: MascotWatch.setRestOk(modelData.name, mascotRestOk)
+            Component.onCompleted: MascotWatch.setRestOk(modelData.name, mascotRestOk)
                 || ((pill.wifiCardView !== "" || pill.wifiCardOpen) && !pill.wifiCardPinned)
-                || battAlertShown || netTestShown || overviewShown
+                || battAlertShown || netTestShown || overviewShown || pill.archMenuHere
 
             /**
              * True while this monitor's active workspace reports a fullscreen
@@ -1307,7 +1299,7 @@ ShellRoot {
             // Notification avec réponse en ligne (Telegram…) : clavier « à la
             // demande » — cliquer dans le champ « Répondre » donne le clavier
             // à l'île, sans le voler aux autres fenêtres autrement.
-            WlrLayershell.keyboardFocus: (!JellyNow.keysFree && ((surfaceOpen && surface !== "apercu") || pill.quickChoosing || pill.recRenameOpen || (pill.keyringHere && !Keyring.passive) || pill.powerHere || pill.wipeHere || (pill.wifiCardView !== "" && !pill.wifiCardPinned) || battAlertShown || netTestShown || overviewShown)) ? WlrKeyboardFocus.Exclusive
+            WlrLayershell.keyboardFocus: (!JellyNow.keysFree && ((surfaceOpen && surface !== "apercu") || pill.quickChoosing || pill.recRenameOpen || (pill.keyringHere && !Keyring.passive) || pill.powerHere || pill.wipeHere || (pill.wifiCardView !== "" && !pill.wifiCardPinned) || battAlertShown || netTestShown || overviewShown || pill.archMenuHere)) ? WlrKeyboardFocus.Exclusive
                 : ((pill.toastActive && Notifs.popups.some(function (n) { return n && n.hasInlineReply; })) || pill.wifiCardOpen || (pill.keyringHere && Keyring.passive) || pill.authOpen || pill.usbUnlockHere
                    ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None)
             WlrLayershell.namespace: "dynamique-island"
@@ -1552,6 +1544,12 @@ ShellRoot {
                                 }
                             }
                         }
+                    } else if (pill.archMenuHere && !overlay.surfaceOpen) {
+                        // Menu Arch : l'île est la carte ; un clic hors d'elle la referme (l'action lancée continue).
+                        var inArch = mouse.x >= pillRegion.x && mouse.x <= pillRegion.x + pillRegion.width
+                            && mouse.y >= pillRegion.y && mouse.y <= pillRegion.y + pillRegion.height;
+                        if (!inArch)
+                            ArchMenu.hide();
                     } else if (overlay.surfaceOpen) {
                         var inside = mouse.x >= pillRegion.x && mouse.x <= pillRegion.x + pillRegion.width
                             && mouse.y >= pillRegion.y && mouse.y <= pillRegion.y + pillRegion.height;
@@ -1682,6 +1680,8 @@ ShellRoot {
                         root.closeOverview();
                     } else if (!overlay.surfaceOpen && pill.wifiCardView !== "") {
                         pill.subViewBack();
+                    } else if (pill.archMenuHere && !overlay.surfaceOpen) {
+                        ArchMenu.hide();
                     } else {
                         root.close();
                     }
@@ -1830,7 +1830,8 @@ ShellRoot {
                 Mascot {
                     s: overlay.s
                     atBottom: overlay.atBottom
-                    allowed: pill.mode === "rest" && !overlay.monFullscreen && !overlay.modal && !Flags.autoHide
+                    // Cachée dans l'île pendant sa promenade sur une fenêtre de cet écran (MascotWalker)
+                    allowed: overlay.mascotRestOk && MascotWatch.walkScreens[overlay.modelData.name] !== true
                     anchors.horizontalCenter: pill.horizontalCenter
                     anchors.top: overlay.atBottom ? undefined : pill.bottom
                     anchors.bottom: overlay.atBottom ? pill.top : undefined
