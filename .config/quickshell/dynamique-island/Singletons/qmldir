@@ -42,11 +42,9 @@ singleton Updates Updates.qml
 singleton DndHold DndHold.qml
 singleton ScreenShare ScreenShare.qml
 singleton RainAlert RainAlert.qml
-singleton SkyFx SkyFx.qml
 singleton Sounds Sounds.qml
 singleton Ambiance Ambiance.qml
 singleton PlugWatch PlugWatch.qml
-singleton Season Season.qml
 singleton MascotWatch MascotWatch.qml
 singleton JellyWatch JellyWatch.qml
 singleton NetHogs NetHogs.qml
@@ -100,3 +98,4 @@ singleton DockPins DockPins.qml
 singleton Beat Beat.qml
 singleton YubiTouch YubiTouch.qml
 singleton AudioLevel AudioLevel.qml
+singleton StudyPlant StudyPlant.qml
