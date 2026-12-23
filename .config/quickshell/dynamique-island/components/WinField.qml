@@ -12,7 +12,7 @@ Rectangle {
     property bool focused: false
 
     height: (Ui.material ? 38 : 34) * s
-    radius: (Ui.material ? 14 : 10) * s
+    radius: Ui.shape(14) * s
     color: Ui.field
     border.width: focused ? (Ui.material ? 2 : 1) * s : 0
     border.color: Qt.alpha(Theme.vermLit, Ui.material ? 0.9 : 0.7)
