@@ -10,8 +10,8 @@ import Quickshell.Io
  *  - installed : l'aide root est installée (sudo bash …/cours/root/install-root.sh).
  *  - active    : mode cours en cours.
  *  - busy      : bascule en cours (fenêtre de mot de passe ouverte comprise).
- *  - Île en mode cours : Ne pas déranger (emprunté via DndHold) et mouvement réduit ; les effets météo plein écran
- *    (pluie, neige, brouillard, orage) sont coupés (shell.qml). Le son de la sortie audio est coupé (wpctl) ; à la sortie, les réglages d'avant sont rendus (muet compris). Les valeurs
+ *  - Île en mode cours : Ne pas déranger (emprunté via DndHold) et mouvement réduit ; chaque minute en mode cours fait
+ *    pousser la plante de révision (StudyPlant.qml). Le son de la sortie audio est coupé (wpctl) ; à la sortie, les réglages d'avant sont rendus (muet compris). Les valeurs
  *    d'avant sont gardées dans ~/.local/state/cours/island-prev.json pour survivre à un redémarrage de l'île.
  * IPC : qs ipc call cours toggle | on | off
  */
