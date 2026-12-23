@@ -24,7 +24,7 @@ Row {
         anchors.verticalCenter: parent.verticalCenter
         width: 38 * t.s
         height: width
-        radius: 12 * t.s
+        radius: Ui.shape(12) * t.s
         color: Qt.alpha(Ui.colorOf("outils"), 0.2)
         GlyphIcon {
             anchors.centerIn: parent
