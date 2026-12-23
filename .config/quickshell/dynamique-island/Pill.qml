@@ -375,7 +375,7 @@ Item {
      *  il passe devant le mot « Special » que Mod+Maj+I affiche en ouvrant l'espace. */
     readonly property bool hiddenTagShown: HiddenWindows.tagShown
     /** Action lancée depuis le menu Arch (GitHub, Saveconfig, clé USB, mises à jour) : état à la place de l'heure. */
-    readonly property bool taskTagShown: ArchMenu.tagShown && pill.specialView === "" && !pill.hiddenTagShown
+    readonly property bool taskTagShown: ArchMenu.tagShown && !(ArchMenu.inBubble && !pill.stripBar && !pill.fullscreenMon) && pill.specialView === "" && !pill.hiddenTagShown
     /** Masquage automatique : la sauvegarde, la synchro GitHub, la mise à jour système ou homelab en cours (et leur « terminé ») ne retiennent plus l'île ; un échec la retient toujours. */
     /** Les lignes de progression de la tâche en cours disparaissent aussi quand l'île est repliée par le masquage. */
     readonly property bool taskTagLine: taskTagShown && !(taskTagMasked && hidden)
