@@ -120,10 +120,10 @@ Rectangle {
                 anchors.left: parent.left
                 anchors.leftMargin: win.pad
                 anchors.verticalCenter: parent.verticalCenter
-                width: 15 * win.s
-                height: 15 * win.s
+                width: 18 * win.s
+                height: 18 * win.s
                 name: row.modelData.kind === "fichier" ? "video" : "folder"
-                color: row.conflict ? Theme.stateBad : Theme.iconDim
+                color: row.conflict ? Theme.stateBad : Theme.subtle
                 stroke: 1.7
             }
             Column {
