@@ -296,4 +296,28 @@
 	<patterns>*.jpg;*.jpeg;*.png;*.webp;*.JPG;*.JPEG;*.PNG;*.WEBP</patterns>
 	<image-files/>
 </action>
+<action>
+	<icon>vscodium</icon>
+	<name>Ouvrir dans VSCodium</name>
+	<submenu></submenu>
+	<unique-id>1794000000000004-4</unique-id>
+	<command>codium %F</command>
+	<description>Ouvrir le dossier ou les fichiers texte dans VSCodium</description>
+	<range>*</range>
+	<patterns>*</patterns>
+	<directories/>
+	<text-files/>
+</action>
+<action>
+	<icon>obsidian</icon>
+	<name>Ouvrir dans Obsidian</name>
+	<submenu></submenu>
+	<unique-id>1794000000000005-5</unique-id>
+	<command>/home/your-user/.config/Scripts/system/fichiers/thunar-obsidian.sh %f</command>
+	<description>Ouvrir le coffre Obsidian (ou la note) dans Obsidian ; visible sur les coffres et les notes .md</description>
+	<range>1</range>
+	<patterns>Perso;Cours;Cours.BTS1;Cours.BTS2;*.md</patterns>
+	<directories/>
+	<text-files/>
+</action>
 </actions>
