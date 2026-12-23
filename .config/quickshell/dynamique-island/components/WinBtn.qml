@@ -37,7 +37,7 @@ Rectangle {
     Behavior on color { ColorAnimation { duration: Motion.fast } }
     GlyphIcon {
         anchors.centerIn: parent
-        width: (b.mat ? 16 : 14) * b.s
+        width: 18 * b.s
         height: width
         name: b.icon
         color: b.danger && b.lit ? Theme.stateBad
