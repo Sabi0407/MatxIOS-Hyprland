@@ -21,8 +21,9 @@ PillSurface {
     id: root
 
     mTop: 15
-    mLeft: 11
-    mRight: 11
+    // Coins concentriques (22/12/2026) : carte de l'île 22, marge 12, lignes 10, tuile d'icône 6.
+    mLeft: 12
+    mRight: 12
     mBottom: 14
 
     property string query: ""
@@ -993,6 +994,8 @@ PillSurface {
         }
 
         SelRow {
+
+            exactRadius: 10
             parent: list.contentItem
             visible: root.results.length > 0
             width: list.width
@@ -1021,6 +1024,8 @@ PillSurface {
             transform: Translate { y: (1 - root.lineIn(appRow.index)) * 10 * root.s }
 
             SelRow {
+
+                exactRadius: 10
                 anchors.fill: parent
                 s: root.s
                 visible: !appRow.selected && rowArea.containsMouse
@@ -1065,6 +1070,7 @@ PillSurface {
                     anchors.verticalCenter: parent.verticalCenter
                     s: root.s
                     size: 30
+                    corner: 6
                     lifted: appRow.selected
                     forceMaterial: true
                     source: root.iconSrc(appRow.entry)
