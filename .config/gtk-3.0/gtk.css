@@ -260,10 +260,16 @@ window.thunar .sidebar .view:not(:selected) {
     padding-left: 14px;
     padding-right: 14px;
 }
-/* Barre d'état : texte discret, sans bande (GTK 3 ne sait pas la réduire à une pastille à droite). */
+/* Barre d'état en pilule détachée des bords (23/12/2026), sur toute la largeur (GTK 3 ne sait pas la réduire à une pastille
+   à droite). Les styles Material et verre liquide l'affinent dans gtk-style.css (sélecteurs window.thunar, prioritaires). */
 .thunar statusbar {
-    background-color: transparent;
-    opacity: 0.7;
+    margin: 0 12px 10px 12px;
+    padding: 1px 16px;
+    min-height: 24px;
+    border-radius: 999px;
+    background-color: alpha(@theme_fg_color, 0.05);
+    color: alpha(@theme_fg_color, 0.72);
+    opacity: 1;
 }
 /* Sélecteur de vue (grille ▾) : sans pastille sombre, comme les autres boutons de la barre. */
 .thunar toolbar button:not(:hover):not(:active):not(:checked) {
