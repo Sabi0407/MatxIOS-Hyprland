@@ -434,11 +434,11 @@ Column {
             Row {
                 spacing: 6
                 Repeater {
-                    model: Vpn.countries
+                    model: Vpn.shownCountries
                     delegate: Rectangle {
                         id: cc
                         required property var modelData
-                        readonly property bool on: (Vpn.connectedCountry || Vpn.protonCountry) === cc.modelData.code
+                        readonly property bool on: Vpn.activeCountry === cc.modelData.code
                         width: ccText.implicitWidth + 20
                         height: 26
                         radius: Ui.shape(12)
