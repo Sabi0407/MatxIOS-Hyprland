@@ -4,8 +4,9 @@ import Quickshell
 
 /**
  * Menu Arch de l'île (logo Arch du dock) : GitHub, clé USB et mises à jour système, en carte dans l'île
- * (mode « archmenu » de Pill.qml, comme une notification). Reste ouvert tant que la souris est dessus ou qu'une
- * action tourne ; se referme seul 9 s après.
+ * (mode « archmenu » de Pill.qml, comme une notification). Reste ouvert tant que la souris est dessus (ou qu'une question
+ * de la sauvegarde USB attend) ; se referme 9 s après l'ouverture si on n'y va pas, 4 s après que la souris l'a quitté.
+ * Une action en cours ne le retient plus (22/12/2026) : son avancement reste dans la pilule. Échap ou clic dehors : fermé.
  */
 Singleton {
     id: root
@@ -25,7 +26,8 @@ Singleton {
     readonly property bool gitStale: GitSync.ts > 0 && (nowMs - GitSync.ts * 1000) > staleDays * 86400000
     readonly property bool usbStale: BackupUsb.ageDays >= BackupUsb.staleDays
 
-    function show(m) { root.mon = m || ""; root.view = "menu"; root.hint = ""; root.nowMs = Date.now(); root.open = true; Updates.checkIfStale(10); if (!Homelab.locked) Homelab.checkIfStale(Homelab.staleMinutes); idle.restart(); }
+    function show(m) { root.mon = m || ""; root.view = "menu"; root.hint = ""; root.nowMs = Date.now(); root.open = true; Updates.checkIfStale(10); if (!Homelab.locked) Homelab.checkIfStale(Homelab.staleMinutes); idle.interval = 9000; idle.restart(); }
+    onHoveredChanged: if (!root.hovered && root.open) { idle.interval = 4000; idle.restart(); }
     function hide() { root.open = false; root.hovered = false; root.hint = ""; idle.stop(); }
     function toggle(m) { if (root.open) root.hide(); else root.show(m); }
     function say(t) { root.hint = t; hintTimer.restart(); idle.restart(); }
@@ -35,7 +37,7 @@ Singleton {
     Timer {
         id: idle
         interval: 9000
-        onTriggered: { if (root.hovered || root.busy) idle.restart(); else root.hide(); }
+        onTriggered: { if (root.hovered || BackupUsb.confirmPending) idle.restart(); else root.hide(); }
     }
 
     // ── Témoin dans la pilule (à la place de l'heure) : l'action lancée depuis le menu, puis son résultat 6 s
@@ -64,6 +66,21 @@ Singleton {
     readonly property string tagText: runningNow ? clip(runningNow.t) : (resShown ? resText : "")
     /** Le témoin n'apparaît que menu fermé (le menu montre déjà l'état de chaque tuile). */
     readonly property bool tagShown: tagState > 0 && !open
+    /** Tâche longue (22/12/2026) : 5 s à la place de l'heure, puis elle « rentre » dans sa bulle (TaskBubble) jusqu'à la
+     *  fin, résultat compris. Une tâche finie avant 5 s garde son résultat dans l'île, comme avant. */
+    property bool inBubble: false
+    /** Vrai juste après le passage dans la bulle : seule cette apparition joue l'animation d'arrivée. */
+    property bool justMoved: false
+    onTagStateChanged: {
+        if (tagState === 1 && !inBubble && !introTimer.running) introTimer.restart();
+        if (tagState === 0) { introTimer.stop(); inBubble = false; }
+    }
+    Timer {
+        id: introTimer
+        interval: 5000
+        onTriggered: if (root.tagState === 1) { root.justMoved = true; root.inBubble = true; movedTimer.restart(); }
+    }
+    Timer { id: movedTimer; interval: 1500; onTriggered: root.justMoved = false }
 
     property string _pending: ""
     function finished(key) { root._pending = key; settle.interval = key === "usb" ? 4500 : 900; settle.restart(); }
