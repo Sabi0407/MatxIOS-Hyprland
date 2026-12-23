@@ -1,47 +1,47 @@
 # Généré par generate-material-apps.sh (palette matugen) — ne pas éditer.
 [mgr]
-cwd = { fg = "#c7bfff" }
-hovered = { fg = "#000000", bg = "#c7bfff" }
-preview_hovered = { bg = "#1e1d1e" }
-find_keyword = { fg = "#c7bfff", bold = true }
-find_position = { fg = "#a6a3aa" }
-marker_selected = { fg = "#c7bfff", bg = "#c7bfff" }
-marker_copied = { fg = "#a6a3aa", bg = "#a6a3aa" }
+cwd = { fg = "#ffb68e" }
+hovered = { fg = "#000000", bg = "#ffb68e" }
+preview_hovered = { bg = "#1f1d1c" }
+find_keyword = { fg = "#ffb68e", bold = true }
+find_position = { fg = "#b0a29a" }
+marker_selected = { fg = "#ffb68e", bg = "#ffb68e" }
+marker_copied = { fg = "#b0a29a", bg = "#b0a29a" }
 marker_cut = { fg = "#e5645a", bg = "#e5645a" }
-tab_active = { fg = "#000000", bg = "#c7bfff" }
-tab_inactive = { fg = "#a6a3aa", bg = "#121213" }
-border_style = { fg = "#1e1d1e" }
+tab_active = { fg = "#000000", bg = "#ffb68e" }
+tab_inactive = { fg = "#b0a29a", bg = "#131211" }
+border_style = { fg = "#1f1d1c" }
 
 [status]
-separator_style = { fg = "#121213", bg = "#121213" }
-mode_normal = { fg = "#000000", bg = "#c7bfff", bold = true }
-mode_select = { fg = "#000000", bg = "#a6a3aa", bold = true }
+separator_style = { fg = "#131211", bg = "#131211" }
+mode_normal = { fg = "#000000", bg = "#ffb68e", bold = true }
+mode_select = { fg = "#000000", bg = "#b0a29a", bold = true }
 mode_unset = { fg = "#000000", bg = "#e5645a", bold = true }
-progress_label = { fg = "#e5e1e9", bold = true }
-progress_normal = { fg = "#c7bfff", bg = "#1e1d1e" }
-progress_error = { fg = "#e5645a", bg = "#1e1d1e" }
-perm_type = { fg = "#c7bfff" }
-perm_read = { fg = "#a6a3aa" }
-perm_write = { fg = "#c7bfff" }
-perm_exec = { fg = "#e5e1e9" }
-perm_sep = { fg = "#5d5b61" }
+progress_label = { fg = "#f0dfd7", bold = true }
+progress_normal = { fg = "#ffb68e", bg = "#1f1d1c" }
+progress_error = { fg = "#e5645a", bg = "#1f1d1c" }
+perm_type = { fg = "#ffb68e" }
+perm_read = { fg = "#b0a29a" }
+perm_write = { fg = "#ffb68e" }
+perm_exec = { fg = "#f0dfd7" }
+perm_sep = { fg = "#655a54" }
 
 [input]
-border = { fg = "#c7bfff" }
+border = { fg = "#ffb68e" }
 title = {}
 value = {}
 selected = { reversed = true }
 
 [select]
-border = { fg = "#c7bfff" }
-active = { fg = "#c7bfff" }
+border = { fg = "#ffb68e" }
+active = { fg = "#ffb68e" }
 inactive = {}
 
 [which]
 cols = 3
-mask = { bg = "#121213" }
-cand = { fg = "#c7bfff" }
-rest = { fg = "#7d7a80" }
-desc = { fg = "#a6a3aa" }
+mask = { bg = "#131211" }
+cand = { fg = "#ffb68e" }
+rest = { fg = "#857872" }
+desc = { fg = "#b0a29a" }
 separator = "  "
-separator_style = { fg = "#5d5b61" }
+separator_style = { fg = "#655a54" }
