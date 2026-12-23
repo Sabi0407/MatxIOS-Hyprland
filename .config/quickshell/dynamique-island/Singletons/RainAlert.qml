@@ -22,37 +22,8 @@ Singleton {
     property bool raining: false
     /** Niveau (0-4) de la pluie dans la ville principale, pour l'effet à l'écran. */
     property int mainLevel: 0
-    /** Code météo WMO de la ville principale (neige, brouillard, orage : SkyFx). -1 = inconnu. */
+    /** Code météo WMO de la ville principale. -1 = inconnu. */
     property int mainCode: -1
-    /** Aperçu demandé depuis les réglages (niveau 1-4, 0 = aucun), coupé après 10 s. */
-    property int preview: 0
-    /** La pluie à l'écran est en cours (début d'averse → Flags.rainFxSec secondes ; 0 = tant qu'il pleut). */
-    property bool fxShown: false
-    /** Plus forte pluie parmi les villes qui déclenchent les effets (ta ville, et les
-     *  villes suivies si Flags.weatherFxAllCities). */
-    property int fxRainLevel: 0
-    /** Ville qui a lancé la dernière pluie à l'écran. */
-    property string fxCity: ""
-    /** Niveau de la pluie à l'écran : l'aperçu, sinon la pluie réelle pendant la durée choisie. */
-    readonly property int fxLevel: !Flags.rainFx ? 0 : (root.preview > 0 ? root.preview : (root.fxShown ? root.fxRainLevel : 0))
-
-    /** Lance (ou relance) l'effet : il s'arrête seul après la durée choisie. */
-    function startFx() {
-        root.fxShown = true;
-        if (Flags.rainFxSec > 0) {
-            fxTimer.interval = Flags.rainFxSec * 1000;
-            fxTimer.restart();
-        } else {
-            fxTimer.stop();
-        }
-    }
-
-    function previewFx(level) {
-        root.preview = level;
-        previewTimer.interval = (Flags.rainFxSec > 0 ? Flags.rainFxSec : 10) * 1000;
-        previewTimer.restart();
-    }
-
     /** État par ville : [{name, main, mmh, level, label, soon, soonMmh}], ville principale en premier. */
     property var cities: []
     /** Mémoire entre deux relevés, par nom de ville : {level, armed}. */
@@ -232,17 +203,6 @@ Singleton {
                     root.raining = main ? main.level > 0 : false;
                     var lvl = main ? main.level : 0;
                     root.mainLevel = lvl;
-                    // Pluie à l'écran : dès que l'averse commence ou se renforce
-                    // dans l'une des villes retenues.
-                    var fx = out.filter(function (c) { return c.main || Flags.weatherFxAllCities; });
-                    var top = 0, rose = null;
-                    for (var j = 0; j < fx.length; j++) {
-                        top = Math.max(top, fx[j].level);
-                        if (fx[j].rose && fx[j].level > 0 && (!rose || fx[j].level > rose.level)) rose = fx[j];
-                    }
-                    root.fxRainLevel = top;
-                    if (rose) { root.fxCity = rose.name; root.startFx(); }
-                    else if (top === 0) { root.fxShown = false; fxTimer.stop(); }
                     root.mainCode = main ? main.code : -1;
                     root.rainIn = main ? main.soon : -1;
                 } catch (e) {
@@ -250,8 +210,7 @@ Singleton {
                     // (au bout de 3 échecs, ~30 min) pour qu'une animation ou une alerte périmée ne reste pas.
                     root.fetchFails++;
                     if (root.fetchFails >= 3) {
-                        root.fxShown = false; fxTimer.stop();
-                        root.raining = false; root.mainLevel = 0; root.rainIn = -1; root.fxRainLevel = 0; root.cities = [];
+                        root.raining = false; root.mainLevel = 0; root.rainIn = -1; root.cities = [];
                     }
                 }
             }
@@ -264,15 +223,6 @@ Singleton {
         running: true
         triggeredOnStart: true
         onTriggered: root.fetch()
-    }
-    Timer {
-        id: fxTimer
-        onTriggered: root.fxShown = false
-    }
-    Timer {
-        id: previewTimer
-        interval: 10000
-        onTriggered: root.preview = 0
     }
     Timer {
         id: refetch
