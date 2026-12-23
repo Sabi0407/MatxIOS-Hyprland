@@ -125,9 +125,10 @@ Item {
         masked: pill.xferMasked
         s: pill.s
         restH: pill.restH
-        shown: !pill.fullscreenMon && !pill.stripBar && Flags.xferIsland && Activity.count > 0 && pill.monFocusedOrOnly
-        x: root.flowX("xfer")
-        row: root.flowRow("xfer")
+        shown: root.stackShows("xfer")
+        x: Math.round(root.stacked ? root.stackColX : root.flowX("xfer"))
+        row: root.stacked ? root.flowRow("stack") : root.flowRow("xfer")
+        dy: root.stackDy("xfer")
     }
     /** Bubble : mode nuit / Ne pas déranger. */
     StatusBubble {
@@ -168,8 +169,22 @@ Item {
             Quickshell.execDetached([Quickshell.env("HOME") + "/.config/Scripts/system/sauvegarde/backup-usb.sh"]);
         }
     }
+    /** Tâches (GitHub, clé USB, mises à jour, homelab) : 10 s à la place de l'heure (témoin de ArchMenu), puis cette bulle. */
+    TaskBubble {
+        id: taskBubble
+        pill: root.pill
+        bigger: true
+        s: pill.s
+        restH: pill.restH
+        // Tiroir : si une autre bulle est déjà là, elle n'apparaît qu'une fois la pile formée, dans le tiroir ouvert (peek),
+        // en volant depuis le centre de l'île ; sinon seule, à sa place. Jamais d'aller-retour entre les deux.
+        shown: root.taskActive && (root.stackWanted ? (root.stacked && (root.stackOpen || ArchMenu.justMoved))
+                                                    : (!root.stacked || root.stackOpen))
+        x: Math.round(root.stacked ? root.stackColX : root.flowX("task"))
+        row: root.stacked ? root.flowRow("stack") : root.flowRow("task")
+        dy: root.stackDy("task")
+    }
     /** Fin de la chaîne de droite (masque d'entrée, voir inputPadRight). */
-    /** La synchro GitHub n'a plus de bulle à droite : sa progression et son résultat s'affichent dans l'île, à la place de l'heure (témoin de ArchMenu). */
 
     /**
      * ── Pile d'activités ─────────────────────────────────────────────────
@@ -187,9 +202,14 @@ Item {
     readonly property bool copyActive: !pill.fullscreenMon && dlShowFace && Copies.shown && pill.monFocusedOrOnly
     /** Rappel « pas de sauvegarde depuis 7 jours » : fait partie de la pile (et non d'un transfert). */
     readonly property bool backupActive: !pill.fullscreenMon && !dlPanelOn && !pill.v2 && BackupUsb.ageDays >= 7 && !BackupUsb.running && pill.monFocusedOrOnly
-    readonly property var stackIds: ["dl", "tor", "copy", "backup"].filter(function (id) { return root.isActive(id); })
+    /** Tâche (GitHub, clé USB, MAJ, homelab) passée dans sa bulle, et bulle ronde des transferts : elles entrent aussi dans
+     *  la pile (tiroir), sinon avec « Transferts dans l'île » la pile ne se formait jamais (22/12/2026). */
+    readonly property bool taskActive: !pill.fullscreenMon && !pill.stripBar && ArchMenu.inBubble && ArchMenu.tagShown && pill.monFocusedOrOnly
+    readonly property bool xferActive: !pill.fullscreenMon && !pill.stripBar && Flags.xferIsland && Activity.count > 0 && pill.monFocusedOrOnly
+    readonly property var stackIds: ["task", "xfer", "dl", "tor", "copy", "backup"].filter(function (id) { return root.isActive(id); })
     function isActive(id) {
-        return id === "dl" ? dlActive : id === "tor" ? torActive : id === "copy" ? copyActive : id === "backup" ? backupActive : false;
+        return id === "task" ? taskActive : id === "xfer" ? xferActive : id === "dl" ? dlActive : id === "tor" ? torActive
+            : id === "copy" ? copyActive : id === "backup" ? backupActive : false;
     }
     /** Regroupement dès 2 bulles de la pile (téléchargements, torrents, copie, rappel de sauvegarde) ; avant : dès 3 bulles
      *  au total, dont au moins 2 de la pile (demande du 31/10/2026 : « quand il y a deux îles, on regroupe »).
@@ -213,6 +233,15 @@ Item {
         onTriggered: if (root.stackHovered) restart(); else { root.stacked = root.stackWanted; if (!root.stacked) root.stackOpen = false; }
     }
     Timer { id: stackCloseTimer; interval: 700; onTriggered: root.stackOpen = false }
+    /** Tiroir : une activité qui rejoint la pile (ou la forme) l'ouvre 2,5 s, pour la voir entrer dedans, puis la referme. */
+    property var _prevStackIds: []
+    onStackIdsChanged: {
+        var prev = root._prevStackIds, added = stackIds.filter(function (id) { return prev.indexOf(id) < 0; });
+        root._prevStackIds = stackIds;
+        if (added.length > 0 && stackIds.length >= 2 && !Flags.reduceMotion) peekOpen.restart();
+    }
+    Timer { id: peekOpen; interval: 320; onTriggered: if (root.stacked) { root.stackOpen = true; peekClose.restart(); } }
+    Timer { id: peekClose; interval: 2600; onTriggered: if (!root.stackHovered) root.stackOpen = false }
     function stackShows(id) { return isActive(id) && (!stacked || stackOpen); }
     /** Éventail : colonne sous la pile, alignée sur son bord gauche (ou droit
      *  si la pile est à gauche de l'horloge, pour rester sous elle). */
@@ -257,11 +286,12 @@ Item {
      * plus large seulement après 4 s ; rien ne bouge pendant le survol d'une
      * bulle (une bulle qui se déplie ne saute pas sous la souris).
      */
-    readonly property var flowOrder: ["rec", "privacy", "status", "xfer", "share", "stack", "dl", "tor", "copy", "extract", "backup"]
+    readonly property var flowOrder: ["rec", "privacy", "status", "task", "xfer", "share", "stack", "dl", "tor", "copy", "extract", "backup"]
     function flowItem(id) {
         switch (id) {
         case "rec": return pill.recBubbleItem;
         case "xfer": return xferBubble;
+        case "task": return taskBubble;
         case "status": return statusBubble;
         case "privacy": return privacyBubble;
         case "stack": return stackBubble;
@@ -277,7 +307,8 @@ Item {
     /** Transferts empilés : hors du placement (c'est la pile qui est placée). */
     function flowVisible(it) {
         if (!it || pill.fullscreenMon) return false;
-        if (root.stacked && (it === dlBubble || it === torBubble || it === copyBubble || it === backupBubble)) return false;
+        if (root.stacked && (it === dlBubble || it === torBubble || it === copyBubble || it === backupBubble
+                             || it === taskBubble || it === xferBubble)) return false;
         return it.shown;
     }
     readonly property real flowGap: 12 * pill.s
