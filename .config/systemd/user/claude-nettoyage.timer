@@ -1,0 +1,10 @@
+# Lance le nettoyage des discussions Claude chaque nuit à 3 h (rattrapé au démarrage si le PC était éteint).
+[Unit]
+Description=Nettoyage des discussions Claude (chaque nuit à 3 h)
+
+[Timer]
+OnCalendar=*-*-* 03:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
