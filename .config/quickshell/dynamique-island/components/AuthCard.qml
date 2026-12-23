@@ -4,7 +4,8 @@ import "../Singletons"
 
 /**
  * Demande d'authentification polkit (AuthAgent) dans l'île, minimaliste :
- *   en-tête  : cadenas + titre lisible + × (annuler) ;
+ *   en-tête  : cadenas + titre lisible + × (annuler), ligne du délai (annulation à 60 s sans action) ;
+ *   détail   : commande lancée en root, qui la demande ; commande destructrice = cadenas et bandeau rouges ;
  *   YubiKey  : point qui pulse comme la LED de la clé, « Touche ta
  *              YubiKey », bouton « Mot de passe » ;
  *   mot de passe : un seul champ arrondi, flèche d'envoi intégrée, erreur
@@ -46,6 +47,10 @@ CardFrame {
         pw.text = "";
     }
     onShownChanged: { if (!shown) reset(); grab(); }
+    /** Horloge du délai (ligne qui raccourcit). */
+    property real now: Date.now()
+    Timer { interval: 250; repeat: true; running: ac.shown; triggeredOnStart: true; onTriggered: ac.now = Date.now() }
+    readonly property real reste: AuthAgent.deadline > 0 ? Math.max(0, Math.min(1, (AuthAgent.deadline - ac.now) / AuthAgent.timeoutMs)) : 1
     onFlowChanged: reset()
     onShowKeyChanged: grab()
 
@@ -67,8 +72,10 @@ CardFrame {
             ac.grab();
         }
         function onSupplementaryMessageChanged() {
-            if (/touch|fido|authenticator|u2f/i.test(ac.flow.supplementaryMessage || ""))
+            if (/touch|fido|authenticator|u2f/i.test(ac.flow.supplementaryMessage || "")) {
                 ac.u2fSeen = true;
+                AuthAgent.keySeen = true;
+            }
         }
     }
     /** Messages PAM en français : verrouillage pam_faillock, mauvais mot de passe. */
@@ -147,7 +154,7 @@ CardFrame {
                 width: 13 * ac.s
                 height: 13 * ac.s
                 name: "lock"
-                color: Theme.vermLit
+                color: AuthAgent.danger ? Theme.stateBad : Theme.vermLit
                 stroke: 1.9
             }
             Text {
@@ -186,6 +193,64 @@ CardFrame {
                     cursorShape: Qt.PointingHandCursor
                     onClicked: AuthAgent.cancel()
                 }
+            }
+        }
+
+        // ── Délai : ligne qui raccourcit (rouge dans les 15 dernières secondes)
+        Rectangle {
+            width: parent.width * ac.reste
+            height: 2 * ac.s
+            radius: height / 2
+            color: ac.reste < 0.25 ? Theme.stateBad : Qt.alpha(Theme.vermLit, 0.55)
+            Behavior on width { NumberAnimation { duration: 240 } }
+        }
+
+        // ── Ce qui sera lancé en root, et qui le demande
+        Column {
+            visible: AuthAgent.cmd.length > 0 || AuthAgent.by.length > 0
+            width: parent.width
+            spacing: 3 * ac.s
+            Text {
+                visible: AuthAgent.cmd.length > 0
+                width: parent.width
+                elide: Text.ElideMiddle
+                text: "› " + AuthAgent.cmd
+                color: AuthAgent.danger ? Theme.stateBad : Theme.subtle
+                font.family: "monospace"
+                font.pixelSize: 10.5 * ac.s
+            }
+            Text {
+                visible: AuthAgent.by.length > 0
+                width: parent.width
+                elide: Text.ElideRight
+                text: "demandé par " + AuthAgent.by
+                color: Theme.faint
+                font.family: Theme.font
+                font.pixelSize: 10 * ac.s
+            }
+        }
+        // Commande destructrice : bandeau rouge
+        Rectangle {
+            visible: AuthAgent.danger
+            width: parent.width
+            height: dangerText.implicitHeight + 12 * ac.s
+            radius: 10 * ac.s
+            color: Qt.alpha(Theme.stateBad, 0.16)
+            border.width: 1
+            border.color: Qt.alpha(Theme.stateBad, 0.55)
+            Text {
+                id: dangerText
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.leftMargin: 10 * ac.s
+                anchors.rightMargin: 10 * ac.s
+                wrapMode: Text.Wrap
+                text: "⚠ Commande destructrice : vérifie le disque visé avant de valider."
+                color: Theme.stateBad
+                font.family: Theme.font
+                font.pixelSize: 10.5 * ac.s
+                font.weight: Font.DemiBold
             }
         }
 
@@ -242,7 +307,7 @@ CardFrame {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 label: "Mot de passe"
-                onClicked: ac.wantPassword = true
+                onClicked: { ac.wantPassword = true; AuthAgent.touch(); }
             }
         }
 
@@ -274,6 +339,7 @@ CardFrame {
                 selectionColor: Qt.alpha(Theme.vermLit, 0.4)
                 font.family: Theme.font
                 font.pixelSize: 12.5 * ac.s
+                onTextChanged: AuthAgent.touch()
                 Keys.onReturnPressed: ac.send()
                 Keys.onEnterPressed: ac.send()
                 Keys.onEscapePressed: AuthAgent.cancel()
