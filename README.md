@@ -1,4 +1,4 @@
-# MatxIOS-Hyprland (Dépôt publique
+# MatxIOS-Hyprland
 
 Ma config Hyprland sur Arch Linux. Le fond d'écran choisit les couleurs : la barre, le terminal, les dossiers et les bordures suivent.
 
