@@ -27,6 +27,9 @@ Item {
         "coffee": { d: "M10 2v2 M14 2v2 M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1 M6 2v2", fill: false },
         "trees": { d: "M10 10v.2A3 3 0 0 1 8.9 16H5a3 3 0 0 1-1-5.8V10a3 3 0 0 1 6 0 M7 16v6 M13 19v3 M12 19h8.3a1 1 0 0 0 .7-1.7L18 14h.3a1 1 0 0 0 .7-1.7L16 9h.2a1 1 0 0 0 .8-1.7L13 3l-1.4 1.5", fill: false },
         "audio-lines": { d: "M2 10v3 M6 6v11 M10 3v18 M14 8v7 M18 5v13 M22 10v3", fill: false },
+        // Calculatrice (22/12/2026) : mode scientifique (Σ) et conversions (deux flèches).
+        "function": { d: "M18 5H6l6 7-6 7h12", fill: false },
+        "swap": { d: "M3 8h15 M14 4l4 4-4 4 M21 16H6 M10 12l-4 4 4 4", fill: false },
         "calculator": { d: "M7 3h10a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z M8 7.5h8 M8 12h.01 M12 12h.01 M16 12h.01 M8 16h.01 M12 16h.01 M16 16h.01", fill: false },
         "backspace": { d: "M21 4H8l-7 8 7 8h13a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1z M18 9l-6 6 M12 9l6 6", fill: false },
         "magnet": { d: "M4 3h4.5v10a3.5 3.5 0 0 0 7 0V3H20v10a8 8 0 0 1-16 0z M4 7h4.5 M15.5 7H20", fill: false },
