@@ -108,6 +108,11 @@ Singleton {
     property alias vpnTrusted: adapter.vpnTrusted
     /** Archiver : fermer la fenêtre dès que l'archive est créée. */
     property alias archiveAutoClose: adapter.archiveAutoClose
+    /** Fusion vidéo et Archiver (22/12/2026) : dossier de sortie des fusions ("" = ~/Téléchargements/Vidéo fusion) et
+     *  originaux mis à la corbeille après un résultat vérifié. */
+    property alias mergeOutDir: adapter.mergeOutDir
+    property alias mergeTrashSources: adapter.mergeTrashSources
+    property alias archiveTrashSources: adapter.archiveTrashSources
     /** Glyphes japonais retirés de l'interface (réglage supprimé). */
     property alias paletteMode: adapter.paletteMode
     property alias wallpaperDir: adapter.wallpaperDir
@@ -218,31 +223,14 @@ Singleton {
     property alias weatherCity: adapter.weatherCity
     property alias rainCities: adapter.rainCities
     property alias rainAlerts: adapter.rainAlerts
-    property alias rainFx: adapter.rainFx
-    property alias rainFxSec: adapter.rainFxSec
-    property alias rainFxDensity: adapter.rainFxDensity
-    property alias rainFxOpacity: adapter.rainFxOpacity
-    property alias rainFxWind: adapter.rainFxWind
     property alias weatherTempUnit: adapter.weatherTempUnit
     property alias weatherWindUnit: adapter.weatherWindUnit
     property alias weatherShowFeelsLike: adapter.weatherShowFeelsLike
     property alias weatherShowHumidity: adapter.weatherShowHumidity
     property alias weatherShowWind: adapter.weatherShowWind
     property alias weatherHours: adapter.weatherHours
-    property alias weatherThunderFx: adapter.weatherThunderFx
-    property alias weatherSnowFx: adapter.weatherSnowFx
-    property alias weatherSnowOpacity: adapter.weatherSnowOpacity
     property alias weatherRainAlertMin: adapter.weatherRainAlertMin
-    property alias weatherSnowSec: adapter.weatherSnowSec
-    property alias weatherFogFx: adapter.weatherFogFx
-    property alias weatherFogSec: adapter.weatherFogSec
-    property alias weatherFogOpacity: adapter.weatherFogOpacity
-    property alias weatherThunderSec: adapter.weatherThunderSec
-    property alias weatherThunderStrength: adapter.weatherThunderStrength
     property alias weatherIconAnim: adapter.weatherIconAnim
-    property alias weatherSnowDensity: adapter.weatherSnowDensity
-    property alias weatherSnowWind: adapter.weatherSnowWind
-    property alias weatherFxAllCities: adapter.weatherFxAllCities
     property alias weatherFollowMe: adapter.weatherFollowMe
     property alias soundMaxVolume: adapter.soundMaxVolume
     /** Indicateur de volume, micro et luminosité : « vertical » (curseur à gauche) ou « ile » (capsule du haut), dans les deux styles. */
@@ -254,11 +242,18 @@ Singleton {
     property alias ambVolume: adapter.ambVolume
     /** Message dans l'île au branchement d'un chargeur, d'un casque ou d'un périphérique USB (PlugWatch.qml). */
     property alias plugReact: adapter.plugReact
-    /** Averses de saison (Season.qml) et heure de la dernière, pour ne pas les répéter à chaque redémarrage de l'île. */
-    property alias seasonFx: adapter.seasonFx
     /** Mascotte de l'île quand je ne fais rien (MascotWatch.qml, components/Mascot.qml). */
     property alias mascot: adapter.mascot
-    property alias seasonLast: adapter.seasonLast
+    /** Personnage de la mascotte : "bat" (chauve-souris) ou "jelly" (méduse), Réglages › Apparence › Animations de l'île. */
+    property alias mascotKind: adapter.mascotKind
+    /** Accessoires de saison de la mascotte (bonnet de Noël, chapeau de fête, chapeau de sorcière). */
+    property alias mascotHats: adapter.mascotHats
+    /** Promenade de la mascotte sur le bord de la fenêtre active (components/MascotWalker.qml). */
+    property alias mascotWalk: adapter.mascotWalk
+    /** Aquarium de méduses avant l'extinction de l'écran (components/Aquarium.qml). */
+    property alias mascotAquarium: adapter.mascotAquarium
+    /** Plante de révision dans l'île, qui pousse avec le mode cours (StudyPlant.qml, components/PlantGlyph.qml). */
+    property alias studyPlant: adapter.studyPlant
     property alias ambLast: adapter.ambLast
     property alias soundNotif: adapter.soundNotif
     property alias soundCapture: adapter.soundCapture
@@ -412,8 +407,8 @@ Singleton {
             property int ccVer: 1
             /** Tuiles de « Plus de réglages » retirées de la carte (JSON : liste d'identifiants) ; elles reviennent depuis l'éditeur. */
             property string ccHidden: "[]"
-            /** Pays ProtonVPN choisi dans la bulle débit : FR | RO | LU | CH | IS | PA. */
-            property string protonCountry: "IS"
+            /** Pays ProtonVPN choisi dans la bulle débit (RO | FR | LU | CH | IS | PA, ou celui du serveur réel) ; Roumanie par défaut. */
+            property string protonCountry: "RO"
             /** Mode de connexion ProtonVPN : p2p | standard | secure (Secure Core). */
             property string protonMode: "p2p"
             /** ProtonVPN voulu (dernier choix : connecté ou coupé) : la
@@ -429,6 +424,9 @@ Singleton {
             /** Réseaux Wi-Fi de confiance (liste JSON de SSID) : pas de VPN automatique dessus. */
             property string vpnTrusted: "[]"
             property bool archiveAutoClose: false
+            property string mergeOutDir: ""
+            property bool mergeTrashSources: false
+            property bool archiveTrashSources: false
             property string paletteMode: "static"
             /** Explicit wallpaper folder override. Empty means autodetect: the dir wallpaper.sh last resolved (dynamique-island-wallpaper-dir state file), then ~/Pictures/Wallpapers. Lives in user state so an in-app update never clobbers a custom folder. */
             property string wallpaperDir: ""
@@ -547,31 +545,14 @@ Singleton {
             property string weatherCity: ""
             property string rainCities: "[]"
             property bool rainAlerts: true
-            property bool rainFx: true
-            property int rainFxSec: 10
-            property real rainFxDensity: 1.0
-            property real rainFxOpacity: 1.0
-            property int rainFxWind: 8
             property string weatherTempUnit: "C"
             property string weatherWindUnit: "kmh"
             property bool weatherShowFeelsLike: true
             property bool weatherShowHumidity: true
             property bool weatherShowWind: true
             property int weatherHours: 6
-            property bool weatherThunderFx: true
-            property bool weatherSnowFx: true
-            property real weatherSnowOpacity: 0.7
             property int weatherRainAlertMin: 30
-            property int weatherSnowSec: 10
-            property bool weatherFogFx: true
-            property int weatherFogSec: 10
-            property real weatherFogOpacity: 0.6
-            property int weatherThunderSec: 10
-            property real weatherThunderStrength: 0.8
             property bool weatherIconAnim: true
-            property real weatherSnowDensity: 1.0
-            property int weatherSnowWind: 10
-            property bool weatherFxAllCities: true
             property bool weatherFollowMe: true
             property int soundMaxVolume: 100
             property string osdPlace: "vertical"
@@ -579,9 +560,12 @@ Singleton {
             property real soundLevel: 0.6
             property real ambVolume: 0.7
             property bool plugReact: true
-            property bool seasonFx: true
             property bool mascot: true
-            property real seasonLast: 0
+            property string mascotKind: "bat"
+            property bool mascotHats: true
+            property bool mascotWalk: true
+            property bool mascotAquarium: true
+            property bool studyPlant: true
             property string ambLast: "pluie"
             property bool soundNotif: false
             property bool soundCapture: false
