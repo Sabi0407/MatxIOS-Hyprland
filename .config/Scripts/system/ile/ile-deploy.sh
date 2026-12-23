@@ -11,7 +11,9 @@ set -u
 
 ILE="$HOME/.config/quickshell/dynamique-island"
 SAUV="${XDG_CACHE_HOME:-$HOME/.cache}/ile-deploy"
-ERREURS='ERROR|is not a type|Cannot assign|Unable to assign|ReferenceError|TypeError|failed to load|Failed to load|is not installed|Cannot read property|Binding loop'
+# ILE_ERREURS : remplace la liste (ex. sans « Binding loop » quand ces avertissements existent déjà dans la version en place ;
+# comparer alors les avertissements avant/après à la main).
+ERREURS="${ILE_ERREURS:-ERROR|is not a type|Cannot assign|Unable to assign|ReferenceError|TypeError|failed to load|Failed to load|is not installed|Cannot read property|Binding loop}"
 
 die() { printf 'ile-deploy: %s\n' "$*" >&2; exit 2; }
 say() { printf '%s\n' "$*"; }
