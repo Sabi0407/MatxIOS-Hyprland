@@ -22,6 +22,10 @@
 #        élément dedans → il remonte tel quel, sinon dossier au nom de
 #        l'archive ; nom déjà pris → « nom (2) ».
 #   archive.sh show FICHIER          ouvre son dossier, fichier sélectionné
+#   archive.sh trash-checked FORMAT ARCHIVE MDP CHEMIN...   (22/12/2026)
+#        relit ARCHIVE (tar -t, unzip -t, 7z t ; 7z chiffré : taille ≥ 98 % des originaux ; FORMAT « none » = pas de test),
+#        puis met CHEMIN... à la corbeille (gio trash). MDP 1 = mot de passe 7z sur l'entrée standard.
+#        une ligne JSON : {"trashed":N,"total":M} ou {"error"} (archive illisible : rien n'est touché)
 #
 # Photos et vidéos sont déjà compressées : on les range SANS recompresser
 # (tar, zip -0, 7z -mx0) — aussi petit, bien plus rapide. tar.zst compresse
@@ -241,10 +245,37 @@ show_cmd() {
         || thunar "$(dirname -- "$1")" >/dev/null 2>&1 &
 }
 
+trash_checked_cmd() {
+    local fmt="$1" arc="$2" mdp="$3"; shift 3
+    local pass="" ok=0 n=0 p
+    (( $# )) || { say '{"error":"Rien à mettre à la corbeille"}'; return 1; }
+    [[ "$mdp" == 1 ]] && { IFS= read -r -t 15 pass || true; }
+    case "$fmt" in
+        none)    ok=1 ;;
+        tar)     tar -tf "$arc" >/dev/null 2>&1 && ok=1 ;;
+        tar.zst) tar --zstd -tf "$arc" >/dev/null 2>&1 && ok=1 ;;
+        zip)     unzip -tqq "$arc" >/dev/null 2>&1 && ok=1 ;;
+        7z)
+            if [[ "$mdp" == 1 ]]; then
+                # 7-Zip ne lit pas le mot de passe sur l'entrée standard pour « t » : il faudrait le passer en argument
+                # (visible dans ps). Archive chiffrée = sans compression (-mx0) : elle doit peser au moins 98 % des originaux.
+                local src got
+                src=$(du -scb -- "$@" 2>/dev/null | tail -n 1 | cut -f1)
+                got=$(stat -c %s -- "$arc" 2>/dev/null || echo 0)
+                [[ -n "$pass" ]] && (( ${src:-0} > 0 && got * 100 >= src * 98 )) && ok=1
+            else 7z t -bso0 -bsp0 -bse0 "$arc" >/dev/null 2>&1 && ok=1; fi ;;
+    esac
+    pass=""
+    (( ok )) || { say '{"error":"Archive illisible à la relecture : originaux gardés"}'; return 1; }
+    for p in "$@"; do gio trash -- "$p" 2>/dev/null && n=$((n + 1)); done
+    say "$(printf '{"trashed":%d,"total":%d}' "$n" "$#")"
+}
+
 case "${1:-}" in
     size) shift; size_cmd "$@" ;;
     make) shift; make_cmd "$@" ;;
     extract) shift; extract_cmd "$@" ;;
     show) shift; show_cmd "$1" ;;
+    trash-checked) shift; trash_checked_cmd "$@" ;;
     *) echo "usage: $0 size CHEMIN... | make FORMAT SORTIE EMPREINTE MDP CHEMIN... | show FICHIER" >&2; exit 2 ;;
 esac
