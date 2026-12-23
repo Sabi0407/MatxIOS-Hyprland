@@ -18,9 +18,18 @@ cat > "$HOME/.config/gtk-3.0/gtk-style.css" <<T
 /* Verre liquide (généré par generate-ui-style-files.sh) : Thunar à la teinte de l'île. */
 window.thunar, window.thunar.background,
 window.thunar:backdrop, window.thunar.background:backdrop { background-color: rgb($ISL_RGB); }
-window.thunar toolbar, window.thunar statusbar, window.thunar notebook > header { background-color: transparent; }
+window.thunar toolbar, window.thunar notebook > header { background-color: transparent; }
 window.thunar .sidebar { background-color: rgba(255, 255, 255, 0.05); }
 window.thunar .view, window.thunar iconview, window.thunar scrolledwindow, window.thunar paned { background-color: transparent; }
+/* Barre d'état en pilule détachée des bords (23/12/2026) : verre un peu plus clair, contour discret. */
+window.thunar statusbar { margin: 0 12px 10px 12px; padding: 1px 16px; min-height: 24px; border-radius: 999px; opacity: 1;
+    background-color: rgba(255, 255, 255, 0.05); box-shadow: inset 0 0 0 1px alpha(@theme_fg_color, 0.08); color: alpha(@theme_fg_color, 0.72); }
+/* Sélection aux couleurs de l'île (23/12/2026) : verre teinté d'accent et contour d'accent discret (pas de bord lumineux). */
+window.thunar iconview:hover { background-color: alpha(@theme_fg_color, 0.06); border-radius: 16px; }
+window.thunar iconview:selected, window.thunar iconview:selected:focus { background-color: alpha(@accent_color, 0.20);
+    box-shadow: inset 0 0 0 1px alpha(@accent_color, 0.45); border-radius: 16px; color: @theme_fg_color; }
+window.thunar treeview.view:hover { background-color: alpha(@theme_fg_color, 0.05); }
+window.thunar treeview.view:selected, window.thunar treeview.view:selected:focus { background-color: alpha(@accent_color, 0.20); color: @theme_fg_color; }
 /* Menus du clic droit en verre (le flou derrière vient d'Hyprland : decoration.blur.popups). */
 window.background.popup { background-color: transparent; }
 window.popup > menu, window.popup > menu.context-menu { background-color: rgba($ISL_RGB, $ISL_A); }
@@ -75,6 +84,15 @@ window.thunar .sidebar, window.thunar .sidebar .view { background-color: SIDEBAR
 window.thunar toolbar, .thunar toolbar { background-color: transparent; border: none; }
 .thunar .sidebar row, .thunar placessidebar row { border-radius: 12px; }
 .thunar .path-bar button, .thunar pathbar button { border-radius: 999px; }
+/* Barre d'état en pilule détachée des bords (23/12/2026) : surface tonale unie. */
+window.thunar statusbar { margin: 0 12px 10px 12px; padding: 1px 16px; min-height: 24px; border-radius: 999px; opacity: 1;
+    background-color: alpha(@theme_fg_color, 0.06); color: alpha(@theme_fg_color, 0.75); }
+/* Sélection aux couleurs de l'île (23/12/2026) : conteneur d'accent uni, survol tonal. */
+window.thunar iconview:hover { background-color: alpha(@accent_color, 0.10); border-radius: 16px; }
+window.thunar iconview:selected, window.thunar iconview:selected:focus { background-color: alpha(@accent_color, 0.32); border-radius: 16px;
+    color: @theme_fg_color; box-shadow: none; }
+window.thunar treeview.view:hover { background-color: alpha(@accent_color, 0.08); }
+window.thunar treeview.view:selected, window.thunar treeview.view:selected:focus { background-color: alpha(@accent_color, 0.30); color: @theme_fg_color; }
 T
 CSS="${CSS//ISL_HEX_PLACEHOLDER/$ISL_HEX}"
 # Noir pur : la barre latérale de Thunar ne s'éclaircit pas non plus.
