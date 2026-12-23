@@ -7,7 +7,7 @@ import Quickshell.Io
  * Deux VPN WireGuard distincts, suivis independamment :
  *  - ProtonVPN : pilote via le CLI officiel `protonvpn` (daemon proton.VPN
  *    en root, aucun privilege requis cote client) — connect toujours sur le
- *    pays protonCountry (Islande), disconnect simple. L'etat reste sonde via nmcli puisque le
+ *    pays protonCountry (Roumanie par défaut), disconnect simple. L'etat reste sonde via nmcli puisque le
  *    CLI cree quand meme un profil WireGuard actif dessous.
  *  - Home VPN : un fichier /etc/wireguard/<homeConfName>.conf pilote par
  *    `wg-quick` en direct (meme mecanisme que les alias vpnon/vpnoff), donc
@@ -28,8 +28,9 @@ Singleton {
      *  sans mot de passe root pour le deviner automatiquement). */
     property string homeConfName: "wg0"
     /** Pays ProtonVPN (code ISO), choisi dans la bulle débit et gardé dans
-     *  Flags : l'un des pays de la liste ci-dessous (Islande par défaut). */
-    readonly property string protonCountry: Flags.protonCountry || "IS"
+     *  Flags (Roumanie par défaut). Suit aussi le serveur réel : une connexion
+     *  lancée ailleurs (terminal, repli sur les Pays-Bas) le met à jour (syncChosen). */
+    readonly property string protonCountry: Flags.protonCountry || "RO"
     readonly property var countries: [
         { code: "RO", name: "Roumanie" },
         { code: "FR", name: "France" },
@@ -38,11 +39,36 @@ Singleton {
         { code: "IS", name: "Islande" },
         { code: "PA", name: "Panama" }
     ]
+    /** Noms des pays hors de la liste : connexion depuis le terminal, repli sur les Pays-Bas, profil « Libre ». */
+    readonly property var otherNames: ({ NL: "Pays-Bas", DE: "Allemagne", BE: "Belgique", ES: "Espagne", IT: "Italie",
+        PT: "Portugal", GB: "Royaume-Uni", UK: "Royaume-Uni", IE: "Irlande", SE: "Suède", NO: "Norvège", DK: "Danemark",
+        FI: "Finlande", AT: "Autriche", PL: "Pologne", CZ: "Tchéquie", MD: "Moldavie", HR: "Croatie", MT: "Malte",
+        LV: "Lettonie", US: "États-Unis", CA: "Canada", JP: "Japon", SG: "Singapour", AU: "Australie" })
     function countryName(code) {
         for (var i = 0; i < countries.length; i++)
             if (countries[i].code === code) return countries[i].name;
-        return code;
+        return root.otherNames[code] || code;
     }
+    /** Pays réellement utilisé : celui du serveur connecté ; sinon (déconnecté, ou bascule lancée par l'île en cours)
+     *  le pays choisi. Avant, la case allumée était toujours le pays choisi : connecté aux Pays-Bas depuis le terminal,
+     *  la carte restait sur RO. */
+    readonly property string activeCountry: protonConnected && !protonToggling && connectedCountry !== "" ? connectedCountry : protonCountry
+    /** Cases de pays : la liste, plus le pays actuel s'il n'en fait pas partie (ex. NL). */
+    readonly property var shownCountries: {
+        var c = root.activeCountry;
+        for (var i = 0; i < countries.length; i++)
+            if (countries[i].code === c) return countries;
+        return c ? countries.concat([{ code: c, name: root.countryName(c) }]) : countries;
+    }
+    /** Le pays choisi suit le serveur réel une fois la connexion stable : la reconnexion automatique retourne alors là où
+     *  l'on était (et plus sur l'ancien choix). Pas en Secure Core : « CH-FR#1 » donnerait le pays d'entrée. */
+    function syncChosen() {
+        if (root.protonConnected && !root.protonToggling && root.protonMode !== "secure"
+                && root.connectedCountry !== "" && root.connectedCountry !== Flags.protonCountry)
+            Flags.protonCountry = root.connectedCountry;
+    }
+    onConnectedCountryChanged: syncChosen()
+    onProtonTogglingChanged: syncChosen()
     /** Pays du serveur actuel ("IS#12" → "IS"), "" si inconnu. */
     readonly property string connectedCountry: {
         var m = root.lastLocation.match(/^([A-Z]{2})[-#]/);
