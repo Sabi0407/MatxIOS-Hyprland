@@ -1,0 +1,10 @@
+# Relance thunar-auto toutes les 10 minutes (et 1 minute après l'ouverture de session).
+[Unit]
+Description=Thunar : vues et badges automatiques (toutes les 10 min)
+
+[Timer]
+OnStartupSec=1min
+OnUnitActiveSec=10min
+
+[Install]
+WantedBy=timers.target
