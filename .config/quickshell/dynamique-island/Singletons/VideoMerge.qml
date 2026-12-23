@@ -78,7 +78,9 @@ Singleton {
     }
     Timer { id: nextTimer; interval: 2000; onTriggered: root.runNext() }
     /** Dossier de sortie (recréé par le script à chaque fusion). */
-    readonly property string outDir: Quickshell.env("HOME") + "/Téléchargements/Vidéo fusion"
+    readonly property string defaultOutDir: Quickshell.env("HOME") + "/Téléchargements/Vidéo fusion"
+    /** Dossier choisi dans la fenêtre (Flags.mergeOutDir, 22/12/2026) ; sinon le dossier d'origine. */
+    readonly property string outDir: Flags.mergeOutDir.length ? Flags.mergeOutDir : root.defaultOutDir
     /** Nom de sortie choisi avant la fusion ("" = nom de la 1re vidéo + « (fusion) »). */
     property string customName: ""
     readonly property string defaultName: files.length ? (root.folderTitle || root.cleanTitle(files[0].name)) : ""
@@ -250,6 +252,13 @@ Singleton {
         if (!probing.running) probing.next();
     }
     function remove(i) { var f = root.files.slice(); f.splice(i, 1); root.files = f; }
+    /** Glisser une ligne (22/12/2026) : la vidéo `from` va à la place `to`. */
+    function moveTo(from, to) {
+        if (from === to || from < 0 || to < 0 || from >= root.files.length || to >= root.files.length) return;
+        var f = root.files.slice(), it = f.splice(from, 1)[0];
+        f.splice(to, 0, it);
+        root.files = f;
+    }
     function move(i, d) {
         var j = i + d;
         if (j < 0 || j >= root.files.length) return;
@@ -262,7 +271,7 @@ Singleton {
     function start() {
         if (!root.canQueue) return;
         var j = { out: root.outPath, files: root.files.map(function (f) { return f.path; }),
-                  dur: root.totalDur, mode: root.canCopy ? "copy" : "encode" };
+                  dur: root.totalDur, mode: root.canCopy ? "copy" : "encode", trash: Flags.mergeTrashSources };
         root.files = [];
         root.customName = "";
         if (root.running) { root.queue = root.queue.concat([j]); root.saveQueue(); }
@@ -271,7 +280,7 @@ Singleton {
     function runJob(j) {
         root.error = ""; root.lastOut = ""; root.pct = 0; root.eta = -1; root.speed = 0; root.phase = "";
         root.mode = j.mode;
-        root.job = { out: j.out, dur: j.dur, n: j.files.length, mode: j.mode };
+        root.job = { out: j.out, dur: j.dur, n: j.files.length, mode: j.mode, files: j.files, trash: j.trash === true };
         merger.command = ["bash", root.script, "merge", j.out].concat(j.files);
         root.running = true;
         merger.running = true;
@@ -326,12 +335,25 @@ Singleton {
         }
     }
 
+    /** Originaux d'une fusion réussie à la corbeille (option de la fenêtre). */
+    Process {
+        id: trasher
+        property int n: 0
+        onExited: function (code) {
+            Quickshell.execDetached(["notify-send", "-a", "Vidéos", "-i", code === 0 ? "user-trash-symbolic" : "dialog-warning-symbolic",
+                code === 0 ? "Originaux à la corbeille" : "Originaux gardés",
+                code === 0 ? (trasher.n > 1 ? trasher.n + " vidéos" : "1 vidéo") + " · récupérables depuis la corbeille"
+                           : "Impossible de les mettre à la corbeille"]);
+        }
+    }
+
     Process {
         id: merger
         stdout: SplitParser { onRead: function (line) { root.readLine(line); } }
         onExited: function (code) {
             root.running = false;
             var d = root.job ? root.job.dur : 0;
+            var done = root.job;
             root.job = null;
             // Suivante de la file (pas après une annulation : ▶ pour reprendre).
             if (code !== 130) nextTimer.restart();
@@ -340,6 +362,12 @@ Singleton {
                 Quickshell.execDetached(["bash", root.script, "notify-done", root.lastOut, root.fmtDur(d)]);
                 root.renameError = "";
                 root.refreshHistory();
+                // Originaux à la corbeille : le script a déjà vérifié que la vidéo obtenue couvre toute leur durée.
+                if (done && done.trash && done.files && done.files.length) {
+                    trasher.command = ["gio", "trash", "--"].concat(done.files);
+                    trasher.n = done.files.length;
+                    trasher.running = true;
+                }
             } else if (code !== 130 && root.error.length) {
                 Quickshell.execDetached(["notify-send", "-a", "Vidéos", "-i", "dialog-warning-symbolic",
                     "Fusion échouée", root.error]);
