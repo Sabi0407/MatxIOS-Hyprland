@@ -52,9 +52,10 @@ Rectangle {
         property bool dim: false
         property bool free: false
         signal clicked()
-        width: 24 * win.s
-        height: 24 * win.s
-        opacity: ib.dim ? 0.25 : 1
+        // Icônes d'action : 16 px dans une zone de 28, couleur lisible (22/12/2026).
+        width: 28 * win.s
+        height: 28 * win.s
+        opacity: ib.dim ? 0.3 : 1
         Rectangle {
             anchors.fill: parent
             radius: width / 2
@@ -62,10 +63,10 @@ Rectangle {
         }
         GlyphIcon {
             anchors.centerIn: parent
-            width: 12 * win.s
-            height: 12 * win.s
+            width: 16 * win.s
+            height: 16 * win.s
             name: ib.icon
-            color: iba.containsMouse && !ib.dim ? (ib.danger ? Theme.stateBad : Theme.cream) : Theme.iconDim
+            color: iba.containsMouse && !ib.dim ? (ib.danger ? Theme.stateBad : Theme.cream) : Theme.subtle
             stroke: 1.9
         }
         MouseArea {
@@ -103,7 +104,7 @@ Rectangle {
     readonly property real cCodec: (tier === 2 ? 104 : 0) * s
     readonly property real cSize: (tier ? 78 : 0) * s
     readonly property real cState: (tier ? 104 : 72) * s
-    readonly property real cAct: 84 * s
+    readonly property real cAct: 92 * s
     readonly property bool mat: Ui.material
     readonly property real pad: (mat ? 24 : 18) * s
     /** Marge intérieure des lignes, dans les cartes. */
@@ -131,6 +132,17 @@ Rectangle {
         if (footer.done) VideoMerge.rename(nameField.text);
         else if (VideoMerge.files.length) VideoMerge.start();
         else VideoMerge.runNext();
+    }
+    function chooseDest() { if (!destPicker.running) destPicker.running = true; }
+    Process {
+        id: destPicker
+        command: ["zenity", "--file-selection", "--directory", "--title=Dossier de sortie des fusions", "--filename=" + VideoMerge.outDir + "/"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var t = this.text.trim();
+                if (t.length) Flags.mergeOutDir = t === VideoMerge.defaultOutDir ? "" : t;
+            }
+        }
     }
     function toggleHistory() { win.showHistory = !win.showHistory; if (win.showHistory) VideoMerge.refreshHistory(); }
 
@@ -257,14 +269,18 @@ Rectangle {
         anchors.leftMargin: win.pad
         anchors.rightMargin: win.pad
         // Hauteur des lignes, plafonnée par la place au-dessus de la file d'attente et du pied
-        height: Math.min(queueBox.y - listCard.y - 10 * win.s, list.contentHeight + (win.mat ? 16 : 0) * win.s)
+        height: Math.min(queueBox.y - listCard.y - 10 * win.s, list.contentHeight)
         visible: VideoMerge.files.length > 0 && !win.showHistory
+        // Material : pas de bloc autour, chaque ligne est sa propre carte (liste groupée d'Android 16).
+        color: win.mat ? "transparent" : Ui.card
     ListView {
         id: list
         anchors.fill: parent
-        anchors.margins: win.mat ? 8 * win.s : 0
         clip: true
+        spacing: win.mat ? 2 * win.s : 0
         boundsBehavior: Flickable.StopAtBounds
+        // Défilement à la souris seulement si la liste dépasse : sinon le glisser d'une ligne reste libre.
+        interactive: contentHeight > height
         model: VideoMerge.files
 
         delegate: Rectangle {
@@ -272,12 +288,48 @@ Rectangle {
             required property var modelData
             required property int index
             width: list.width
-            height: 76 * win.s
-            radius: win.mat ? 16 * win.s : 0
-            color: rowArea.containsMouse ? (win.mat ? Ui.stateLayer(Theme.cream, true, false) : Qt.rgba(1, 1, 1, 0.06)) : "transparent"
+            // Lignes compactes quand la vignette est masquée (fenêtre étroite), 22/12/2026.
+            height: (win.cThumb > 0 ? 76 : 56) * win.s
+            // Material : grands coins en haut et en bas du groupe, petits entre deux lignes (Android 16).
+            readonly property bool firstRow: index === 0
+            readonly property bool lastRow: index === VideoMerge.files.length - 1
+            topLeftRadius: win.mat ? (firstRow ? 20 : 4) * win.s : 0
+            topRightRadius: win.mat ? (firstRow ? 20 : 4) * win.s : 0
+            bottomLeftRadius: win.mat ? (lastRow ? 20 : 4) * win.s : 0
+            bottomRightRadius: win.mat ? (lastRow ? 20 : 4) * win.s : 0
+            color: win.mat ? Qt.tint(Qt.color(Dyn.surfaceContainerHigh), Ui.stateLayer(Theme.cream, rowArea.containsMouse, false))
+                : rowArea.containsMouse ? Qt.rgba(1, 1, 1, 0.06) : "transparent"
             readonly property bool sameFmt: !VideoMerge.files.length || modelData.sig === VideoMerge.files[0].sig
 
             MouseArea { id: rowArea; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
+
+            // Glisser une ligne pour changer l'ordre (22/12/2026) ; les flèches restent pour le clavier.
+            property real dragY: 0
+            z: dragger.active ? 10 : 0
+            transform: Translate { y: dragger.active ? rowItem.dragY : 0 }
+            HoverHandler { cursorShape: dragger.active ? Qt.ClosedHandCursor : Qt.OpenHandCursor }
+            DragHandler {
+                id: dragger
+                target: null
+                xAxis.enabled: false
+                grabPermissions: PointerHandler.TakeOverForbidden
+                onTranslationChanged: if (active) rowItem.dragY = translation.y
+                onActiveChanged: {
+                    if (active) { rowItem.dragY = 0; return; }
+                    var to = Math.max(0, Math.min(VideoMerge.files.length - 1, rowItem.index + Math.round(rowItem.dragY / rowItem.height)));
+                    rowItem.dragY = 0;
+                    VideoMerge.moveTo(rowItem.index, to);
+                }
+            }
+            // Pendant le glisser : la ligne est surlignée et une barre montre où elle va se poser.
+            Rectangle {
+                anchors.fill: parent
+                radius: parent.radius
+                visible: dragger.active
+                color: Qt.alpha(Theme.vermLit, 0.14)
+                border.width: 1
+                border.color: Qt.alpha(Theme.vermLit, 0.5)
+            }
 
             Row {
                 anchors.left: parent.left
@@ -350,7 +402,8 @@ Rectangle {
                 anchors.bottom: parent.bottom
                 anchors.left: parent.left
                 anchors.right: parent.right
-                anchors.leftMargin: win.ip
+                // Filet en retrait façon iOS : il commence après le numéro et la vignette.
+                anchors.leftMargin: win.ip + win.cNum + win.cThumb
                 height: 1
                 color: Qt.alpha(Theme.cream, 0.13)
             }
@@ -545,7 +598,7 @@ Rectangle {
         id: queueBox
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.bottom: footer.top
+        anchors.bottom: optBox.top
         readonly property bool shown: VideoMerge.queue.length > 0 && !win.showHistory
         height: shown ? 34 * win.s + Math.min(VideoMerge.queue.length, 3) * 44 * win.s : 0
         visible: shown
@@ -556,7 +609,7 @@ Rectangle {
             anchors.top: parent.top
             height: 34 * win.s
             verticalAlignment: Text.AlignVCenter
-            text: (win.mat ? "FILE D'ATTENTE · " : "File d'attente · ") + VideoMerge.queue.length
+            text: "File d'attente · " + VideoMerge.queue.length
                 + (VideoMerge.running ? "" : "  —  en pause : ▶ pour lancer")
             color: win.mat ? Ui.faintText : Theme.cream
             font.family: Theme.fontUi
@@ -623,6 +676,54 @@ Rectangle {
                     onMoveDown: VideoMerge.moveQueued(qrow.index, 1)
                     onRemoved: VideoMerge.unqueue(qrow.index)
                 }
+            }
+        }
+    }
+
+    // ── Options (22/12/2026) : dossier de sortie au choix, originaux à la corbeille après une fusion vérifiée
+    Item {
+        id: optBox
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: footer.top
+        readonly property bool shown: !win.showHistory && VideoMerge.files.length > 0
+        height: shown ? 40 * win.s : 0
+        visible: shown
+        Row {
+            anchors.left: parent.left
+            anchors.leftMargin: win.pad
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 8 * win.s
+            GlyphIcon { anchors.verticalCenter: parent.verticalCenter; width: 14 * win.s; height: 14 * win.s; name: "folder"; color: Theme.iconDim; stroke: 1.7 }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.min(implicitWidth, optBox.width * 0.4)
+                elide: Text.ElideMiddle
+                text: VideoMerge.outDir.replace(Quickshell.env("HOME"), "~")
+                color: Theme.subtle
+                font.family: Theme.fontUi
+                font.pixelSize: 11 * win.s
+            }
+            Btn { anchors.verticalCenter: parent.verticalCenter; width: 26 * win.s; height: 26 * win.s; tip: "Changer le dossier de sortie"; tipAt: "above"; icon: "pencil"; onClicked: win.chooseDest() }
+            Btn { anchors.verticalCenter: parent.verticalCenter; width: 26 * win.s; height: 26 * win.s; visible: Flags.mergeOutDir.length > 0; tip: "Revenir à ~/Téléchargements/Vidéo fusion"; tipAt: "above"; icon: "undo"; onClicked: Flags.mergeOutDir = "" }
+        }
+        Row {
+            anchors.right: parent.right
+            anchors.rightMargin: win.pad
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 10 * win.s
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: "Originaux à la corbeille"
+                color: Theme.subtle
+                font.family: Theme.fontUi
+                font.pixelSize: 11 * win.s
+            }
+            LinkToggle {
+                anchors.verticalCenter: parent.verticalCenter
+                s: win.s
+                on: Flags.mergeTrashSources
+                onToggled: Flags.mergeTrashSources = !Flags.mergeTrashSources
             }
         }
     }
