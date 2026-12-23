@@ -368,7 +368,8 @@ Capsule {
             }
         }
 
-        // Pays ProtonVPN : clic = (re)connecter ProtonVPN sur ce pays.
+        // Pays ProtonVPN : clic = (re)connecter ProtonVPN sur ce pays. La case allumée est le pays du serveur réel
+        // (connexion depuis le terminal comprise) ; un pays hors liste (ex. NL) s'ajoute en dernière case.
         Column {
             width: parent.width
             spacing: 6 * nb.s
@@ -378,12 +379,12 @@ Capsule {
                 columns: 3
                 spacing: 6 * nb.s
                 Repeater {
-                    model: Vpn.countries
+                    model: Vpn.shownCountries
                     delegate: Tile {
                         required property var modelData
                         width: (countryGrid.width - 2 * countryGrid.spacing) / 3
                         text: modelData.code
-                        on: (Vpn.protonConnected || Vpn.protonToggling) && Vpn.protonCountry === modelData.code
+                        on: (Vpn.protonConnected || Vpn.protonToggling) && Vpn.activeCountry === modelData.code
                         enabledTile: Vpn.modeOk(modelData.code)
                         onClicked: Vpn.useCountry(modelData.code)
                     }
