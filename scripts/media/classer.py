@@ -12,17 +12,7 @@
 # garder séparé ou passer ; la réponse est mémorisée dans ~/.config/classer/memoire.json et n'est plus redemandée.
 # Sans terminal (cron, script), un nom douteux est laissé en place : rien n'est jamais deviné.
 
-import argparse
-import difflib
-import fcntl
-import hashlib
-import json
-import os
-import re
-import shutil
-import subprocess
-import sys
-import time
+import argparse, difflib, fcntl, hashlib, json, os, re, shutil, subprocess, sys, time
 from pathlib import Path
 
 HOME = Path.home()
