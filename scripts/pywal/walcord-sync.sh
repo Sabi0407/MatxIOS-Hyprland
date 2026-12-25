@@ -19,13 +19,10 @@ if [[ -z "$colors_json" || ! -f "$colors_json" ]]; then
     exit 0
 fi
 
-if ! pywal_source_colors; then
-    pywal_warn "Palette pywal introuvable; fallback utilisé."
-fi
+if ! pywal_source_colors; then pywal_warn "Palette pywal introuvable; fallback utilisé."; fi
 
 remove_existing_block() {
-    local file="$1"
-    local tmp
+    local file="$1" tmp
     tmp="$(mktemp)"
     awk -v start="$MARKER_START" -v end="$MARKER_END" '
         $0 == start { skip = 1; next }
@@ -36,11 +33,7 @@ remove_existing_block() {
 }
 
 append_gradient_overrides() {
-    local theme_file="$1"
-    local accent="$2"
-    local accent_secondary="$3"
-    local background="$4"
-    local foreground="$5"
+    local theme_file="$1" accent="$2" accent_secondary="$3" background="$4" foreground="$5"
     local accent_rgb accent_secondary_rgb bg_rgb fg_rgb
 
     accent_rgb="$(pywal_hex_to_rgb "$accent")"
