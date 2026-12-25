@@ -11,12 +11,7 @@ du lecteur (détecté en écoutant le flux, qui ne sort alors que du silence).
 Service utilisateur : media-exclusif.service. Journal : ~/.local/state/media-exclusif.log
 Test de la logique sans lecteur : media-exclusif.py --selftest
 """
-import array
-import os
-import select
-import subprocess
-import sys
-import time
+import array, os, select, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 
 LOG = os.path.join(os.environ.get("XDG_STATE_HOME", os.path.expanduser("~/.local/state")), "media-exclusif.log")
