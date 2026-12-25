@@ -80,16 +80,16 @@ light.color=#000000
 mid.light.color=#000000
 dark.color=#000000
 mid.color=#000000
-highlight.color=#bcc3ff
-inactive.highlight.color=#bcc3ff
-text.color=#e4e1e9
-window.text.color=#e4e1e9
-button.text.color=#e4e1e9
-disabled.text.color=#46464f
-tooltip.text.color=#e4e1e9
+highlight.color=#d3bcfd
+inactive.highlight.color=#d3bcfd
+text.color=#e7e0e8
+window.text.color=#e7e0e8
+button.text.color=#e7e0e8
+disabled.text.color=#49454e
+tooltip.text.color=#e7e0e8
 highlight.text.color=#000000
-link.color=#dfe0ff
-link.visited.color=#dfe0ff
+link.color=#ebdcff
+link.visited.color=#ebdcff
 
 [ItemView]
 inherits=PanelButtonCommand
@@ -125,8 +125,8 @@ frame=true
 inherits=PanelButtonCommand
 interior.element=button
 frame.element=button
-text.normal.color=#e4e1e9
-text.focus.color=#e4e1e9
+text.normal.color=#e7e0e8
+text.focus.color=#e7e0e8
 text.press.color=#000000
 text.toggle.color=#000000
 
@@ -230,10 +230,10 @@ frame.bottom=3
 frame.left=3
 frame.right=3
 indicator.size=10
-text.normal.color=#46464f
-text.focus.color=#e4e1e9
-text.press.color=#e4e1e9
-text.toggle.color=#e4e1e9
+text.normal.color=#49454e
+text.focus.color=#e7e0e8
+text.press.color=#e7e0e8
+text.toggle.color=#e7e0e8
 focusFrame=true
 
 [TabBarFrame]
@@ -270,10 +270,10 @@ frame.bottom=1
 frame.left=1
 frame.right=1
 frame.expansion=0
-text.normal.color=#e4e1e9
-text.focus.color=#bcc3ff
-text.press.color=#e4e1e9
-text.toggle.color=#e4e1e9
+text.normal.color=#e7e0e8
+text.focus.color=#d3bcfd
+text.press.color=#e7e0e8
+text.toggle.color=#e7e0e8
 indicator.element=harrow
 
 [SizeGrip]
@@ -291,10 +291,10 @@ frame=true
 frame.bottom=4
 frame.left=4
 frame.right=4
-text.normal.color=#e4e1e9
-text.focus.color=#e4e1e9
-text.press.color=#bcc3ff
-text.toggle.color=#bcc3ff
+text.normal.color=#e7e0e8
+text.focus.color=#e7e0e8
+text.press.color=#d3bcfd
+text.toggle.color=#d3bcfd
 text.bold=false
 
 [MenuBar]
@@ -302,7 +302,7 @@ inherits=PanelButtonCommand
 frame.element=menubar
 interior.element=menubar
 frame.bottom=0
-text.normal.color=#e4e1e9
+text.normal.color=#e7e0e8
 frame.expansion=0
 text.bold=false
 
@@ -310,8 +310,8 @@ text.bold=false
 frame.element=tbutton
 interior.element=tbutton
 indicator.element=arrow
-text.normal.color=#e4e1e9
-text.focus.color=#e4e1e9
+text.normal.color=#e7e0e8
+text.focus.color=#e7e0e8
 text.press.color=#000000
 text.toggle.color=#000000
 text.bold=false
@@ -355,8 +355,8 @@ frame.bottom=2
 frame.left=2
 frame.right=2
 text.margin=0
-text.normal.color=#e4e1e9
-text.focus.color=#e4e1e9
+text.normal.color=#e7e0e8
+text.focus.color=#e7e0e8
 text.press.color=#000000
 text.toggle.color=#000000
 text.bold=false
@@ -381,8 +381,8 @@ frame.right=3
 inherits=PanelButtonCommand
 interior.element=menuitem
 indicator.size=8
-text.focus.color=#e4e1e9
-text.press.color=#e4e1e9
+text.focus.color=#e7e0e8
+text.press.color=#e7e0e8
 
 [MenuBarItem]
 inherits=PanelButtonCommand
@@ -397,7 +397,7 @@ text.margin.right=5
 inherits=Toolbar
 frame.element=toolbar
 font.bold=true
-text.normal.color=#e4e1e9
+text.normal.color=#e7e0e8
 frame=true
 frame.top=0
 frame.bottom=0
@@ -422,13 +422,13 @@ text.margin.top=1
 text.margin.bottom=1
 text.margin.left=3
 text.margin.right=3
-text.toggle.color=#e4e1e9
+text.toggle.color=#e7e0e8
 
 [ToolboxTab]
 inherits=PanelButtonCommand
-text.normal.color=#e4e1e9
-text.press.color=#e4e1e9
-text.focus.color=#e4e1e9
+text.normal.color=#e7e0e8
+text.press.color=#e7e0e8
+text.focus.color=#e7e0e8
 
 [Hacks]
 transparent_dolphin_view=false
