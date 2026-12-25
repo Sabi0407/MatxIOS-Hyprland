@@ -33,9 +33,7 @@ on_ac() {
     return 1
 }
 
-keep_awake() {
-    systemd-inhibit --list --no-pager --no-legend 2>/dev/null | grep -q "Dynamic-Island"
-}
+keep_awake() { systemd-inhibit --list --no-pager --no-legend 2>/dev/null | grep -q "Dynamic-Island"; }
 
 # Verrous de veille « block » posés par une application (hors système et hors
 # gestion du bouton power / du capot, qui ne bloquent pas la veille elle-même).
@@ -100,9 +98,7 @@ suspend_when_idle() {
 }
 
 case "${1:-}" in
-    cancel)
-        cancel
-        ;;
+    cancel) cancel ;;
     battery)
         on_ac && exit 0
         cancel
