@@ -4,13 +4,9 @@ set -euo pipefail
 ACTION="${1:-}"
 TARGET="${2:-}"
 
-if ! command -v hyprctl >/dev/null 2>&1; then
-  exit 0
-fi
+if ! command -v hyprctl >/dev/null 2>&1; then exit 0; fi
 
-if ! hyprctl -j monitors >/dev/null 2>&1; then
-  exit 0
-fi
+if ! hyprctl -j monitors >/dev/null 2>&1; then exit 0; fi
 
 # Un scratchpad ne s'affiche PAS par-dessus une fenêtre en plein écran du bureau actif (film Jellyfin, mpv…) : « il ne s'ouvre pas ».
 # Avant de l'afficher, on sort cette fenêtre du plein écran (elle reste ouverte, juste en fenêtre).
@@ -38,8 +34,7 @@ toggle_special() {
 # (ex. Jellysync) pour se montrer sans risquer de se recacher si l'utilisateur
 # les avait déjà rouvertes lui-même.
 show_special_if_hidden() {
-  local workspace_name="$1"
-  local mons
+  local workspace_name="$1" mons
   mons="$(hyprctl -j monitors 2>/dev/null || true)"
   [[ -n "$mons" ]] || return 0
   if command -v jq >/dev/null 2>&1; then
@@ -53,8 +48,7 @@ show_special_if_hidden() {
 }
 
 has_window_class() {
-  local class_regex="$1"
-  local clients_json
+  local class_regex="$1" clients_json
 
   clients_json="$(hyprctl -j clients 2>/dev/null || true)"
   [[ -n "$clients_json" ]] || return 1
@@ -67,9 +61,7 @@ has_window_class() {
     return 1
   fi
 
-  if printf '%s\n' "$clients_json" | grep -Eiq "$class_regex"; then
-    return 0
-  fi
+  if printf '%s\n' "$clients_json" | grep -Eiq "$class_regex"; then return 0; fi
   return 1
 }
 
@@ -89,9 +81,7 @@ launch_telegram() {
     return
   fi
 
-  if command -v flatpak >/dev/null 2>&1; then
-    flatpak run org.telegram.desktop >/dev/null 2>&1 &
-  fi
+  if command -v flatpak >/dev/null 2>&1; then flatpak run org.telegram.desktop >/dev/null 2>&1 & fi
 
   return 0
 }
@@ -107,9 +97,7 @@ launch_signal() {
     return
   fi
 
-  if command -v flatpak >/dev/null 2>&1; then
-    flatpak run org.signal.Signal >/dev/null 2>&1 &
-  fi
+  if command -v flatpak >/dev/null 2>&1; then flatpak run org.signal.Signal >/dev/null 2>&1 & fi
 
   return 0
 }
@@ -120,9 +108,7 @@ launch_zapfast() {
     return
   fi
 
-  if command -v gtk-launch >/dev/null 2>&1; then
-    gtk-launch zapfast >/dev/null 2>&1 &
-  fi
+  if command -v gtk-launch >/dev/null 2>&1; then gtk-launch zapfast >/dev/null 2>&1 & fi
 
   return 0
 }
@@ -143,9 +129,7 @@ launch_spotify() {
     return
   fi
 
-  if command -v flatpak >/dev/null 2>&1; then
-    flatpak run com.spotify.Client >/dev/null 2>&1 &
-  fi
+  if command -v flatpak >/dev/null 2>&1; then flatpak run com.spotify.Client >/dev/null 2>&1 & fi
 
   return 0
 }
@@ -161,9 +145,7 @@ launch_localsend() {
     return
   fi
 
-  if command -v gtk-launch >/dev/null 2>&1; then
-    gtk-launch localsend >/dev/null 2>&1 &
-  fi
+  if command -v gtk-launch >/dev/null 2>&1; then gtk-launch localsend >/dev/null 2>&1 & fi
 
   return 0
 }
@@ -174,9 +156,7 @@ launch_veracrypt() {
     return
   fi
 
-  if command -v gtk-launch >/dev/null 2>&1; then
-    gtk-launch veracrypt >/dev/null 2>&1 &
-  fi
+  if command -v gtk-launch >/dev/null 2>&1; then gtk-launch veracrypt >/dev/null 2>&1 & fi
 
   return 0
 }
@@ -206,9 +186,7 @@ launch_qbittorrent() {
     return
   fi
 
-  if command -v gtk-launch >/dev/null 2>&1; then
-    gtk-launch org.qbittorrent.qBittorrent >/dev/null 2>&1 &
-  fi
+  if command -v gtk-launch >/dev/null 2>&1; then gtk-launch org.qbittorrent.qBittorrent >/dev/null 2>&1 & fi
 
   return 0
 }
@@ -224,9 +202,7 @@ launch_proton_pass() {
     return
   fi
 
-  if command -v flatpak >/dev/null 2>&1; then
-    flatpak run me.proton.Pass >/dev/null 2>&1 &
-  fi
+  if command -v flatpak >/dev/null 2>&1; then flatpak run me.proton.Pass >/dev/null 2>&1 & fi
 
   return 0
 }
@@ -248,8 +224,7 @@ follow_cursor_monitor() {
 }
 
 toggle_or_launch() {
-  local app="$1"
-  local workspace_name class_regex
+  local app="$1" workspace_name class_regex
   follow_cursor_monitor
 
   # Jellysync : rien à lancer, juste montrer/cacher la fenêtre si elle existe
@@ -297,9 +272,7 @@ toggle_or_launch() {
       workspace_name="veracrypt"
       class_regex='^(veracrypt|VeraCrypt)$'
       ;;
-    *)
-      exit 1
-      ;;
+    *) exit 1 ;;
   esac
 
   # Un seul scratchpad à la fois : si un autre est affiché, Hyprland le remplace par celui demandé
@@ -710,8 +683,7 @@ restore_last_window() {
 # special, le premier appel de raccourci est donc instantané.
 preload_all() {
   command -v jq >/dev/null 2>&1 || return 0
-  local flags="${XDG_STATE_HOME:-$HOME/.local/state}/dynamique-island/flags.json"
-  local list app
+  local flags="${XDG_STATE_HOME:-$HOME/.local/state}/dynamique-island/flags.json" list app
   list="$(jq -r '(.scratchPreload // "[\"signal\",\"proton-pass\"]") | fromjson | .[]' "$flags" 2>/dev/null \
     || printf 'signal\nproton-pass\n')"
   for app in $list; do
