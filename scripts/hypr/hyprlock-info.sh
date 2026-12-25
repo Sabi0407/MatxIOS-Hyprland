@@ -46,7 +46,6 @@ greet() {
     else                       echo "Bonsoir"; fi
 }
 
-
 homelab() {
     local cache="$STATE/homelab" gw
     # Joignable ? Home VPN monté, ou passerelle de la maison (MAC du routeur).
@@ -241,9 +240,7 @@ chip() {
 }
 
 # Rappel des touches musique (seulement si un morceau est en cours)
-np_keys() {
-    [ -n "$(np_field title 2>/dev/null)" ] && echo "Super+F8 lecture/pause  ·  ⏮ ⏭ touches média" || echo ""
-}
+np_keys() { [ -n "$(np_field title 2>/dev/null)" ] && echo "Super+F8 lecture/pause  ·  ⏮ ⏭ touches média" || echo ""; }
 
 # VPN (ProtonVPN ou VPN maison, via NetworkManager) + réseau Wi-Fi
 net_() {
