@@ -1,11 +1,7 @@
 #!/usr/bin/env python3
 # Couleur des fenêtres groupées : une teinte prise dans le fond d'écran, nettement différente de l'accent (pour reconnaître un groupe).
 """group-color.py ACCENT [IMAGE] → #rrggbb"""
-import colorsys
-import os
-import re
-import subprocess
-import sys
+import colorsys, os, re, subprocess, sys
 
 MIN_DIST = 0.17     # écart de teinte minimal avec l'accent (~60°)
 
