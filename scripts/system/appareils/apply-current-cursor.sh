@@ -29,12 +29,8 @@ echo "$cursor $SIZE" > "$HOME/.cache/current-cursor"
 hyprctl setcursor "$cursor" "$SIZE" >/dev/null 2>&1 || true
 hyprctl setoption cursor inactive_timeout 0 >/dev/null 2>&1 || true
 # Les applis lancées ensuite héritent du bon thème.
-for v in HYPRCURSOR_THEME XCURSOR_THEME; do
-    hyprctl eval "hl.env('$v', '$cursor')" >/dev/null 2>&1 || true
-done
-for v in HYPRCURSOR_SIZE XCURSOR_SIZE; do
-    hyprctl eval "hl.env('$v', '$SIZE')" >/dev/null 2>&1 || true
-done
+for v in HYPRCURSOR_THEME XCURSOR_THEME; do hyprctl eval "hl.env('$v', '$cursor')" >/dev/null 2>&1 || true; done
+for v in HYPRCURSOR_SIZE XCURSOR_SIZE; do hyprctl eval "hl.env('$v', '$SIZE')" >/dev/null 2>&1 || true; done
 
 if command -v gsettings >/dev/null 2>&1; then
     gsettings set org.gnome.desktop.interface cursor-theme "$cursor" >/dev/null 2>&1 || true
