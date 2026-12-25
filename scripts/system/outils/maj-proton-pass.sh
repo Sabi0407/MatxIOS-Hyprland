@@ -23,9 +23,7 @@ ok()   { printf '    %s✔ %s%s\n' "$G" "$*" "$N"; }
 warn() { printf '    %s! %s%s\n' "$Y" "$*" "$N"; }
 die()  { printf '\n%s✘ %s%s\n' "$R" "$*" "$N" >&2; exit 1; }
 
-for c in curl python3 yay makepkg pacman; do
-    command -v "$c" >/dev/null || die "Commande manquante : $c"
-done
+for c in curl python3 yay makepkg pacman; do command -v "$c" >/dev/null || die "Commande manquante : $c"; done
 
 # ── 1. Version installée ────────────────────────────────────────────────
 step "1/6 Version installée"
