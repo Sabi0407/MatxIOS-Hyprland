@@ -5,9 +5,7 @@ Sans argument : tous les thèmes de ~/.local/share/icons ; sinon les thèmes nom
 redimensionnée depuis la première taille plus grande (à défaut la plus grande), animations et point de clic compris.
 Les tailles d'origine ne sont pas touchées ; relancer le script ne change rien.
 """
-import os
-import struct
-import sys
+import os, struct, sys
 
 from PIL import Image
 
