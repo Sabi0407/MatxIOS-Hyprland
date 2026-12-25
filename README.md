@@ -152,7 +152,3 @@ Clavier AZERTY. La liste complète s'ouvre dans l'île avec `Super + Alt + X`.
 | `Alt + Espace` | Vue d'ensemble | `Super + L` | Verrouiller |
 | `Super + X` | Fermer la fenêtre | `Super + Échap` | Menu d'alimentation |
 | `Super + F` | Plein écran | `Super + V` | Fenêtre flottante |
-
-## Crédits
-
-Fait avec [Hyprland](https://hyprland.org), [Quickshell](https://quickshell.org), [matugen](https://github.com/InioX/matugen) et [pywal16](https://github.com/eylles/pywal16). Les fonds d'écran appartiennent à leurs auteurs.
