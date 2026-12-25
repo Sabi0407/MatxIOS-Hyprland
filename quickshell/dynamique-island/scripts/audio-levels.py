@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
 # audio-levels.py — niveaux du son en cours (moniteur de la sortie par défaut, via pw-record) pour l'égaliseur de l'île : une ligne « b0 b1 b2 b3 » (4 bandes, 0 à 1) toutes les ~60 ms. S'arrête quand l'île le termine ; ne garde rien sur le disque.
-import signal
-import subprocess
-import sys
+import signal, subprocess, sys
 
 import numpy as np
 
