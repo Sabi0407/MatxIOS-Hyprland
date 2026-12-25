@@ -33,9 +33,7 @@ LAST_POS=$(hyprctl -j cursorpos 2>/dev/null | tr -d ' \n')
 
 while "$HOME/.config/Scripts/system/verrouillage/lock-active.sh" && [[ -e "$F" ]]; do
     CUR_POS=$(hyprctl -j cursorpos 2>/dev/null | tr -d ' \n')
-    if [[ -n "$CUR_POS" && -n "$LAST_POS" && "$CUR_POS" != "$LAST_POS" ]]; then
-        break
-    fi
+    if [[ -n "$CUR_POS" && -n "$LAST_POS" && "$CUR_POS" != "$LAST_POS" ]]; then break; fi
     sleep 0.5
 done
 
