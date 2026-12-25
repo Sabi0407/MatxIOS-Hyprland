@@ -11,11 +11,7 @@ a neutral grey ramp.
 
 The pill JSON carries surfaces, accent and the contrast-matched text.
 """
-import colorsys
-import json
-import re
-import subprocess
-import sys
+import colorsys, json, re, subprocess, sys
 from pathlib import Path
 
 CACHE = Path.home() / ".cache" / "dynamique-island"
