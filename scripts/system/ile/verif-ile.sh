@@ -41,7 +41,10 @@ for f in $(find "$ILE" -name '*.qml' ! -name shell.qml); do
 done
 
 say "== Fonctions IPC sans appelant (informatif) =="
-sed -n '/IpcHandler/,/^    }/p' "$ILE/shell.qml" | grep -oE 'function [A-Za-z]+' | awk '{print $2}' | sort -u | while read -r fn; do
+# Les fonctions IPC de l'île sont dans ipc/IslandIpc.qml depuis le 23/12/2026 (plus dans shell.qml, devenu une racine
+# minimale le 25/12/2026 : le contenu est dans Racine.qml).
+ipc_ile="$ILE/ipc/IslandIpc.qml"; [ -f "$ipc_ile" ] || ipc_ile="$ILE/shell.qml"
+sed -n '/IpcHandler/,/^    }/p' "$ipc_ile" | grep -oE 'function [A-Za-z]+' | awk '{print $2}' | sort -u | while read -r fn; do
   grep -rwF "$fn" "$CFG/hypr" "$CFG/Scripts" "$ILE" "$CFG"/quickshell/*.qml 2>/dev/null | grep -vq "function $fn" || say "$fn"
 done
 
