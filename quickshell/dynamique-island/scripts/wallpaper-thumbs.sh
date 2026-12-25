@@ -59,9 +59,7 @@ find -L "$wpdir" -type f \( -iname '*.jpg' -o -iname '*.png' \
             *.[Mm][Pp]4|*.[Ww][Ee][Bb][Mm]|*.[Mm][Kk][Vv]|*.[Mm][Oo][Vv])
                 ffmpeg -y -loglevel quiet -i "$src" -frames:v 1 -vf 'scale=512:-2' -q:v 4 -f image2 -c:v mjpeg "$thumb.tmp" 2>/dev/null
                 ;;
-            *)
-                magick "${src}[0]" -strip -resize 512x -quality 80 "jpeg:$thumb.tmp" 2>/dev/null
-                ;;
+            *) magick "${src}[0]" -strip -resize 512x -quality 80 "jpeg:$thumb.tmp" 2>/dev/null ;;
         esac
         if [ -s "$thumb.tmp" ]; then
             mv "$thumb.tmp" "$thumb"
@@ -104,9 +102,7 @@ for d in "$cache"/*/; do
     if [ -n "$nsrc" ] && [ -d "$nsrc" ] && [ "$nsrc" != "$wpdir" ]; then
         printf %s "$nsrc" > "$d/.srcdir"
         prune_dir "$d" "$nsrc"
-        if [ -z "$(find "$d" -maxdepth 1 -type f -name '*.png' -print -quit)" ]; then
-            rm -rf "$d"
-        fi
+        if [ -z "$(find "$d" -maxdepth 1 -type f -name '*.png' -print -quit)" ]; then rm -rf "$d"; fi
     else
         rm -rf "$d"
     fi
