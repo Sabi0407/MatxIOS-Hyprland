@@ -17,14 +17,7 @@ FIDO2 « hmac-secret » que seule la YubiKey peut recalculer, après PIN et touc
 Aucune réinitialisation de la clé, aucun enregistrement existant modifié.
 """
 
-import base64
-import fcntl
-import getpass
-import json
-import os
-import subprocess
-import sys
-import time
+import base64, fcntl, getpass, json, os, subprocess, sys, time
 from pathlib import Path
 
 HOME = Path.home()
