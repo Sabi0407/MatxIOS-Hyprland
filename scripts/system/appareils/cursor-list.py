@@ -4,11 +4,7 @@
 Cherche dans ~/.local/share/icons et ~/.icons les dossiers qui contiennent « cursors/ ». La miniature
 (flèche, main, texte, attente) est dessinée depuis les fichiers XCursor dans ~/.cache/cursor-previews/.
 """
-import collections
-import json
-import os
-import struct
-import zlib
+import collections, json, os, struct, zlib
 
 HOME = os.path.expanduser("~")
 DOSSIERS = [os.path.join(HOME, ".local/share/icons"), os.path.join(HOME, ".icons")]
