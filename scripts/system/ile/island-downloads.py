@@ -21,18 +21,7 @@ dans ~/.cache/dynamique-island/firefox-downloads.json — en pause
 l'île de lui envoyer pause / reprise / annulation / ouverture.
 Relevé toutes les 0,7 s pendant un téléchargement, 2 s sinon.
 """
-import glob
-import json
-import os
-import re
-import shutil
-import sqlite3
-import sys
-import tempfile
-import time
-import urllib.request
-import urllib.parse
-import threading
+import glob, json, os, re, shutil, sqlite3, sys, tempfile, time, urllib.request, urllib.parse, threading
 
 _PARENT = os.getppid()
 
