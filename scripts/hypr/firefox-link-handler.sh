@@ -36,9 +36,7 @@ has_regular_firefox_window() {
     return 1
   fi
 
-  if printf '%s\n' "$clients_json" | grep -Eiq '"class"[[:space:]]*:[[:space:]]*"firefox"'; then
-    return 0
-  fi
+  if printf '%s\n' "$clients_json" | grep -Eiq '"class"[[:space:]]*:[[:space:]]*"firefox"'; then return 0; fi
 
   return 1
 }
@@ -59,9 +57,7 @@ open_in_existing_firefox() {
 }
 
 open_new_firefox_on_workspace_1() {
-  if hyprctl_ready; then
-    hyprctl eval "hl.dispatch(hl.dsp.focus({ workspace = '1' }))" >/dev/null 2>&1 || true
-  fi
+  if hyprctl_ready; then hyprctl eval "hl.dispatch(hl.dsp.focus({ workspace = '1' }))" >/dev/null 2>&1 || true; fi
 
   if [[ -n "$URL" ]]; then
     "$FIREFOX_BIN" "$URL" >/dev/null 2>&1 &
