@@ -304,10 +304,10 @@ fail(){  # $1 = code retour de l'étape
 }
 
 # Partie root : UN pkexec (pacman + nettoyage root de l'alias `clean`).
+# script : pseudo-terminal, pour que pacman affiche ses barres de progression (voir run_cmd) ; -e rend le code de sortie
+# de pacman. Aucun commentaire DANS la chaîne : elle est lancée en root et la carte pkexec de l'île la résume.
 ROOT_SCRIPT='
 set -e
-# script : pseudo-terminal, pour que pacman affiche ses barres de progression
-# (voir run_cmd) ; -e rend le code de sortie de pacman.
 script -qefc "pacman -Syu --noconfirm --color never" /dev/null
 echo "Nettoyage : cache pacman…"
 paccache -rk3; paccache -ruk0
@@ -424,9 +424,7 @@ clean(){
   before="$(free_bytes)"
   pkexec /usr/bin/env LANG=fr_FR.UTF-8 LC_ALL=fr_FR.UTF-8 /bin/sh -c "$CLEAN_ROOT" >>"$LOG" 2>&1
   rc=$?
-  if [ "$rc" -eq 126 ] || [ "$rc" -eq 127 ]; then
-    jq -cn '{ok:false, msg:"Annulé"}'; return 0
-  fi
+  if [ "$rc" -eq 126 ] || [ "$rc" -eq 127 ]; then jq -cn '{ok:false, msg:"Annulé"}'; return 0; fi
   [ "$rc" -eq 0 ] && notes+=("pacman") || notes+=("pacman (échec)")
   # Flatpak : runtimes inutilisés + cache utilisateur
   timeout 120 flatpak uninstall --unused -y --noninteractive >>"$LOG" 2>&1 && notes+=("Flatpak")
