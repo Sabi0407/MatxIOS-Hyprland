@@ -10,7 +10,5 @@ for p in "$@"; do [[ -d "$p" ]] && dirs+=("$p"); done
 if (( ${#dirs[@]} > 1 )); then unset 'dirs[${#dirs[@]}-1]'; fi
 (( ${#dirs[@]} )) || exit 0
 run="$HOME/.config/Scripts/system/fichiers/doublons.sh"
-if [[ -n "${DOUBLONS_NO_TERM:-}" ]]; then
-    exec "$run" -c "${dirs[@]}"
-fi
+if [[ -n "${DOUBLONS_NO_TERM:-}" ]]; then exec "$run" -c "${dirs[@]}"; fi
 exec kitty --title "Doublons" sh -c '"$0" -c "$@"; printf "\nEntrée pour fermer… "; read -r _' "$run" "${dirs[@]}"
