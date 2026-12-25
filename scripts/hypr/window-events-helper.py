@@ -9,12 +9,7 @@
 #   autohide                       masque un scratchpad dès que le focus le quitte
 #   reap                           ferme les scratchpads oubliés (Réglages › Scratchpad)
 #   prime                          retient les fenêtres déjà ouvertes (au démarrage de l'île)
-import glob
-import importlib.util
-import json
-import os
-import sys
-import time
+import glob, importlib.util, json, os, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
