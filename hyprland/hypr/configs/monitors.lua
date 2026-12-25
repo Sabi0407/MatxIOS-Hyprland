@@ -48,9 +48,9 @@ end
 
 -- Règle complète : écran allumé à `position`, sans miroir.
 local function allumer(output, position)
-    hl.monitor({ output = output, mode = "highrr", position = position, scale = 1, mirror = "", disabled = false })
+    hl.monitor({ output = output, mode = "highres", position = position, scale = 1, mirror = "", disabled = false })
     memoriser_regle(output, string.format(
-        'hl.monitor({ output = "%s", mode = "highrr", position = "%s", scale = 1, mirror = "", disabled = false })',
+        'hl.monitor({ output = "%s", mode = "highres", position = "%s", scale = 1, mirror = "", disabled = false })',
         output, position))
 end
 
