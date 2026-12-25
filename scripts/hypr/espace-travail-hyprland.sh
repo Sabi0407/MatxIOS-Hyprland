@@ -8,9 +8,7 @@ WORKDIR="${HYPR_CFG_WORKDIR:-$HOME/Projets/hyprland-config-workspace}"
 OPEN_WORKSPACE="${HYPR_CFG_OPEN:-1}"
 
 case "${1:-}" in
-  --no-open)
-    OPEN_WORKSPACE=0
-    ;;
+  --no-open) OPEN_WORKSPACE=0 ;;
   -h|--help)
     cat <<'USAGE'
 Usage: espace-travail-hyprland.sh [--no-open]
@@ -30,10 +28,8 @@ mkdir -p "$WORKDIR"
 
 # Lien $WORKDIR/<chemin> → <source> ; ne remplace jamais un vrai fichier ou dossier.
 create_or_update_link() {
-  local link_name="$1"
-  local src="$2"
-  local link_path="$WORKDIR/$link_name"
-  local src_real target_real
+  local link_name="$1" src="$2"
+  local link_path="$WORKDIR/$link_name" src_real target_real
 
   [[ -e "$src" ]] || return 0
 
@@ -43,9 +39,7 @@ create_or_update_link() {
 
   if [[ -L "$link_path" ]]; then
     target_real="$(readlink -f "$link_path" 2>/dev/null || true)"
-    if [[ "$target_real" == "$src_real" ]]; then
-      return 0
-    fi
+    if [[ "$target_real" == "$src_real" ]]; then return 0; fi
     rm -f "$link_path"
   elif [[ -e "$link_path" ]]; then
     return 0
@@ -70,9 +64,7 @@ done
 # Même rangement que les dépôts dotfiles et MatxIOS-Hyprland (Scripts/system/sauvegarde/organisation.py)
 # Applis Electron : seulement les fichiers utiles (leurs dossiers font des centaines de Mo de caches). Anciens liens vers
 # le dossier entier retirés avant (sinon mkdir passerait au travers du lien).
-for old in applis/obsidian applis/vesktop applis/VSCodium; do
-  [[ -L "$WORKDIR/$old" ]] && rm -f "$WORKDIR/$old"
-done
+for old in applis/obsidian applis/vesktop applis/VSCodium; do [[ -L "$WORKDIR/$old" ]] && rm -f "$WORKDIR/$old"; done
 create_or_update_link "applis/obsidian/obsidian.json" "$HOME/.config/obsidian/obsidian.json"
 create_or_update_link "applis/vesktop/settings.json"  "$HOME/.config/vesktop/settings.json"
 create_or_update_link "applis/vesktop/settings"       "$HOME/.config/vesktop/settings"
@@ -98,9 +90,7 @@ create_or_update_link "session/autostart"           "$HOME/.config/autostart"
 create_or_update_link "session/applications"        "$HOME/.local/share/applications"
 create_or_update_link "session/aliases"             "$HOME/.config/aliases"
 create_or_update_link "session/pipewire"            "$HOME/.config/pipewire"
-for f in .zshrc .zshenv .profile .p10k.zsh; do
-  create_or_update_link "session/shell/$f"          "$HOME/$f"
-done
+for f in .zshrc .zshenv .profile .p10k.zsh; do create_or_update_link "session/shell/$f"          "$HOME/$f"; done
 for f in mimeapps.list user-dirs.dirs user-dirs.locale xdg-terminals.list hyprland-xdg-terminals.list; do
   create_or_update_link "session/xdg/$f"            "$HOME/.config/$f"
 done
@@ -148,6 +138,21 @@ bash -n ~/.config/Scripts/hypr/*.sh ~/.config/Scripts/system/*/*.sh
 - L'île se modifie par `ile-deploy.sh` (copie, redémarrage, contrôle, retour arrière), jamais en écrivant dans ses fichiers
   pendant qu'elle tourne.
 - `dotfiles` est une copie : modifier les fichiers de `~/.config`, puis lancer `saveconfig`.
+EOF
+
+# Serveur Lua (plugin lua-lsp de Claude, ou extension Lua de l'éditeur) : API de Hyprland (hl.*) connue grâce aux définitions
+# livrées par Hyprland, global « mp » des scripts mpv déclaré, copie dotfiles/ et dossiers sans Lua ignorés,
+# avertissement de style « lowercase-global » coupé (des dizaines dans uosc, bruit envoyé à Claude après chaque modification).
+cat > "$WORKDIR/.luarc.json" <<'EOF'
+{
+  "$schema": "https://raw.githubusercontent.com/LuaLS/vscode-lua/master/setting/schema.json",
+  "runtime.version": "Lua 5.4",
+  "workspace.library": ["/usr/share/hypr/stubs"],
+  "workspace.checkThirdParty": false,
+  "workspace.ignoreDir": [".git", "dotfiles", "scripts", "apparence", "session", "systeme-root"],
+  "diagnostics.globals": ["mp"],
+  "diagnostics.disable": ["lowercase-global"]
+}
 EOF
 
 cat > "$WORKDIR/hyprland-config.code-workspace" <<'EOF'
