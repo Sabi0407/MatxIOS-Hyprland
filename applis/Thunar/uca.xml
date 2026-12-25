@@ -288,11 +288,11 @@
 <action>
 	<icon>preferences-desktop-wallpaper</icon>
 	<name>Définir comme fond d'écran</name>
-	<submenu>Image</submenu>
+	<submenu></submenu>
 	<unique-id>1794000000000003-3</unique-id>
 	<command>/home/your-user/.config/Scripts/system/fichiers/thunar-fond.sh %f</command>
 	<description>Fond d'écran de l'île, avec sa palette</description>
-	<range>*</range>
+	<range>1</range>
 	<patterns>*.jpg;*.jpeg;*.png;*.webp;*.JPG;*.JPEG;*.PNG;*.WEBP</patterns>
 	<image-files/>
 </action>
