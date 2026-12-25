@@ -1,18 +1,15 @@
 #!/usr/bin/env python3
 # Réorganise proprement les raccourcis Hyprland pour le panneau Quickshell :
-# le script d'extraction (hypr-keybinds-data.sh) déduit sections et
+# le script d'extraction (hypr-keybinds-data.py) déduit sections et
 # sous-sections des commentaires du fichier Lua, ce qui donne des libellés
 # parasites (« NB: ... », « hl.dsp directement... »). Ici on classe chaque
 # raccourci dans une section fixe, avec des sous-sections et des libellés
 # propres, et on ajoute la carte des touches F1-F12 / Fn.
 # Entrée : JSON du script d'extraction. Sortie : JSON nettoyé.
 # Depuis le 24/12/2026, l'extraction passe par hypr-keybinds-data.py (index écrit par Hyprland + `hyprctl binds`, ~0,1 s ;
-# l'ancien hypr-keybinds-data.sh reste son secours) : il ajoute les modes à touches (champ « mode ») et les raccourcis
+# son secours exécute keybindings.lua avec un faux hl, hypr-keybinds-faux-hl.lua) : il ajoute les modes à touches (champ « mode ») et les raccourcis
 # d'autres fichiers (champ « source »), déjà rangés, qui passent ici tels quels.
-import json
-import re
-import subprocess
-import sys
+import json, re, subprocess, sys
 from pathlib import Path
 
 RAW = Path.home() / ".config/Scripts/quickshell/hypr-keybinds-data.py"
