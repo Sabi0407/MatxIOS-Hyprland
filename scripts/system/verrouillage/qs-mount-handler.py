@@ -3,13 +3,7 @@
 # Clé LUKS reconnue : si elle est dans le coffre YubiKey (deverrouiller ajouter-usb) → PIN dans l'île + toucher (yubi-unlock.py usb), sinon carte de phrase de passe puis usb-unlock.sh (même chemin que le branchement). Autre mot de passe : carte de l'île, la réponse repart à GTK.
 # Repli : île absente ou qui ne répond pas → réponse « non gérée » (2), GTK affiche alors sa propre fenêtre. Questions et listes de processus : toujours non gérées.
 # Service utilisateur systemd (qs-mount-handler.service, graphical-session.target) : GTK n'active pas le nom D-Bus tout seul, le service doit déjà tourner quand la demande arrive.
-import json
-import os
-import re
-import subprocess
-import sys
-import threading
-import time
+import json, os, re, subprocess, sys, threading, time
 from pathlib import Path
 
 import gi
