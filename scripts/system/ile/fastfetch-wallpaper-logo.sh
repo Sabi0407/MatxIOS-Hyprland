@@ -29,14 +29,10 @@ if [ -n "$WALLPAPER_PATH" ] && [ -f "$BERSERK_LIST" ]; then
   done < "$BERSERK_LIST"
 fi
 
-if [ ! -f "$FASTFETCH_CONFIG" ]; then
-  exit 0
-fi
+if [ ! -f "$FASTFETCH_CONFIG" ]; then exit 0; fi
 
 new_logo="$DEFAULT_LOGO"
-if [ "$matches_berk" -eq 1 ] && [ -f "$BERSERK_LOGO" ]; then
-  new_logo="$BERSERK_LOGO"
-fi
+if [ "$matches_berk" -eq 1 ] && [ -f "$BERSERK_LOGO" ]; then new_logo="$BERSERK_LOGO"; fi
 
 python3 - <<PY
 import re
