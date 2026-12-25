@@ -156,9 +156,7 @@ case "$ETAT" in
     demande_phrase
     lance_phrase cryptsetup reencrypt --resume-only "$RACINE"
     ;;
-  chiffre)
-    info "Étapes 1-2/7 · Déjà chiffrée"; ok "rien à refaire"
-    ;;
+  chiffre) info "Étapes 1-2/7 · Déjà chiffrée"; ok "rien à refaire" ;;
 esac
 [ "$ESSAI" -eq 1 ] || [ "$(etat_racine)" = chiffre ] || stop "le chiffrement n'est pas terminé"
 LUKS_UUID="$( [ "$ESSAI" -eq 1 ] && echo '<uuid-luks>' || cryptsetup luksUUID "$RACINE")"
