@@ -12,13 +12,7 @@ trois variantes (nette, binarisée, binarisée plus dure) sont lues et la plus s
 caractère) est gardée. Sortie : code 0 = texte (peut être vide), 2 = tesseract / langues absents, 1 = image illisible.
 """
 
-import csv
-import io
-import os
-import shutil
-import subprocess
-import sys
-import tempfile
+import csv, io, os, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 
 LANGS_VOULUES = ("fra", "eng")
