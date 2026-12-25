@@ -68,9 +68,7 @@ CAPOT_SILENT_MODE=0
 
 mkdir -p "$ETAT_DIR"
 
-journaliser() {
-  printf '%s [%s] %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$$" "$*" >> "$LOG_FILE"
-}
+journaliser() { printf '%s [%s] %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$$" "$*" >> "$LOG_FILE"; }
 
 normaliser_bool() {
   case "${1:-}" in
@@ -83,15 +81,12 @@ charger_configuration() {
   # Les appels "hotplug/popup" passent parfois des overrides via l'environnement
   # (ex: LID_OPEN_MODE=interne-seul). On les preserve pour qu'ils ne soient pas ecrases
   # par le source de lid.conf.
-  local env_lid_close_override="${LID_CLOSE_MODE-}"
-  local env_lid_open_override="${LID_OPEN_MODE-}"
-  local env_ecran_interne_override="${ECRAN_PORTABLE-}"
-  local env_ecran_externe_override="${ECRAN_EXTERNE_PREFERE-}"
+  local env_lid_close_override="${LID_CLOSE_MODE-}" env_lid_open_override="${LID_OPEN_MODE-}"
+  local env_ecran_interne_override="${ECRAN_PORTABLE-}" env_ecran_externe_override="${ECRAN_EXTERNE_PREFERE-}"
   local env_capot_silent_override="${CAPOT_SILENT-}"
   local env_capot_restore_workspace_override="${CAPOT_RESTORE_WORKSPACE_ID-}"
   # Permet de desactiver verrou/suspension via env (utile pour les appels manuels).
-  local env_lock_override="$ENV_LOCK_OVERRIDE"
-  local env_suspend_override="$ENV_SUSPEND_OVERRIDE"
+  local env_lock_override="$ENV_LOCK_OVERRIDE" env_suspend_override="$ENV_SUSPEND_OVERRIDE"
 
   if [[ -f "$CONFIG_CAPOT_FILE" ]]; then
     # shellcheck disable=SC1090
@@ -141,15 +136,7 @@ charger_configuration() {
   (( LID_OPEN_WAIT_SECS >= 1 )) || LID_OPEN_WAIT_SECS=10
 }
 
-mode_silencieux() {
-  [[ "${CAPOT_SILENT_MODE:-0}" == "1" ]]
-}
-
-debug_journaliser() {
-  if command -v capot_debug_enabled >/dev/null 2>&1 && capot_debug_enabled; then
-    journaliser "[DEBUG] $*"
-  fi
-}
+mode_silencieux() { [[ "${CAPOT_SILENT_MODE:-0}" == "1" ]]; }
 
 acquerir_verrou() {
   local wait_secs="${CAPOT_LOCK_WAIT_SECS:-0}"
@@ -173,9 +160,7 @@ declarer_execution() {
   printf '%s\n' "$ID_EXECUTION" > "$FICHIER_GENERATION"
 }
 
-execution_perimee() {
-  [[ "$(cat "$FICHIER_GENERATION" 2>/dev/null || true)" != "$ID_EXECUTION" ]]
-}
+execution_perimee() { [[ "$(cat "$FICHIER_GENERATION" 2>/dev/null || true)" != "$ID_EXECUTION" ]]; }
 
 # Tâches de fond : n'agissent que sous le verrou principal (jamais en même temps qu'une nouvelle exécution, que le watchdog
 # n'avait pas à attendre jusqu'ici) et seulement si leur exécution est encore la plus récente.
@@ -192,9 +177,7 @@ corriger_sous_verrou() {
 garantir_un_ecran_actif() {
   local n
   n="$(hypr_ecrans_actifs_nombre)"
-  if [[ "$n" =~ ^[0-9]+$ ]] && (( n > 0 )); then
-    return 0
-  fi
+  if [[ "$n" =~ ^[0-9]+$ ]] && (( n > 0 )); then return 0; fi
   journaliser "ALERTE: aucun ecran actif, reactivation du portable"
   effacer_marqueur_externe_seul
   hypr_mode_voulu_effacer
@@ -205,9 +188,7 @@ garantir_un_ecran_actif() {
 
 # Mode d'écran choisi : retenu AVANT l'application, pour que le script de branchement (qui réagit aux événements de nos
 # propres extinctions/rallumages) vise le même mode que nous au lieu du défaut de lid.conf.
-memoriser_mode_voulu() {
-  hypr_mode_voulu_ecrire "$1" "${2:-}"
-}
+memoriser_mode_voulu() { hypr_mode_voulu_ecrire "$1" "${2:-}"; }
 
 # Écran externe à utiliser : allumé en priorité, sinon branché mais éteint (« portable seul » → un autre mode), sinon on lui
 # laisse quelques secondes pour apparaître (sortie de DPMS, branchement en cours). Avant, on attendait 5 s pour rien dès que
@@ -236,9 +217,7 @@ notifier() {
 }
 
 notifier_apres_delai() {
-  local delai="$1"
-  local titre="$2"
-  local message="$3"
+  local delai="$1" titre="$2" message="$3"
 
   (
     exec 9>&- 2>/dev/null || true
@@ -247,71 +226,8 @@ notifier_apres_delai() {
   ) >/dev/null 2>&1 &
 }
 
-etat_capot() {
-  local f etat brut
-  local vu_open=0
-  local vu_closed=0
-
-  shopt -s nullglob
-  for f in /proc/acpi/button/lid/*/state; do
-    [[ -f "$f" ]] || continue
-    brut="$(
-      awk -F: '
-        NF >= 2 {
-          gsub(/^[[:space:]]+|[[:space:]]+$/, "", $2)
-          print tolower($2)
-          exit
-        }
-      ' "$f" 2>/dev/null || true
-    )"
-
-    case "$brut" in
-      open|opened|on)
-        vu_open=1
-        ;;
-      closed|close|off)
-        vu_closed=1
-        ;;
-    esac
-  done
-  shopt -u nullglob
-
-  if (( vu_open == 1 )); then
-    printf 'open\n'
-    return 0
-  fi
-
-  if (( vu_closed == 1 )); then
-    printf 'closed\n'
-    return 0
-  fi
-
-  # Compatibilite: certains firmwares exposent lid_state dans sysfs.
-  for f in /sys/devices/platform/*/lid_state /sys/devices/platform/*/*/lid_state; do
-    [[ -f "$f" ]] || continue
-    etat="$(tr '[:upper:]' '[:lower:]' < "$f" 2>/dev/null || true)"
-    case "$etat" in
-      *open*)
-        printf 'open\n'
-        return 0
-        ;;
-      *close*|*closed*)
-        printf 'closed\n'
-        return 0
-        ;;
-    esac
-  done
-
-  printf 'inconnu\n'
-}
-
 lancer_transition_capot() {
-  local mode="${1:-ouvrir}"
-  local pre_delay_ms="60"
-  local in_ms="180"
-  local hold_ms="90"
-  local out_ms="320"
-  local max_opacity="0.90"
+  local mode="${1:-ouvrir}" pre_delay_ms="60" in_ms="180" hold_ms="90" out_ms="320" max_opacity="0.90"
   local maintenant dernier_mode="" dernier_ts=0
 
   if [[ "$mode" == "fermer" ]]; then
@@ -328,9 +244,7 @@ lancer_transition_capot() {
     max_opacity="0.88"
   fi
 
-  if ! command -v quickshell >/dev/null 2>&1; then
-    return 0
-  fi
+  if ! command -v quickshell >/dev/null 2>&1; then return 0; fi
 
   maintenant="$(date +%s)"
   if [[ -f "$FICHIER_TRANSITION_EPOCH" ]]; then
@@ -369,18 +283,6 @@ lancer_transition_capot() {
   fi
 }
 
-liste_ecrans_externes_actifs() {
-  local monitors_json
-  if command -v jq >/dev/null 2>&1 && monitors_json="$(hypr_monitors_json 2>/dev/null)"; then
-    printf '%s\n' "$monitors_json" | hypr_external_monitor_names_from_json "$ECRAN_PORTABLE"
-    return ${PIPESTATUS[1]}
-  fi
-
-  hyprctl monitors all 2>/dev/null \
-    | awk '/^Monitor /{print $2}' \
-    | grep -v "^${ECRAN_PORTABLE}$" || true
-}
-
 liste_ecrans_externes_tous() {
   local monitors_json
   if command -v jq >/dev/null 2>&1 && monitors_json="$(hypr_monitors_json 2>/dev/null)"; then
@@ -404,7 +306,7 @@ prepositionner_externes_pour_ouverture() {
   while read -r mon; do
     [[ -n "$mon" ]] || continue
     pos_x=$((base_x + (idx * step)))
-    hypr_monitor_set "$mon,highrr,${pos_x}x${POSITION_EXTERNE_OUVERT_Y},1" >/dev/null 2>&1 || true
+    hypr_monitor_set "$mon,highres,${pos_x}x${POSITION_EXTERNE_OUVERT_Y},1" >/dev/null 2>&1 || true
     idx=$((idx + 1))
   done < <(liste_ecrans_externes_actifs)
   # Un externe éteint n'est PAS repositionné ici : une règle moniteur est complète (elle allume l'écran), ce qui rallumait
@@ -413,9 +315,7 @@ prepositionner_externes_pour_ouverture() {
 
 ecran_present() {
   local mon="$1"
-  if [[ -z "$mon" ]]; then
-    return 1
-  fi
+  if [[ -z "$mon" ]]; then return 1; fi
 
   if command -v jq >/dev/null 2>&1; then
     local monitors_json
@@ -480,9 +380,7 @@ sorties_actives_csv() {
 }
 
 action_trop_rapprochee() {
-  local action="$1"
-  local force="${2:-0}"
-  local maintenant derniere_action="" dernier_ts=0
+  local action="$1" force="${2:-0}" maintenant derniere_action="" dernier_ts=0
 
   maintenant="$(date +%s)"
 
@@ -540,20 +438,14 @@ sauvegarder_workspace_actif() {
     ws="$(workspace_actif_id || true)"
   fi
 
-  if workspace_id_valide "$ws"; then
-    printf '%s\n' "$ws" > "$FICHIER_WORKSPACE_ACTIF"
-  fi
+  if workspace_id_valide "$ws"; then printf '%s\n' "$ws" > "$FICHIER_WORKSPACE_ACTIF"; fi
 }
 
 restaurer_workspace_actif() {
   local ws=""
-  if [[ ! -f "$FICHIER_WORKSPACE_ACTIF" ]]; then
-    return 0
-  fi
+  if [[ ! -f "$FICHIER_WORKSPACE_ACTIF" ]]; then return 0; fi
   ws="$(cat "$FICHIER_WORKSPACE_ACTIF" 2>/dev/null || true)"
-  if workspace_id_valide "$ws"; then
-    hypr_ws_focus "$ws" || true
-  fi
+  if workspace_id_valide "$ws"; then hypr_ws_focus "$ws" || true; fi
 }
 
 restaurer_workspace_actif_differe() {
@@ -570,22 +462,16 @@ restaurer_workspace_actif_differe() {
 
 arreter_hard_lock_curseur() {
   local pid=""
-  if [[ ! -f "$FICHIER_GARDE_CURSEUR_PID" ]]; then
-    return 0
-  fi
+  if [[ ! -f "$FICHIER_GARDE_CURSEUR_PID" ]]; then return 0; fi
 
   pid="$(cat "$FICHIER_GARDE_CURSEUR_PID" 2>/dev/null || true)"
-  if [[ "$pid" =~ ^[0-9]+$ ]] && kill -0 "$pid" 2>/dev/null; then
-    kill "$pid" >/dev/null 2>&1 || true
-  fi
+  if [[ "$pid" =~ ^[0-9]+$ ]] && kill -0 "$pid" 2>/dev/null; then kill "$pid" >/dev/null 2>&1 || true; fi
   rm -f "$FICHIER_GARDE_CURSEUR_PID"
 }
 
 centrer_curseur_sur_ecran() {
   local mon="$1"
-  if ! command -v jq >/dev/null 2>&1; then
-    return 0
-  fi
+  if ! command -v jq >/dev/null 2>&1; then return 0; fi
 
   local x y w h cx cy
   read -r x y w h < <(
@@ -594,9 +480,7 @@ centrer_curseur_sur_ecran() {
       | head -n1
   )
 
-  if [[ -z "${x:-}" || -z "${y:-}" || -z "${w:-}" || -z "${h:-}" ]]; then
-    return 0
-  fi
+  if [[ -z "${x:-}" || -z "${y:-}" || -z "${w:-}" || -z "${h:-}" ]]; then return 0; fi
 
   cx=$((x + (w / 2)))
   cy=$((y + (h / 2)))
@@ -604,18 +488,11 @@ centrer_curseur_sur_ecran() {
 }
 
 curseur_sur_ecran() {
-  local mon="$1"
-  local mon_geom=""
-  local cursor_geom=""
-  local mx my mw mh cx cy
+  local mon="$1" mon_geom="" cursor_geom="" mx my mw mh cx cy
 
-  if [[ -z "$mon" ]]; then
-    return 1
-  fi
+  if [[ -z "$mon" ]]; then return 1; fi
 
-  if ! command -v jq >/dev/null 2>&1; then
-    return 0
-  fi
+  if ! command -v jq >/dev/null 2>&1; then return 0; fi
 
   mon_geom="$(
     hyprctl -j monitors all 2>/dev/null \
@@ -642,12 +519,8 @@ portable_desactive() {
   if ! command -v jq >/dev/null 2>&1 || ! monitors_json="$(hypr_monitors_json 2>/dev/null)"; then
     local monitors_text=""
     monitors_text="$(hyprctl monitors all 2>/dev/null || true)"
-    if [[ -z "$monitors_text" ]]; then
-      return 1
-    fi
-    if ! grep -q "^Monitor ${ECRAN_PORTABLE} " <<<"$monitors_text"; then
-      return 0
-    fi
+    if [[ -z "$monitors_text" ]]; then return 1; fi
+    if ! grep -q "^Monitor ${ECRAN_PORTABLE} " <<<"$monitors_text"; then return 0; fi
     grep -A 24 "^Monitor ${ECRAN_PORTABLE} " <<<"$monitors_text" | grep -q "disabled: true"
     return $?
   fi
@@ -664,16 +537,13 @@ forcer_desactivation_portable() {
   local i
   for i in $(seq 1 8); do
     hypr_monitor_set "$ECRAN_PORTABLE,disable" >/dev/null 2>&1 || true
-    if capot_wait_until 1 0.07 portable_desactive; then
-      return 0
-    fi
+    if capot_wait_until 1 0.07 portable_desactive; then return 0; fi
   done
   return 1
 }
 
 largeur_ecran() {
-  local mon="$1"
-  local monitors_json
+  local mon="$1" monitors_json
   if ! command -v jq >/dev/null 2>&1 || ! monitors_json="$(hypr_monitors_json 2>/dev/null)"; then
     printf '1920\n'
     return 0
@@ -683,18 +553,14 @@ largeur_ecran() {
 }
 
 geometrie_ecran_active() {
-  local mon="$1"
-  local monitors_json
-  if ! command -v jq >/dev/null 2>&1 || ! monitors_json="$(hypr_monitors_json 2>/dev/null)"; then
-    return 1
-  fi
+  local mon="$1" monitors_json
+  if ! command -v jq >/dev/null 2>&1 || ! monitors_json="$(hypr_monitors_json 2>/dev/null)"; then return 1; fi
 
   printf '%s\n' "$monitors_json" | hypr_monitor_geometry_from_json "$mon"
 }
 
 x_fin_ecran_actif() {
-  local mon="$1"
-  local x y w h
+  local mon="$1" x y w h
   read -r x y w h < <(geometrie_ecran_active "$mon" || true)
 
   if [[ "$x" =~ ^-?[0-9]+$ ]] && [[ "$w" =~ ^[0-9]+$ ]] && (( w > 0 )); then
@@ -705,8 +571,7 @@ x_fin_ecran_actif() {
 }
 
 x_ecran_actif() {
-  local mon="$1"
-  local x y w h
+  local mon="$1" x y w h
   read -r x y w h < <(geometrie_ecran_active "$mon" || true)
 
   if [[ "$x" =~ ^-?[0-9]+$ ]]; then
@@ -717,9 +582,7 @@ x_ecran_actif() {
 }
 
 ecran_actif_a_partir_de_x() {
-  local mon="$1"
-  local min_x="$2"
-  local pos_x
+  local mon="$1" min_x="$2" pos_x
 
   [[ "$min_x" =~ ^-?[0-9]+$ ]] || return 1
   pos_x="$(x_ecran_actif "$mon" || true)"
@@ -728,9 +591,7 @@ ecran_actif_a_partir_de_x() {
 }
 
 ecrans_se_chevauchent() {
-  local mon_a="$1"
-  local mon_b="$2"
-  local ax ay aw ah bx by bw bh
+  local mon_a="$1" mon_b="$2" ax ay aw ah bx by bw bh
 
   read -r ax ay aw ah < <(geometrie_ecran_active "$mon_a" || true)
   read -r bx by bw bh < <(geometrie_ecran_active "$mon_b" || true)
@@ -746,23 +607,18 @@ ecrans_se_chevauchent() {
 }
 
 corriger_chevauchement_etendu() {
-  local mon_externe="$1"
-  local bord_droit pos_externe
+  local mon_externe="$1" bord_droit pos_externe
 
   [[ -n "$mon_externe" ]] || return 0
-  if ! ecrans_se_chevauchent "$ECRAN_PORTABLE" "$mon_externe"; then
-    return 0
-  fi
+  if ! ecrans_se_chevauchent "$ECRAN_PORTABLE" "$mon_externe"; then return 0; fi
 
   bord_droit="$(x_fin_ecran_actif "$ECRAN_PORTABLE" || true)"
-  if [[ ! "$bord_droit" =~ ^-?[0-9]+$ ]]; then
-    bord_droit="$(largeur_ecran "$ECRAN_PORTABLE")"
-  fi
+  if [[ ! "$bord_droit" =~ ^-?[0-9]+$ ]]; then bord_droit="$(largeur_ecran "$ECRAN_PORTABLE")"; fi
   [[ "$bord_droit" =~ ^-?[0-9]+$ ]] || bord_droit=1920
   pos_externe="${bord_droit}x${POSITION_EXTERNE_OUVERT_Y}"
 
   journaliser "correction chevauchement: $ECRAN_PORTABLE vs $mon_externe -> $pos_externe"
-  hypr_monitor_set "$mon_externe,highrr,${pos_externe},1" >/dev/null 2>&1 || true
+  hypr_monitor_set "$mon_externe,highres,${pos_externe},1" >/dev/null 2>&1 || true
   sleep 0.10
 }
 
@@ -783,8 +639,7 @@ sauvegarder_workspaces_portable() {
 }
 
 restaurer_workspaces_portable() {
-  local restored=0
-  local ws
+  local restored=0 ws
 
   if [[ -f "$FICHIER_WORKSPACES_PORTABLE" ]]; then
     while read -r ws; do
@@ -794,37 +649,24 @@ restaurer_workspaces_portable() {
     done < "$FICHIER_WORKSPACES_PORTABLE"
   fi
 
-  if [[ "$restored" -eq 0 ]]; then
-    hypr_ws_move 10 "$ECRAN_PORTABLE" || true
-  fi
+  if [[ "$restored" -eq 0 ]]; then hypr_ws_move 10 "$ECRAN_PORTABLE" || true; fi
 }
 
 appliquer_workspaces_etendu_dedies() {
-  local mon_externe="$1"
-  local ws
+  local mon_externe="$1" ws
 
-  if [[ -z "$mon_externe" ]]; then
-    return 0
-  fi
+  if [[ -z "$mon_externe" ]]; then return 0; fi
 
   # Mode etendu : workspaces 1-5 sur l'ecran interne, 6-10 sur l'ecran externe
-  for ws in 1 2 3 4 5; do
-    hypr_ws_move "$ws" "$ECRAN_PORTABLE" || true
-  done
-  for ws in 6 7 8 9 10; do
-    hypr_ws_move "$ws" "$mon_externe" || true
-  done
+  for ws in 1 2 3 4 5; do hypr_ws_move "$ws" "$ECRAN_PORTABLE" || true; done
+  for ws in 6 7 8 9 10; do hypr_ws_move "$ws" "$mon_externe" || true; done
 }
 
 deplacer_workspaces_portable_vers_externe() {
   local mon_externe="$1"
-  if [[ -z "$mon_externe" ]]; then
-    return 0
-  fi
+  if [[ -z "$mon_externe" ]]; then return 0; fi
 
-  if ! command -v jq >/dev/null 2>&1; then
-    return 0
-  fi
+  if ! command -v jq >/dev/null 2>&1; then return 0; fi
 
   {
     hyprctl -j workspaces 2>/dev/null \
@@ -842,13 +684,9 @@ deplacer_workspaces_portable_vers_externe() {
 
 deplacer_fenetres_portable_vers_externe() {
   local mon_externe="$1"
-  if [[ -z "$mon_externe" ]]; then
-    return 0
-  fi
+  if [[ -z "$mon_externe" ]]; then return 0; fi
 
-  if ! command -v jq >/dev/null 2>&1; then
-    return 0
-  fi
+  if ! command -v jq >/dev/null 2>&1; then return 0; fi
 
   hyprctl -j clients 2>/dev/null \
     | jq -r --arg mon "$ECRAN_PORTABLE" '
@@ -864,31 +702,25 @@ deplacer_fenetres_portable_vers_externe() {
 }
 
 desactiver_externes_sauf() {
-  local keep="$1"
-  local mon
+  local keep="$1" mon
 
   while read -r mon; do
     [[ -n "$mon" ]] || continue
-    if [[ "$mon" == "$keep" ]]; then
-      continue
-    fi
+    if [[ "$mon" == "$keep" ]]; then continue; fi
     hypr_monitor_set "$mon,disable" >/dev/null 2>&1 || true
   done < <(liste_ecrans_externes_tous)
 }
 
 appliquer_mode_externe_seul() {
-  local mon_externe="$1"
-  local pos_externe_sure_x pos_externe_sure i mode_ok=0
-  if [[ -z "$mon_externe" ]]; then
-    return 1
-  fi
+  local mon_externe="$1" pos_externe_sure_x pos_externe_sure i mode_ok=0
+  if [[ -z "$mon_externe" ]]; then return 1; fi
 
   pos_externe_sure_x="${POSITION_EXTERNE_SAFE_X:-1920}"
   [[ "$pos_externe_sure_x" =~ ^[0-9]+$ ]] || pos_externe_sure_x=1920
   pos_externe_sure="${pos_externe_sure_x}x${POSITION_EXTERNE_OUVERT_Y}"
 
   # 1) L'externe d'abord : allumé, sans miroir, loin du portable. Tant qu'il ne répond pas, le portable n'est JAMAIS éteint.
-  if ! hypr_monitor_set "$mon_externe,highrr,${pos_externe_sure},1"; then
+  if ! hypr_monitor_set "$mon_externe,highres,${pos_externe_sure},1"; then
     journaliser "externe-seul abandonne: regle refusee pour $mon_externe, portable conserve"
     return 1
   fi
@@ -900,9 +732,7 @@ appliquer_mode_externe_seul() {
 
   # 2) Bureaux et fenêtres du portable vers l'externe (liste retenue seulement si le portable est encore allumé : un second
   #    clic sur « externe seul » écrasait avant la liste par une liste vide), puis le portable s'éteint.
-  if ! portable_desactive; then
-    sauvegarder_workspaces_portable
-  fi
+  if ! portable_desactive; then sauvegarder_workspaces_portable; fi
   deplacer_workspaces_portable_vers_externe "$mon_externe"
   deplacer_fenetres_portable_vers_externe "$mon_externe"
   desactiver_externes_sauf "$mon_externe"
@@ -912,7 +742,7 @@ appliquer_mode_externe_seul() {
   # 3) Portable éteint : l'externe prend l'origine.
   for i in $(seq 1 6); do
     if portable_desactive; then
-      hypr_monitor_set "$mon_externe,highrr,0x0,1" >/dev/null 2>&1 || true
+      hypr_monitor_set "$mon_externe,highres,0x0,1" >/dev/null 2>&1 || true
     else
       forcer_desactivation_portable >/dev/null 2>&1 || true
     fi
@@ -977,9 +807,7 @@ appliquer_mode_interne_seul() {
 
   # Le portable est rallumé AVANT d'éteindre les externes. Avant, on éteignait tout puis on rallumait : pendant ce laps, plus
   # aucun écran et Hyprland basculait bureaux et fenêtres sur la sortie de secours FALLBACK.
-  if portable_desactive; then
-    prepositionner_externes_pour_ouverture
-  fi
+  if portable_desactive; then prepositionner_externes_pour_ouverture; fi
   hypr_monitor_set "$ECRAN_PORTABLE,preferred,${POSITION_PORTABLE_OUVERT},1" >/dev/null 2>&1 || true
   hypr_dpms_on "$ECRAN_PORTABLE" || true
   capot_wait_until 2 0.05 ecran_present "$ECRAN_PORTABLE" >/dev/null 2>&1 || true
@@ -999,18 +827,15 @@ appliquer_mode_interne_seul() {
 
 appliquer_mode_etendu() {
   effacer_marqueur_externe_seul
-  local mon_externe="$1"
-  local pos_externe bord_droit pos_externe_sure_x i
-  if [[ -z "$mon_externe" ]]; then
-    return 1
-  fi
+  local mon_externe="$1" pos_externe bord_droit pos_externe_sure_x i
+  if [[ -z "$mon_externe" ]]; then return 1; fi
 
   pos_externe_sure_x="${POSITION_EXTERNE_SAFE_X:-1920}"
   [[ "$pos_externe_sure_x" =~ ^[0-9]+$ ]] || pos_externe_sure_x=1920
 
   # 1) L'externe d'abord, loin du portable, allumé et sans miroir : le portable peut ensuite se rallumer sans chevauchement.
   prepositionner_externes_pour_ouverture
-  hypr_monitor_set "$mon_externe,highrr,${pos_externe_sure_x}x${POSITION_EXTERNE_OUVERT_Y},1" >/dev/null 2>&1 || true
+  hypr_monitor_set "$mon_externe,highres,${pos_externe_sure_x}x${POSITION_EXTERNE_OUVERT_Y},1" >/dev/null 2>&1 || true
   hypr_dpms_on "$mon_externe" || true
   capot_wait_until 3 0.05 ecran_actif_a_partir_de_x "$mon_externe" "$pos_externe_sure_x" || true
 
@@ -1024,16 +849,14 @@ appliquer_mode_etendu() {
   [[ "$bord_droit" =~ ^-?[0-9]+$ ]] || bord_droit="$(largeur_ecran "$ECRAN_PORTABLE")"
   [[ "$bord_droit" =~ ^-?[0-9]+$ ]] || bord_droit=1920
   pos_externe="${bord_droit}x${POSITION_EXTERNE_OUVERT_Y}"
-  hypr_monitor_set "$mon_externe,highrr,${pos_externe},1" >/dev/null 2>&1 || true
+  hypr_monitor_set "$mon_externe,highres,${pos_externe},1" >/dev/null 2>&1 || true
 
   # 4) Vérification bornée (au lieu de réessayer à l'aveugle).
   for i in 1 2 3 4 5; do
-    if capot_wait_until 1 0.08 mode_etendu_actif "$mon_externe"; then
-      return 0
-    fi
+    if capot_wait_until 1 0.08 mode_etendu_actif "$mon_externe"; then return 0; fi
     journaliser "mode etendu non confirme, nouvel essai $i ($mon_externe)"
     hypr_monitor_set "$ECRAN_PORTABLE,preferred,${POSITION_PORTABLE_OUVERT},1" >/dev/null 2>&1 || true
-    hypr_monitor_set "$mon_externe,highrr,${pos_externe},1" >/dev/null 2>&1 || true
+    hypr_monitor_set "$mon_externe,highres,${pos_externe},1" >/dev/null 2>&1 || true
     hypr_dpms_on "$ECRAN_PORTABLE" || true
     hypr_dpms_on "$mon_externe" || true
     corriger_chevauchement_etendu "$mon_externe"
@@ -1047,9 +870,7 @@ reveiller_interne_robuste() {
   local i mon_externe pos_externe pos_externe_sure_x
 
   # Déjà allumé : rien à réveiller. (Avant, la boucle tournait quand même et démontait le miroir ou rallumait l'externe pour rien.)
-  if ! portable_desactive; then
-    return 0
-  fi
+  if ! portable_desactive; then return 0; fi
 
   pos_externe_sure_x="${POSITION_EXTERNE_SAFE_X:-1920}"
   [[ "$pos_externe_sure_x" =~ ^[0-9]+$ ]] || pos_externe_sure_x=1920
@@ -1059,7 +880,7 @@ reveiller_interne_robuste() {
     prepositionner_externes_pour_ouverture
     mon_externe="$(ecran_externe_principal_actif || true)"
     if [[ -n "$mon_externe" ]]; then
-      hypr_monitor_set "$mon_externe,highrr,${pos_externe},1" >/dev/null 2>&1 || true
+      hypr_monitor_set "$mon_externe,highres,${pos_externe},1" >/dev/null 2>&1 || true
       capot_wait_until 2 0.05 ecran_actif_a_partir_de_x "$mon_externe" "$pos_externe_sure_x" || true
     fi
 
@@ -1070,21 +891,16 @@ reveiller_interne_robuste() {
     centrer_curseur_sur_ecran "$ECRAN_PORTABLE"
     sleep 0.12
 
-    if ! portable_desactive; then
-      return 0
-    fi
+    if ! portable_desactive; then return 0; fi
   done
 
   return 1
 }
 
 hard_lock_curseur_externe() {
-  local mon_externe="$1"
-  local duree="${2:-$GARDE_CURSEUR_SECONDES}"
+  local mon_externe="$1" duree="${2:-$GARDE_CURSEUR_SECONDES}"
 
-  if [[ -z "$mon_externe" ]]; then
-    return 0
-  fi
+  if [[ -z "$mon_externe" ]]; then return 0; fi
 
   arreter_hard_lock_curseur
 
@@ -1093,35 +909,25 @@ hard_lock_curseur_externe() {
     local debut now deadline tick illimite=0
 
     [[ "$duree" =~ ^[0-9]+$ ]] || duree="$GARDE_CURSEUR_SECONDES"
-    if (( duree <= 0 )); then
-      illimite=1
-    fi
+    if (( duree <= 0 )); then illimite=1; fi
     debut="$(date +%s)"
     deadline=$((debut + duree))
     tick=0
     centrer_curseur_sur_ecran "$mon_externe"
 
     while true; do
-      if execution_perimee; then
-        break
-      fi
+      if execution_perimee; then break; fi
 
       if ! ecran_present "$mon_externe"; then
         mon_externe="$(ecran_externe_principal_actif || true)"
-        if [[ -z "$mon_externe" ]]; then
-          break
-        fi
+        if [[ -z "$mon_externe" ]]; then break; fi
       fi
 
       # Si le capot est rouvert, on arrete immediatement le verrou curseur.
-      if [[ "$(etat_capot)" != "closed" ]]; then
-        break
-      fi
+      if [[ "$(etat_capot)" != "closed" ]]; then break; fi
 
       now="$(date +%s)"
-      if (( illimite == 0 && now >= deadline )); then
-        break
-      fi
+      if (( illimite == 0 && now >= deadline )); then break; fi
 
       # Hard lock non agressif: evite les commandes Hyprland en boucle quand
       # l'etat est deja bon.
@@ -1163,19 +969,7 @@ capot_est_ouvert_ou_inconnu() {
   esac
 }
 
-attendre_capot_ouvert() {
-  capot_wait_until "$LID_OPEN_WAIT_SECS" 0.20 capot_est_ouvert_ou_inconnu
-}
-
-sorties_actives_triees_csv() {
-  local monitors_json
-  if ! command -v jq >/dev/null 2>&1 || ! monitors_json="$(hypr_monitors_json 2>/dev/null)"; then
-    sorties_actives_csv | tr ',' '\n' | sed '/^$/d' | sort -u | paste -sd',' -
-    return 0
-  fi
-
-  printf '%s\n' "$monitors_json" | hypr_sorted_outputs_csv_from_json
-}
+attendre_capot_ouvert() { capot_wait_until "$LID_OPEN_WAIT_SECS" 0.20 capot_est_ouvert_ou_inconnu; }
 
 rafraichir_wallpaper_statique() {
   local raison="${1:-capot}"
@@ -1191,9 +985,7 @@ rafraichir_wallpaper_statique() {
   (
     exec 9>&- 2>/dev/null || true
     _wall_lock_dir="${WALLPAPER_REFRESH_LOCK}.d"
-    if ! mkdir "$_wall_lock_dir" 2>/dev/null; then
-      exit 0
-    fi
+    if ! mkdir "$_wall_lock_dir" 2>/dev/null; then exit 0; fi
     trap 'rmdir "$_wall_lock_dir" >/dev/null 2>&1 || true' EXIT
     if command -v capot_dry_run_enabled >/dev/null 2>&1 && capot_dry_run_enabled; then
       journaliser "[DRY-RUN] wallpaper statique ($raison)"
@@ -1236,8 +1028,7 @@ rafraichir_fond_differe() {
 }
 
 choisir_sink_pactl() {
-  local mode="$1"
-  local sinks
+  local mode="$1" sinks
   local regex_ext='hdmi|displayport|dp-|monitor|msi|samsung|lg|dell'
 
   sinks="$(pactl list short sinks 2>/dev/null | awk '{print $2}')"
@@ -1289,12 +1080,9 @@ choisir_sink_wpctl() {
 }
 
 basculer_audio() {
-  local mode="$1"
-  local sink=""
+  local mode="$1" sink=""
 
-  if [[ "$AUDIO_AUTO_SWITCH" != "1" ]]; then
-    return 0
-  fi
+  if [[ "$AUDIO_AUTO_SWITCH" != "1" ]]; then return 0; fi
 
   if [[ -x "$AUDIO_SWITCH_SCRIPT" ]]; then
     if "$AUDIO_SWITCH_SCRIPT" auto >/dev/null 2>&1; then
@@ -1329,9 +1117,7 @@ verrouiller_session() {
     return 0
   fi
 
-  if command -v loginctl >/dev/null 2>&1; then
-    loginctl lock-session >/dev/null 2>&1 || true
-  fi
+  if command -v loginctl >/dev/null 2>&1; then loginctl lock-session >/dev/null 2>&1 || true; fi
 }
 
 suspendre_apres_delai() {
@@ -1340,21 +1126,15 @@ suspendre_apres_delai() {
     exec 9>&- 2>/dev/null || true
     sleep "$delai"
 
-    if execution_perimee; then
-      exit 0
-    fi
+    if execution_perimee; then exit 0; fi
 
-    if [[ "$(etat_capot)" != "closed" ]]; then
-      exit 0
-    fi
+    if [[ "$(etat_capot)" != "closed" ]]; then exit 0; fi
 
     # « Garder éveillé » (île, Super+Alt+T) ou une autre appli qui bloque la
     # veille (transfert, export…) : capot fermé = écran verrouillé seulement,
     # pas de veille. Avant, la veille était tentée quand même.
     local flags="${XDG_STATE_HOME:-$HOME/.local/state}/dynamique-island/flags.json"
-    if [[ "$(jq -r '.keepAwake // false' "$flags" 2>/dev/null)" == "true" ]]; then
-      exit 0
-    fi
+    if [[ "$(jq -r '.keepAwake // false' "$flags" 2>/dev/null)" == "true" ]]; then exit 0; fi
     if systemd-inhibit --list --no-legend 2>/dev/null \
         | awk '$1 != "NetworkManager" && /block/ && /sleep/ && !/handle-lid-switch|handle-power-key/' | grep -q .; then
       exit 0
@@ -1385,8 +1165,7 @@ valider_intervalle_decimal() {
 }
 
 valeur_config_normalisee() {
-  local cle="$1"
-  local valeur_brute="$2"
+  local cle="$1" valeur_brute="$2"
   local v="$valeur_brute"
 
   case "$cle" in
@@ -1404,9 +1183,7 @@ valeur_config_normalisee() {
       esac
       printf '%s\n' "$v"
       ;;
-    AUDIO_AUTO_SWITCH|LOCK_SANS_EXTERNE|SUSPEND_SANS_EXTERNE|LID_OPEN_ULTRA_SIMPLE|CAPOT_SILENT)
-      normaliser_bool "$v"
-      ;;
+    AUDIO_AUTO_SWITCH|LOCK_SANS_EXTERNE|SUSPEND_SANS_EXTERNE|LID_OPEN_ULTRA_SIMPLE|CAPOT_SILENT) normaliser_bool "$v" ;;
     SUSPEND_DELAY_SECS|GARDE_CURSEUR_SECONDES|WATCHDOG_ESSAIS|ACTION_DEBOUNCE_SECS|LID_OPEN_WAIT_SECS)
       [[ "$v" =~ ^[0-9]+$ ]] || return 1
       printf '%s\n' "$v"
@@ -1415,22 +1192,15 @@ valeur_config_normalisee() {
       valider_intervalle_decimal "$v" || return 1
       printf '%s\n' "$v"
       ;;
-    *)
-      return 1
-      ;;
+    *) return 1 ;;
   esac
 }
 
 ligne_config_formatee() {
-  local cle="$1"
-  local valeur="$2"
+  local cle="$1" valeur="$2"
   case "$cle" in
-    LID_CLOSE_MODE|LID_OPEN_MODE)
-      printf '%s="%s"\n' "$cle" "$valeur"
-      ;;
-    *)
-      printf '%s=%s\n' "$cle" "$valeur"
-      ;;
+    LID_CLOSE_MODE|LID_OPEN_MODE) printf '%s="%s"\n' "$cle" "$valeur" ;;
+    *) printf '%s=%s\n' "$cle" "$valeur" ;;
   esac
 }
 
@@ -1479,10 +1249,7 @@ EOF
 }
 
 config_set() {
-  local cle="$1"
-  local valeur_brute="$2"
-  local valeur=""
-  local ligne=""
+  local cle="$1" valeur_brute="$2" valeur="" ligne=""
 
   valeur="$(valeur_config_normalisee "$cle" "$valeur_brute")" || {
     printf 'Valeur invalide pour %s: %s\n' "$cle" "$valeur_brute" >&2
@@ -1504,14 +1271,10 @@ config_set() {
 }
 
 gerer_commande_config() {
-  local op="${2:-get}"
-  local cle="${3:-}"
-  local valeur="${4:-}"
+  local op="${2:-get}" cle="${3:-}" valeur="${4:-}"
 
   case "$op" in
-    get)
-      config_get "$cle"
-      ;;
+    get) config_get "$cle" ;;
     set)
       if [[ -z "$cle" || -z "$valeur" ]]; then
         printf 'Usage: %s config set CLE VALEUR\n' "$0" >&2
@@ -1576,9 +1339,7 @@ watchdog_bilan() {
 }
 
 lancer_watchdog_post_action() {
-  local action="$1"
-  local mode="$2"
-  local cible="$3"
+  local action="$1" mode="$2" cible="$3"
 
   (
     exec 9>&- 2>/dev/null || true
@@ -1587,9 +1348,7 @@ lancer_watchdog_post_action() {
     local i
     for i in $(seq 1 "$WATCHDOG_ESSAIS"); do
       # Une exécution plus récente a pris la main : on s'efface (elle a son propre watchdog).
-      if execution_perimee; then
-        break
-      fi
+      if execution_perimee; then break; fi
       corriger_sous_verrou watchdog_corriger "$action" "$mode" "$cible" "$i"
       sleep "$WATCHDOG_INTERVAL"
     done
@@ -1602,9 +1361,7 @@ rattraper_ouverture_corps() {
   hypr_monitor_set "$ECRAN_PORTABLE,preferred,${POSITION_PORTABLE_OUVERT},1" >/dev/null 2>&1 || true
   hypr_dpms_on "$ECRAN_PORTABLE" || true
   mon_externe="$(ecran_externe_principal_actif || true)"
-  if [[ -n "$mon_externe" ]]; then
-    corriger_chevauchement_etendu "$mon_externe"
-  fi
+  if [[ -n "$mon_externe" ]]; then corriger_chevauchement_etendu "$mon_externe"; fi
   restaurer_workspaces_portable
   appliquer_workspaces_etendu_dedies "$mon_externe"
 }
@@ -1619,9 +1376,7 @@ rattraper_ouverture_portable() {
 }
 
 afficher_statut() {
-  local cible_externe
-  local sorties
-  local curseur_pid=""
+  local cible_externe sorties curseur_pid=""
 
   cible_externe="$(ecran_externe_principal || true)"
   sorties="$(sorties_actives_csv 2>/dev/null || true)"
@@ -1652,9 +1407,7 @@ reinitialiser_etat() {
     "$FICHIER_WORKSPACE_ACTIF" \
     "$FICHIER_TRANSITION_EPOCH"
 
-  if ! mode_silencieux; then
-    notifier "Capot" "État réinitialisé"
-  fi
+  if ! mode_silencieux; then notifier "Capot" "État réinitialisé"; fi
   journaliser "etat reinitialise"
 }
 
@@ -1667,10 +1420,7 @@ USAGE
 }
 
 main() {
-  local force=0
-  local cible_externe=""
-  local toggle_last_action=""
-  local statut=0
+  local force=0 cible_externe="" toggle_last_action="" statut=0
 
   charger_configuration
 
@@ -1683,9 +1433,7 @@ main() {
       afficher_statut
       exit 0
       ;;
-    reset)
-      ACTION="reset"
-      ;;
+    reset) ACTION="reset" ;;
     forcer-fermer|force-close)
       ACTION="fermer"
       force=1
@@ -1694,15 +1442,9 @@ main() {
       ACTION="ouvrir"
       force=1
       ;;
-    toggle|basculer)
-      ACTION="toggle"
-      ;;
-    fermer|close)
-      ACTION="fermer"
-      ;;
-    ouvrir|open)
-      ACTION="ouvrir"
-      ;;
+    toggle|basculer) ACTION="toggle" ;;
+    fermer|close) ACTION="fermer" ;;
+    ouvrir|open) ACTION="ouvrir" ;;
     *)
       usage >&2
       exit 1
@@ -1722,12 +1464,8 @@ main() {
   if [[ "$ACTION" == "toggle" ]]; then
     toggle_last_action="$(derniere_action_capot)"
     case "$toggle_last_action" in
-      fermer)
-        ACTION="ouvrir"
-        ;;
-      ouvrir)
-        ACTION="fermer"
-        ;;
+      fermer) ACTION="ouvrir" ;;
+      ouvrir) ACTION="fermer" ;;
       *)
         cible_externe="$(ecran_externe_principal_actif || true)"
         if [[ -n "$cible_externe" ]] && mode_externe_seul_actif "$cible_externe"; then
@@ -1752,9 +1490,7 @@ main() {
   case "$ACTION" in
     fermer)
       arreter_hard_lock_curseur
-      if action_trop_rapprochee "fermer" "$force"; then
-        exit 0
-      fi
+      if action_trop_rapprochee "fermer" "$force"; then exit 0; fi
       declarer_execution
       sauvegarder_workspace_actif
 
@@ -1765,9 +1501,7 @@ main() {
 
       if [[ "$MODE_FERMETURE" == "externe-seul" && -n "$cible_externe" ]]; then
         memoriser_mode_voulu "externe-seul" "$cible_externe"
-        if ! mode_silencieux; then
-          lancer_transition_capot "fermer"
-        fi
+        if ! mode_silencieux; then lancer_transition_capot "fermer"; fi
 
         appliquer_mode_externe_seul "$cible_externe" || statut=1
         hard_lock_curseur_externe "$cible_externe" "$GARDE_CURSEUR_SECONDES"
@@ -1782,9 +1516,7 @@ main() {
         fi
         lancer_watchdog_post_action "fermer" "externe-seul" "$cible_externe"
 
-        if ! mode_silencieux; then
-          notifier_apres_delai 0.5 "" "$(message_etat "externe-seul" "$cible_externe")"
-        fi
+        if ! mode_silencieux; then notifier_apres_delai 0.5 "" "$(message_etat "externe-seul" "$cible_externe")"; fi
       else
         memoriser_mode_voulu "interne-seul" "$cible_externe"
         appliquer_mode_interne_seul || statut=1
@@ -1793,16 +1525,10 @@ main() {
         restaurer_workspace_actif_differe
         lancer_watchdog_post_action "fermer" "interne-seul" ""
 
-        if [[ "$LOCK_SANS_EXTERNE" == "1" ]]; then
-          verrouiller_session
-        fi
-        if [[ "$SUSPEND_SANS_EXTERNE" == "1" ]]; then
-          suspendre_apres_delai "$SUSPEND_DELAY_SECS"
-        fi
+        if [[ "$LOCK_SANS_EXTERNE" == "1" ]]; then verrouiller_session; fi
+        if [[ "$SUSPEND_SANS_EXTERNE" == "1" ]]; then suspendre_apres_delai "$SUSPEND_DELAY_SECS"; fi
 
-        if ! mode_silencieux; then
-          notifier_apres_delai 0.2 "" "$(message_etat "interne-seul" "$ECRAN_PORTABLE")"
-        fi
+        if ! mode_silencieux; then notifier_apres_delai 0.2 "" "$(message_etat "interne-seul" "$ECRAN_PORTABLE")"; fi
       fi
       ;;
 
@@ -1820,15 +1546,11 @@ main() {
         fi
       fi
 
-      if action_trop_rapprochee "ouvrir" "$force"; then
-        exit 0
-      fi
+      if action_trop_rapprochee "ouvrir" "$force"; then exit 0; fi
       declarer_execution
 
       # Le portable d'abord : s'il était éteint (externe seul), l'écran revient sans attendre la recherche de l'externe.
-      if [[ "$LID_OPEN_ULTRA_SIMPLE" == "1" ]]; then
-        reveiller_interne_robuste || true
-      fi
+      if [[ "$LID_OPEN_ULTRA_SIMPLE" == "1" ]]; then reveiller_interne_robuste || true; fi
 
       # Écran externe : allumé, sinon branché mais éteint, sinon quelques secondes d'attente (jamais pour « portable seul »).
       if [[ "$MODE_OUVERTURE" == "interne-seul" ]]; then
@@ -1838,9 +1560,7 @@ main() {
       fi
 
       # Lance la transition pour couvrir le flash visuel
-      if ! mode_silencieux; then
-        lancer_transition_capot "ouvrir"
-      fi
+      if ! mode_silencieux; then lancer_transition_capot "ouvrir"; fi
 
       if [[ -n "$cible_externe" ]]; then
         case "$MODE_OUVERTURE" in
@@ -1858,9 +1578,7 @@ main() {
             restaurer_workspace_actif
             restaurer_workspace_actif_differe
             lancer_watchdog_post_action "ouvrir" "etendu" "$cible_externe"
-            if ! mode_silencieux; then
-              notifier "" "$(message_etat "etendu" "$cible_externe")"
-            fi
+            if ! mode_silencieux; then notifier "" "$(message_etat "etendu" "$cible_externe")"; fi
             ;;
           *)
             memoriser_mode_voulu "interne-seul" "$cible_externe"
@@ -1868,9 +1586,7 @@ main() {
             restaurer_workspace_actif
             restaurer_workspace_actif_differe
             lancer_watchdog_post_action "ouvrir" "interne-seul" ""
-            if ! mode_silencieux; then
-              notifier "" "$(message_etat "interne-seul" "$ECRAN_PORTABLE")"
-            fi
+            if ! mode_silencieux; then notifier "" "$(message_etat "interne-seul" "$ECRAN_PORTABLE")"; fi
             ;;
         esac
       else
@@ -1879,9 +1595,7 @@ main() {
         restaurer_workspace_actif
         restaurer_workspace_actif_differe
         lancer_watchdog_post_action "ouvrir" "interne-seul" ""
-        if ! mode_silencieux; then
-          notifier "" "$(message_etat "interne-seul" "$ECRAN_PORTABLE")"
-        fi
+        if ! mode_silencieux; then notifier "" "$(message_etat "interne-seul" "$ECRAN_PORTABLE")"; fi
       fi
 
       basculer_audio "auto"
