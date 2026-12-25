@@ -21,13 +21,7 @@ puis réappliquée là où la vidéo se trouve maintenant.
         service : restore au démarrage, puis à chaque fichier arrivé/déplacé
         (inotify sur Téléchargements et Vidéos), et toutes les 30 min partout.
 """
-import hashlib
-import json
-import os
-import subprocess
-import sys
-import threading
-import time
+import hashlib, json, os, subprocess, sys, threading, time
 
 HOME = os.path.expanduser("~")
 DB = os.path.join(os.environ.get("XDG_STATE_HOME", HOME + "/.local/state"), "video-marks.json")
