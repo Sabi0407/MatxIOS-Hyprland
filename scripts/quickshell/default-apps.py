@@ -8,11 +8,7 @@
 Les associations passent par xdg-mime (écrit ~/.config/mimeapps.list) ; le
 terminal par ~/.config/xdg-terminals.list (lu par xdg-terminal-exec).
 """
-import configparser
-import json
-import os
-import subprocess
-import sys
+import configparser, json, os, subprocess, sys
 
 HOME = os.path.expanduser("~")
 APP_DIRS = [os.path.join(HOME, ".local/share/applications"), "/usr/share/applications",
