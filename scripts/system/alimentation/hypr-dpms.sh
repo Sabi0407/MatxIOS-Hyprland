@@ -14,4 +14,3 @@ if [[ -n "$MONITOR" ]]; then
 else
     hyprctl eval "hl.dispatch(hl.dsp.dpms({ action = \"${STATE}\" }))"
 fi
-
