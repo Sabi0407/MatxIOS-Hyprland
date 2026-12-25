@@ -45,6 +45,9 @@ Singleton {
     property string current: ""
     property bool pending: false
 
+    /** Heure (epoch, s) du début du dernier rafraîchissement complet : warm() compare le dossier à cette heure-là. */
+    property real snapshotAt: 0
+
     /**
      * True while a refresh pipeline is in flight (thumbs → listing → state).
      * The wallpaper strip's refresh control spins while it is set, then snaps
@@ -86,6 +89,7 @@ Singleton {
             return;
         }
         refreshing = true;
+        snapshotAt = Math.floor(Date.now() / 1000);
         /**
          * Re-resolve the folder first when autodetect is in play: it only runs
          * inside wallpaper.sh, so a shell restart used to leave the strip on
@@ -130,16 +134,24 @@ Singleton {
             return;
         warmRequested = true;
         // Échoue (donc déclenche un refresh complet) si la vignette du plus
-        // récent manque OU si un fichier plus récent que lui existe déjà dans
-        // le dossier — sans ce second test, un fond déposé après l'ouverture
-        // précédente restait invisible tant qu'on ne cliquait pas "refresh" à
-        // la main, badge "Nouveau" ou pas.
+        // récent manque OU si le dossier a bougé depuis le dernier refresh :
+        // un dossier (ou sous-dossier) modifié depuis = fichier ajouté,
+        // renommé ou supprimé ; une image modifiée depuis = réécrite sur
+        // place. Avant (25/12/2026), on cherchait seulement une image plus
+        // récente que la plus récente de la liste : un renommage, une
+        // suppression faite ailleurs ou une image ajoutée avec une date
+        // ancienne (restaurée de la corbeille, copiée avec sa date) restait
+        // invisible tant qu'on ne cliquait pas "refresh" à la main.
+        if (root.snapshotAt <= 0) {
+            refresh();
+            return;
+        }
         probeProc.command = ["sh", "-c",
             "[ -s \"$1\" ] || exit 1; "
-            + "find -L \"$2\" -newermt \"@$3\" -type f "
-            + "\\( -iname '*.jpg' -o -iname '*.png' -o -iname '*.webp' \\) "
+            + "find -L \"$2\" -newermt \"@$3\" \\( -type d -o -type f "
+            + "\\( -iname '*.jpg' -o -iname '*.png' -o -iname '*.webp' \\) \\) "
             + "-print -quit | grep -q . && exit 1; exit 0",
-            "_", entries[0].thumb, root.wpDir, String(entries[0].mtime)];
+            "_", entries[0].thumb, root.wpDir, String(root.snapshotAt)];
         probeProc.running = true;
     }
 
