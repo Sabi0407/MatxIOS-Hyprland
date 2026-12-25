@@ -1,12 +1,7 @@
 #!/usr/bin/env python3
 # Couleur vive dominante d'une pochette (adresse web ou fichier), pour l'accent de l'île pendant la lecture.
 """album-color.py URL → #rrggbb, ou rien si la pochette n'a pas de couleur franche."""
-import colorsys
-import re
-import subprocess
-import sys
-import urllib.parse
-import urllib.request
+import colorsys, re, subprocess, sys, urllib.parse, urllib.request
 
 
 def pixels(url):
