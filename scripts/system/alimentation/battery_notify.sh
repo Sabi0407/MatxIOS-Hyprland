@@ -39,9 +39,7 @@ is_ac_power_online() {
         [ -e "$ac_path/online" ] || continue
         local online
         online=$(cat "$ac_path/online" 2>/dev/null)
-        if [ "$online" = "1" ]; then
-            return 0
-        fi
+        if [ "$online" = "1" ]; then return 0; fi
     done
     return 1
 }
@@ -76,13 +74,10 @@ format_duration_seconds() {
 }
 
 build_notification_message() {
-    local capacity=$1
-    local time_remaining=$2
+    local capacity=$1 time_remaining=$2
 
     local message="${capacity}%"
-    if [ -n "$time_remaining" ]; then
-        message+=" - ${time_remaining}"
-    fi
+    if [ -n "$time_remaining" ]; then message+=" - ${time_remaining}"; fi
     echo "$message"
 }
 
@@ -93,17 +88,13 @@ CHARGE_LIMIT_PCT="${CHARGE_LIMIT_PCT:-85}"
 acquire_lock() {
     if command -v flock >/dev/null 2>&1; then
         exec 9>"$LOCK_FILE"
-        if ! flock -n 9; then
-            exit 0
-        fi
+        if ! flock -n 9; then exit 0; fi
         return 0
     fi
     if [ -f "$PID_FILE" ]; then
         local existing_pid
         existing_pid=$(cat "$PID_FILE" 2>/dev/null || true)
-        if [ -n "$existing_pid" ] && kill -0 "$existing_pid" 2>/dev/null; then
-            exit 0
-        fi
+        if [ -n "$existing_pid" ] && kill -0 "$existing_pid" 2>/dev/null; then exit 0; fi
     fi
     echo $$ > "$PID_FILE"
     trap 'rm -f "$PID_FILE"; exit 0' EXIT INT TERM
@@ -122,17 +113,12 @@ fi
 
 # Fonction pour vérifier si une notification a été envoyée récemment
 check_cooldown() {
-    local battery_id=$1
-    local cooldown_window=${2:-$NOTIFICATION_COOLDOWN}
+    local battery_id=$1 cooldown_window=${2:-$NOTIFICATION_COOLDOWN}
     local cooldown_file="${XDG_RUNTIME_DIR:-/tmp}/battery_notify_${battery_id}_cooldown"
 
-    if ! [[ "$cooldown_window" =~ ^[0-9]+$ ]]; then
-        cooldown_window="$NOTIFICATION_COOLDOWN"
-    fi
-    if ! [[ "$cooldown_window" =~ ^[0-9]+$ ]]; then
-        cooldown_window=300
-    fi
-    
+    if ! [[ "$cooldown_window" =~ ^[0-9]+$ ]]; then cooldown_window="$NOTIFICATION_COOLDOWN"; fi
+    if ! [[ "$cooldown_window" =~ ^[0-9]+$ ]]; then cooldown_window=300; fi
+
     if [ -f "$cooldown_file" ]; then
         local last_notification
         last_notification=$(cat "$cooldown_file" 2>/dev/null || echo "")
@@ -142,7 +128,7 @@ check_cooldown() {
         fi
         local current_time=$(date +%s)
         local time_diff=$((current_time - last_notification))
-        
+
         if [ "$time_diff" -lt "$cooldown_window" ]; then
             return 1  # Temporisation active
         fi
@@ -163,36 +149,9 @@ update_cooldown() {
 should_show_strong_alert() {
     local level=$1
     for strong_level in "${STRONG_LEVELS[@]}"; do
-        if [ "$strong_level" -eq "$level" ] 2>/dev/null; then
-            return 0
-        fi
+        if [ "$strong_level" -eq "$level" ] 2>/dev/null; then return 0; fi
     done
     return 1
-}
-
-# Fonction utilitaire pour afficher des listes de niveaux
-format_levels() {
-    local -n levels_ref=$1
-    if [ ${#levels_ref[@]} -eq 0 ]; then
-        echo "aucun"
-        return
-    fi
-    local IFS=', '
-    echo "${levels_ref[*]}"
-}
-
-format_levels_with_units() {
-    local -n levels_ref=$1
-    if [ ${#levels_ref[@]} -eq 0 ]; then
-        echo "aucun"
-        return
-    fi
-    local formatted=()
-    for level in "${levels_ref[@]}"; do
-        formatted+=("${level}%")
-    done
-    local IFS=', '
-    echo "${formatted[*]}"
 }
 
 # Analyse une chaîne de niveaux séparés par des virgules et la stocke dans un tableau
@@ -244,8 +203,7 @@ validate_levels() {
 
 # Vérifie qu'une valeur est un entier strictement positif
 validate_positive_integer() {
-    local value=$1
-    local label=$2
+    local value=$1 label=$2
 
     if ! [[ "$value" =~ ^[0-9]+$ ]] || [ "$value" -le 0 ]; then
         echo "Erreur: $label doit être un entier positif"
@@ -281,8 +239,7 @@ get_last_capacity() {
 
 # Met à jour la dernière capacité connue pour une batterie
 update_last_capacity() {
-    local battery_name=$1
-    local capacity=$2
+    local battery_name=$1 capacity=$2
     local state_file="${XDG_RUNTIME_DIR:-/tmp}/battery_notify_${battery_name}_last_capacity"
     echo "$capacity" > "$state_file"
 }
@@ -312,8 +269,7 @@ get_last_charge_level() {
 }
 
 update_last_charge_level() {
-    local battery_name=$1
-    local level=$2
+    local battery_name=$1 level=$2
     local state_file="${XDG_RUNTIME_DIR:-/tmp}/battery_notify_${battery_name}_last_charge"
     echo "$level" > "$state_file"
 }
@@ -326,34 +282,23 @@ reset_last_charge_level() {
 
 # Détermine si un seuil vient d'être franchi vers le bas
 crossed_threshold() {
-    local last_capacity=$1
-    local current_capacity=$2
-    local threshold=$3
+    local last_capacity=$1 current_capacity=$2 threshold=$3
 
-    if [ "$current_capacity" -le "$threshold" ] && [ "$last_capacity" -gt "$threshold" ]; then
-        return 0
-    fi
+    if [ "$current_capacity" -le "$threshold" ] && [ "$last_capacity" -gt "$threshold" ]; then return 0; fi
     return 1
 }
 
 # Fonction pour obtenir les informations de batterie
 get_battery_info() {
     local battery_path=$1
-    local capacity_file="${battery_path}/capacity"
-    local status_file="${battery_path}/status"
-    local energy_now_file="${battery_path}/energy_now"
-    local energy_full_file="${battery_path}/energy_full"
-    local power_now_file="${battery_path}/power_now"
-    local charge_now_file="${battery_path}/charge_now"
-    local charge_full_file="${battery_path}/charge_full"
-    local current_now_file="${battery_path}/current_now"
-    local time_to_empty_file="${battery_path}/time_to_empty_now"
-    local time_to_full_file="${battery_path}/time_to_full_now"
-    
-    if [ ! -f "$capacity_file" ] || [ ! -f "$status_file" ]; then
-        return 1
-    fi
-    
+    local capacity_file="${battery_path}/capacity" status_file="${battery_path}/status"
+    local energy_now_file="${battery_path}/energy_now" energy_full_file="${battery_path}/energy_full"
+    local power_now_file="${battery_path}/power_now" charge_now_file="${battery_path}/charge_now"
+    local charge_full_file="${battery_path}/charge_full" current_now_file="${battery_path}/current_now"
+    local time_to_empty_file="${battery_path}/time_to_empty_now" time_to_full_file="${battery_path}/time_to_full_now"
+
+    if [ ! -f "$capacity_file" ] || [ ! -f "$status_file" ]; then return 1; fi
+
     local capacity=$(cat "$capacity_file" 2>/dev/null || echo "0")
     local status=$(cat "$status_file" 2>/dev/null || echo "Unknown")
     local energy_now=$(cat "$energy_now_file" 2>/dev/null || echo "0")
@@ -362,7 +307,7 @@ get_battery_info() {
     local charge_now=$(cat "$charge_now_file" 2>/dev/null || echo "0")
     local charge_full=$(cat "$charge_full_file" 2>/dev/null || echo "0")
     local current_now=$(cat "$current_now_file" 2>/dev/null || echo "0")
-    
+
     # Calculer le temps restant approximatif
     local time_remaining=""
     if [ "$status" = "Discharging" ]; then
@@ -371,8 +316,7 @@ get_battery_info() {
             time_remaining=$(format_duration_seconds "$raw_seconds")
         fi
         if [ -z "$time_remaining" ]; then
-            local numerator=0
-            local denominator=0
+            local numerator=0 denominator=0
             if [ "$energy_now" -gt 0 ] && [ "$power_now" -gt 0 ]; then
                 numerator=$energy_now
                 denominator=$power_now
@@ -391,8 +335,7 @@ get_battery_info() {
             time_remaining=$(format_duration_seconds "$raw_full")
         fi
         if [ -z "$time_remaining" ]; then
-            local numerator=0
-            local denominator=0
+            local numerator=0 denominator=0
             if [ "$energy_full" -gt 0 ] && [ "$energy_now" -ge 0 ] && [ "$power_now" -gt 0 ]; then
                 numerator=$((energy_full - energy_now))
                 denominator=$power_now
@@ -406,20 +349,14 @@ get_battery_info() {
             fi
         fi
     fi
-    
+
     echo "$capacity|$status|$time_remaining"
 }
 
 # Fonction pour envoyer une notification
 send_notification() {
-    if [ "${NOTIFY_SEND_ENABLED:-0}" -ne 1 ]; then
-        return 0
-    fi
-    local urgency=$1
-    local title=$2
-    local message=$3
-    local icon=$4
-    local battery_id=${5:-battery_notify}
+    if [ "${NOTIFY_SEND_ENABLED:-0}" -ne 1 ]; then return 0; fi
+    local urgency=$1 title=$2 message=$3 icon=$4 battery_id=${5:-battery_notify}
     local icon_path="$icon"
     local image_hint=()
     local dunst_hint=()
@@ -456,13 +393,11 @@ send_notification() {
 process_battery() {
     local battery_path=$1
     local battery_name=$(basename "$battery_path")
-    
+
     # Obtenir les informations de la batterie
     local battery_info=$(get_battery_info "$battery_path")
-    if [ $? -ne 0 ]; then
-        return 1
-    fi
-    
+    if [ $? -ne 0 ]; then return 1; fi
+
     IFS='|' read -r capacity status time_remaining <<< "$battery_info"
     # Mémoriser la dernière capacité pour détecter les franchissements de seuils
     local last_capacity=$(get_last_capacity "$battery_name")
@@ -562,9 +497,7 @@ while [[ $# -gt 0 ]]; do
             STRONG_LEVELS=()
             shift
             ;;
-        *)
-            shift
-            ;;
+        *) shift ;;
     esac
 done
 
