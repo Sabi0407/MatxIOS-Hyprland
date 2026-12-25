@@ -8,16 +8,7 @@
 # préfixe qui lit les profils, puis /bin/sh -c), avec une vérification de syntaxe. Rien n'est lancé, sauf avec
 # FAUX_GREETD_EXECUTER=1 et une commande d'essai (jamais une ligne qui contient « hyprland ») : elle tourne alors dans un
 # environnement réduit, proche de celui que greetd donne à la session.
-import json
-import os
-import pwd
-import shlex
-import signal
-import socket
-import struct
-import subprocess
-import sys
-import time
+import json, os, pwd, shlex, signal, socket, struct, subprocess, sys, time
 
 PROFIL = "[ -f /etc/profile ] && . /etc/profile; [ -f $HOME/.profile ] && . $HOME/.profile; exec "
 
