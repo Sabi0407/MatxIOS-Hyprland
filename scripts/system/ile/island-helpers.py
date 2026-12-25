@@ -4,11 +4,7 @@
 # dans un fil ; chaque ligne qu'ils écrivent part préfixée de son étiquette (« copies<TAB>{…} »), que
 # Singletons/IleHelpers.qml redistribue. Un assistant qui plante est relancé 10 s plus tard ; tout s'arrête avec l'île.
 #   island-helpers.py copies nethogs [downloads]
-import importlib.util
-import os
-import sys
-import threading
-import time
+import importlib.util, os, sys, threading, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FILES = {"copies": "island-copies.py", "nethogs": "island-nethogs.py", "downloads": "island-downloads.py"}
