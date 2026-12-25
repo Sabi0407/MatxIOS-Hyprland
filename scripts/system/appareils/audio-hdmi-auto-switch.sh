@@ -10,9 +10,7 @@ DELAY="${AUDIO_HDMI_SWITCH_DELAY:-0.35}"
 
 mkdir -p "$ETAT_DIR"
 
-journaliser() {
-  printf '%s [%s] %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$$" "$*" >> "$LOG_FILE"
-}
+journaliser() { printf '%s [%s] %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$$" "$*" >> "$LOG_FILE"; }
 
 # Prise jack du PC (codec Realtek) : lue dans ALSA, donc fiable même quand le profil de la carte est HDMI (le port « casque » de PulseAudio
 # reste alors « unknown » et la sortie analogique n'existe pas). « Headphone Jack » = quelque chose dans la prise ; « Headset Mic
@@ -37,16 +35,12 @@ casque_branche() { jack_actif "Headphone Jack"; }
 casque_micro()   { casque_branche && jack_actif "Headset Mic Phantom Jack"; }
 
 notifier_sortie_active() {
-  local cible="$1"
-  local ancienne=""
-  local message icon
+  local cible="$1" ancienne="" message icon
 
   [[ "${AUDIO_HDMI_SWITCH_NOTIFY:-1}" == "1" ]] || return 0
   command -v notify-send >/dev/null 2>&1 || return 0
 
-  if [[ -f "$STATE_FILE" ]]; then
-    ancienne="$(cat "$STATE_FILE" 2>/dev/null || true)"
-  fi
+  if [[ -f "$STATE_FILE" ]]; then ancienne="$(cat "$STATE_FILE" 2>/dev/null || true)"; fi
   [[ "$ancienne" != "$cible" ]] || return 0
 
   case "$cible" in
@@ -66,35 +60,24 @@ notifier_sortie_active() {
       message="Haut-parleurs du PC · micro du PC"
       icon="audio-speakers"
       ;;
-    *)
-      return 0
-      ;;
+    *) return 0 ;;
   esac
 
   notify-send -a "Audio" -u low -i "$icon" "Audio" "$message" -t 3000 >/dev/null 2>&1 || true
 }
 
-memoriser_sortie_active() {
-  printf '%s\n' "$1" > "$STATE_FILE"
-}
+memoriser_sortie_active() { printf '%s\n' "$1" > "$STATE_FILE"; }
 
 normaliser_mode() {
   case "${1:-auto}" in
-    auto|external|externe|hdmi)
-      printf 'auto\n'
-      ;;
-    internal|interne|analog|speaker|speakers)
-      printf 'internal\n'
-      ;;
-    *)
-      printf 'auto\n'
-      ;;
+    auto|external|externe|hdmi) printf 'auto\n' ;;
+    internal|interne|analog|speaker|speakers) printf 'internal\n' ;;
+    *) printf 'auto\n' ;;
   esac
 }
 
 profil_disponible() {
-  local cible="$1"
-  local pattern
+  local cible="$1" pattern
   local -a patterns
 
   case "$cible" in
@@ -112,9 +95,7 @@ profil_disponible() {
         '^output:analog-stereo:'
       )
       ;;
-    *)
-      return 1
-      ;;
+    *) return 1 ;;
   esac
 
   for pattern in "${patterns[@]}"; do
@@ -144,9 +125,7 @@ profil_disponible() {
   done | sed '/^$/d' | head -n1
 }
 
-hdmi_audio_disponible() {
-  [[ -n "$(profil_disponible external || true)" ]]
-}
+hdmi_audio_disponible() { [[ -n "$(profil_disponible external || true)" ]]; }
 
 choisir_sink() {
   local cible="$1"
@@ -205,8 +184,7 @@ choisir_micro() {
 }
 
 deplacer_flux() {
-  local sink="$1"
-  local input
+  local sink="$1" input
 
   while read -r input _; do
     [[ -n "${input:-}" ]] || continue
@@ -215,9 +193,7 @@ deplacer_flux() {
 }
 
 appliquer_cible() {
-  local cible="$1"
-  local selection card profile sink="" port="" etiquette
-  local i
+  local cible="$1" selection card profile sink="" port="" etiquette i
 
   selection="$(profil_disponible "$cible" || true)"
   [[ -n "$selection" ]] || return 1
@@ -232,9 +208,7 @@ appliquer_cible() {
     sink="$(choisir_sink "$cible" || true)"
     if [[ -n "$sink" ]]; then
       port="$(choisir_port "$cible" | head -n1 || true)"
-      if [[ -n "$port" ]]; then
-        pactl set-sink-port "$sink" "$port" >/dev/null 2>&1 || true
-      fi
+      if [[ -n "$port" ]]; then pactl set-sink-port "$sink" "$port" >/dev/null 2>&1 || true; fi
       pactl set-default-sink "$sink" >/dev/null 2>&1 || return 1
       deplacer_flux "$sink"
       choisir_micro || true
