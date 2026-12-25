@@ -35,9 +35,7 @@ wait_new() {
   local before="$1" a i
   for ((i = 0; i < 50; i++)); do
     sleep 0.1
-    for a in $(thunars); do
-      [[ " $before " == *" $a "* ]] || { echo "$a"; return 0; }
-    done
+    for a in $(thunars); do [[ " $before " == *" $a "* ]] || { echo "$a"; return 0; }; done
   done
   return 1
 }
