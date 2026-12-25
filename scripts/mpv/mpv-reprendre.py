@@ -9,11 +9,7 @@ Ordre de décision :
   4. sinon : une notification « Rien à reprendre ».
 Une vidéo déjà ouverte dans un mpv n'est pas rouverte en double. La position est restaurée par mpv lui-même.
 """
-import json
-import os
-import re
-import subprocess
-import sys
+import json, os, re, subprocess, sys
 
 HOME = os.path.expanduser("~")
 STATE = os.path.join(os.environ.get("XDG_STATE_HOME", HOME + "/.local/state"), "mpv-reprise.json")
