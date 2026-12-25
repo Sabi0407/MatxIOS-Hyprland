@@ -50,9 +50,7 @@ case "${1:-}" in
     echo 100 | sudo tee "$THRESH_FILE" >/dev/null
     echo "Limite desactivee definitivement (100%, service coupe)."
     ;;
-  status|"")
-    status
-    ;;
+  status|"") status ;;
   *)
     usage
     exit 1
