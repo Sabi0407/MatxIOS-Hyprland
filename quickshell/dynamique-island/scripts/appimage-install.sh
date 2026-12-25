@@ -65,7 +65,6 @@ prettify() {
 	printf '%s' "$s"
 }
 
-
 is_appimage() {
 	local f="$1"
 	[ -f "$f" ] || return 1
@@ -119,8 +118,7 @@ install_appimage() {
 
 	# Stable identity so a new version replaces the old, but a different app that
 	# happens to slugify the same gets its own numbered key instead of clobbering.
-	local appid="${wmclass:-${name:-$slug}}"
-	local action prevPath prevId
+	local appid="${wmclass:-${name:-$slug}}" action prevPath prevId
 	prevPath="$(jq -r --arg s "$slug" '.[$s].appimagePath // empty' "$registry")"
 	if [ -z "$prevPath" ]; then
 		action="new"
