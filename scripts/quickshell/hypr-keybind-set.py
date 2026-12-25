@@ -16,12 +16,7 @@ configs/, bureaux 1-10 compris) et une ligne qui n'est pas un hl.bind simple.
 Copie de sauvegarde, hyprctl reload, puis retour arrière si Hyprland signale
 une erreur. Sortie : « OK », ou « ERREUR: … » / « CONFLIT: … » (code ≠ 0).
 """
-import os
-import re
-import shutil
-import subprocess
-import sys
-import time
+import os, re, shutil, subprocess, sys, time
 from backup_rotate import rotate
 
 HOME = os.path.expanduser("~")
