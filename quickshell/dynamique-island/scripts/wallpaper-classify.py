@@ -3,9 +3,7 @@
 luminosite moyenne, avec un cache par (mtime, taille) pour ne jamais retraiter
 un fichier inchange. Utilise par wallpaper.sh (list_pics) pour exclure les
 fonds clairs entre 10h et 20h."""
-import json
-import os
-import sys
+import json, os, sys
 
 EXTS = (".jpg", ".jpeg", ".png", ".webp")
 LIGHT_THRESHOLD = 140  # sur 255 ; au-dessus -> "light"
