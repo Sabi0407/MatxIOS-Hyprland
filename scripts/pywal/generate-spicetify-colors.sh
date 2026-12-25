@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # generate-spicetify-colors.sh — habille Spotify avec l'extraction pywal d'origine du fond d'écran (moteur « wal », jamais matugen,
-# quel que soit le moteur du terminal) : thème « Pywal » = color.ini + un user.css léger qui suit le style de l'île (police, rayons, barre de lecture, survols,
-# boutons promotionnels masqués), sans extension ni application ajoutée. Lancé à chaque changement de fond ; Spotify n'est jamais redémarré,
-# les nouvelles couleurs apparaissent à sa prochaine ouverture (ou Ctrl+Maj+R dans Spotify, mode développeur).
+# quel que soit le moteur du terminal) : thème « Pywal » = color.ini + un user.css léger qui suit le style de l'île (police, rayons, barre de lecture
+# flottante, en-têtes aux couleurs de la palette, recherche et bouton Lecture, titres, survols, promos et pied de page masqués), sans extension ni
+# application ajoutée. Lancé à chaque changement de fond ; Spotify n'est jamais redémarré, les nouvelles couleurs apparaissent à sa prochaine
+# ouverture (ou Ctrl+Maj+R dans Spotify, mode développeur).
 set -euo pipefail
 
 command -v spicetify >/dev/null 2>&1 || exit 0
@@ -52,8 +53,11 @@ PY
 # par une mise à jour de Spotify ne fait que perdre son bloc.
 if [[ "$STYLE" == "material" ]]; then
     POLICE="Roboto Flex"; R_PANNEAU=16; R_CARTE=16; R_IMAGE=12; R_PETIT=4; R_BASE=8; R_GRAND=12
+    # Bouton Lecture en carré arrondi, comme un bouton d'Android (16 px pour 56 px ≈ 30 %) ; en verre liquide il reste rond.
+    LECTURE_CSS='.main-playButton-PlayButton, [data-testid="control-button-playpause"] { --encore-button-corner-radius: 30% !important; }'
 else
     POLICE="Inter Display"; R_PANNEAU=20; R_CARTE=18; R_IMAGE=14; R_PETIT=6; R_BASE=10; R_GRAND=14
+    LECTURE_CSS=""
 fi
 cat >"$THEME/user.css" <<CSS
 /* Généré par generate-spicetify-colors.sh (style : $STYLE) : ne pas modifier à la main. */
@@ -106,14 +110,80 @@ button[aria-label="Passer à Premium"], button[aria-label="Upgrade to Premium"],
   --os-handle-bg-hover: rgba(var(--spice-rgb-text), 0.34) !important;
   --os-handle-bg-active: rgba(var(--spice-rgb-text), 0.44) !important;
 }
+
+/* 6. Barre de lecture flottante, comme le dock de l'île : panneau arrondi détaché des bords */
+.main-nowPlayingBar-nowPlayingBar {
+  background-color: var(--spice-player) !important;
+  border-radius: ${R_PANNEAU}px !important;
+  padding-inline: 12px !important;
+}
+
+/* 7. En-têtes aux couleurs de la palette. Spotify y met une couleur tirée de la pochette (dégradé d'en-tête, barre d'actions,
+   barre du haut au défilement, rangée de filtres de l'accueil) : remplacée par un voile de l'accent. Les cartes qui portent
+   leur propre jeu de couleurs (texte compris) ne sont pas touchées, leur texte resterait sinon illisible. */
+:root {
+  --ile-entete: color-mix(in srgb, var(--spice-accent) 24%, var(--spice-main));
+  --ile-entete-bas: color-mix(in srgb, var(--spice-accent) 10%, var(--spice-main));
+}
+.main-entityHeader-backgroundColor:not(.main-entityHeader-overlay) { background-color: var(--ile-entete) !important; }
+[style*="--background-base-min-contrast"]:not([data-testid="pip-hover-element"]) {
+  --background-base: var(--ile-entete-bas) !important;
+  --background-base-min-contrast: var(--ile-entete) !important;
+}
+[style*="--background-base-20"] { --background-base-20: rgba(var(--spice-rgb-accent), 0.16) !important; }
+[style*="--background-base-70"] { --background-base-70: rgba(var(--spice-rgb-accent), 0.40) !important; }
+.main-topBar-background[style*="--background-base"] { --background-base: var(--ile-entete) !important; }
+[data-testid="home-page"] [style*="--background-base"]:not([style*="--background-highlight"]):not([style*="transparent"]) {
+  --background-base: var(--ile-entete) !important;
+}
+
+/* 8. Recherche alignée sur la pilule de Thunar : surface tonale, contour d'accent pendant la saisie */
+.main-globalNav-searchInputContainer .main-topBar-searchBar {
+  background: color-mix(in srgb, var(--spice-text) 6%, var(--spice-main)) !important;
+}
+.main-globalNav-searchInputContainer:hover .main-topBar-searchBar {
+  background: color-mix(in srgb, var(--spice-text) 10%, var(--spice-main)) !important;
+  box-shadow: none !important;
+}
+.main-globalNav-searchInputContainer .main-topBar-searchBar:focus {
+  background: color-mix(in srgb, var(--spice-accent) 12%, var(--spice-main)) !important;
+  box-shadow: inset 0 0 0 2px var(--spice-accent) !important;
+}
+
+/* 9. Bouton Lecture : carré arrondi en Material (comme les tuiles de l'île), rond d'origine en verre liquide */
+${LECTURE_CSS}
+
+/* 10. Titres de page à taille Material (Spotify les grossit jusqu'à ~6rem) */
+[data-testid="entityTitle"], [data-testid="entityTitle"] .main-entityHeader-titleInner,
+[data-testid="adaptiveEntityTitle"], [data-testid="adaptiveEntityTitle"] * {
+  font-size: clamp(2rem, 1rem + 2.5vw, 3rem) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.01em !important;
+  line-height: 1.12 !important;
+}
+
+/* 11. Panneau « En cours de lecture » sans promos : En tournée, merch, vidéos associées. Noms internes de Spotify 1.3.12 : si une
+   mise à jour les renomme, ces sections réapparaissent simplement (les vidéos restent masquées par leur variable propre). */
+.jAlDVPTEcBryr8T14L7G, ._vsDd0PuiyYwvua_cj6h, .wZK06wNDjv7uw4aR5xjk,
+.Root__right-sidebar [style*="--carousel-shelf-element-width"] { display: none !important; }
+
+/* 12. Pied de page des pages (Société, liens utiles, réseaux sociaux, liens légaux, langue) */
+.main-view-container__mh-footer-container, [data-testid="left-sidebar-footer"] { display: none !important; }
 CSS
 
-ini() { awk -F'= *' -v k="$1" '/^\[Backup\]/{b=1;next} /^\[/{b=0} b && $1 ~ "^"k" *$" {print $2; exit}' "$CONF/config-xpui.ini" 2>/dev/null; }
-spicetify config current_theme Pywal color_scheme pywal inject_css 1 replace_colors 1 overwrite_assets 0 inject_theme_js 0 >/dev/null
+# Lit une clé de config-xpui.ini : cle SECTION CLÉ.
+cle() { awk -F'= *' -v s="[$1]" -v k="$2" '$0 == s {b=1; next} /^\[/ {b=0} b && $1 ~ "^"k" *$" {print $2; exit}' "$CONF/config-xpui.ini" 2>/dev/null; }
+# Hors thème (25/12/2026) : pas de vérification de mise à jour (Spicetify vient de l'AUR, et ce contrôle interrogeait GitHub sans délai
+# maximal à chaque changement de fond) ; « Configurer l'accueil » et « Fonctions expérimentales » retirés (jamais utilisés, moins de code
+# injecté dans Spotify). Ces deux outils ne partent qu'avec « apply » (un « refresh » ne les retire pas) : fait une fois, s'ils sont encore actifs.
+appliquer=0
+[[ "$(cle AdditionalOptions home_config)" == 0 && "$(cle AdditionalOptions experimental_features)" == 0 ]] || appliquer=1
+spicetify config current_theme Pywal color_scheme pywal inject_css 1 replace_colors 1 overwrite_assets 0 inject_theme_js 0 \
+    check_spicetify_update 0 home_config 0 experimental_features 0 >/dev/null
 # Spotify ou Spicetify mis à jour depuis la dernière application : on repart des fichiers d'origine.
 version="$(/opt/spotify/spotify --version 2>/dev/null | sed -n 's/^Spotify version \([^,]*\).*/\1/p')"
-if [[ -d /opt/spotify/Apps/xpui && "$(ini version)" == "$version"* && "$(ini with)" == "$(spicetify -v)" ]]; then
-    spicetify -q -n refresh
+if [[ -d /opt/spotify/Apps/xpui && "$(cle Backup version)" == "$version"* && "$(cle Backup with)" == "$(spicetify -v)" ]]; then
+    if (( appliquer )); then spicetify -q -n apply; else spicetify -q -n refresh; fi
 else
     spicetify -q -n backup apply
 fi
