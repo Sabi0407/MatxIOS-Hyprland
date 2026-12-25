@@ -65,9 +65,7 @@ case "${1:-}" in
         ouvert "$2" && exit 2
         # Rapports de plantage : dossier système, mot de passe demandé dans l'île.
         [ "$2" = plantages ] && exec pkexec /usr/bin/find /var/lib/systemd/coredump -type f -delete
-        for d in "${D[@]}"; do
-            [ -d "$d" ] && find "$d" -mindepth 1 -delete 2>/dev/null
-        done
+        for d in "${D[@]}"; do [ -d "$d" ] && find "$d" -mindepth 1 -delete 2>/dev/null; done
         exit 0
         ;;
     *)
