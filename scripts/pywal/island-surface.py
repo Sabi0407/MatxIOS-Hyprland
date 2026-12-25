@@ -9,7 +9,7 @@ Lisibilité (12/12/2026) : en verre liquide l'opacité ne descend jamais sous `n
 (90e centile après flou, ce que le flou du compositeur met derrière une fenêtre — `xray` : jamais les fenêtres dessous). La table vient
 de mesures sur un écran virtuel : texte secondaire (#a28c82 sur fond sombre) ≥ 3:1, texte principal ≥ 7:1, devant un fond gris uni.
 Sortie : « #rrggbb alpha need » (alpha et need à 2 décimales ; need = opacité minimale de lisibilité, servie à kitty)."""
-import json, os, sys
+import json, os
 
 home = os.path.expanduser("~")
 flags = {}
