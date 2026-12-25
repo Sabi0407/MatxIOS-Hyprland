@@ -11,4 +11,5 @@ SettingsSurface {
     property var flatRows: ({})
     property int visibleTotal: 0
     property int visibleUp: 0
+    property int visibleDown: 0
 }
