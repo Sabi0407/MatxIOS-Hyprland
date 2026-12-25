@@ -172,6 +172,12 @@ floating(CLS.qbittorrent,  { workspace = "special:qbittorrent silent", size = "9
 -- scratchpad-comms.sh (settle_into_scratchpad) au lancement via Super+Alt+V.
 floating(CLS.veracrypt,    { opacity = DIM })
 
+-- Telegram (25/12/2026) : une fois son code d'accès tapé, il réapplique la position enregistrée de sa fenêtre
+-- (SavedWindows → applySavedPosition), donc « maximisée » si elle l'a été un jour : le scratchpad 900×600 passait
+-- en grand écran à chaque lancement. Ses demandes de maximisation sont ignorées ; le plein écran de la visionneuse
+-- de médias reste permis, et les raccourcis Hyprland (plein écran, maximiser) marchent toujours.
+hl.window_rule({ match = { class = CLS.telegram }, suppress_event = "maximize" })
+
 -- Partage d'écran (24/12/2026) : messageries, Proton Pass, VeraCrypt et demandes de mot de passe deviennent un rectangle
 -- noir dans les partages d'écran (Teams, Discord, navigateur…), menus compris. En principe aussi sur les captures d'écran
 -- (grim et l'outil de capture de l'île passent par la même copie de l'écran).
