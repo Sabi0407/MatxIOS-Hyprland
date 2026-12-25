@@ -7,12 +7,7 @@
 # Remplace l'ancienne version bash : elle dépendait de socat (absent) et de
 # `hyprctl dispatch`, cassé sur cette config Lua.
 
-import json
-import os
-import socket
-import subprocess
-import threading
-import time
+import json, os, socket, subprocess, threading, time
 
 MANAGED = {"signal", "telegram", "spotify", "terminal",
            "protonpass", "localsend", "qbittorrent"}
