@@ -67,9 +67,7 @@ esac
 
 if [[ "$dynamic_welcome" -eq 1 ]]; then
     hour_now="$(date +%H 2>/dev/null || echo 12)"
-    if ! [[ "$hour_now" =~ ^[0-9]+$ ]]; then
-        hour_now=12
-    fi
+    if ! [[ "$hour_now" =~ ^[0-9]+$ ]]; then hour_now=12; fi
     if (( hour_now >= 5 && hour_now <= 10 )); then
         value="Bonjour, bon matin"
     elif (( hour_now >= 11 && hour_now <= 13 )); then
@@ -114,8 +112,7 @@ build_gradient_markup() {
         palette=("#f5c2e7" "#b4befe")
     fi
 
-    local output=""
-    local idx=0
+    local output="" idx=0
     local text_length=${#text}
     (( text_length < 1 )) && text_length=1
     local palette_count=${#palette[@]}
@@ -132,8 +129,7 @@ build_gradient_markup() {
         fi
         (( color_index < 0 )) && color_index=0
         (( color_index >= palette_count )) && color_index=$((palette_count - 1))
-        local color="${palette[color_index]}"
-        local extra=""
+        local color="${palette[color_index]}" extra=""
         [[ " ${ANIM_IDX:-} " == *" ${idx} "* ]] && extra=" ${ANIM_ATTR:-}"
         output+="<span foreground='${color}'${extra}><b>${char}</b></span>"
         ((idx++))
@@ -143,9 +139,7 @@ build_gradient_markup() {
 }
 
 generate_linear_gradient() {
-    local start="$1"
-    local end="$2"
-    local steps="${3:-10}"
+    local start="$1" end="$2" steps="${3:-10}"
 
     python3 - "$start" "$end" "$steps" <<'PY'
 import sys
@@ -177,8 +171,7 @@ PY
 # en cache pour éviter de relancer un interpréteur Python à chaque tick
 # (ce script tourne toutes les secondes tant que l'écran est verrouillé).
 gradient_cache_get_or_build() {
-    local start="$1" end="$2" steps="$3"
-    local cache_dir cache_file
+    local start="$1" end="$2" steps="$3" cache_dir cache_file
     cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/hyprlock"
     mkdir -p "$cache_dir" 2>/dev/null || true
     cache_file="${cache_dir}/gradient_${start#\#}_${end#\#}_${steps}"
