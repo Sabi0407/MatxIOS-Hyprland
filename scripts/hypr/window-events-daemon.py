@@ -23,13 +23,7 @@
 #    largeur du moniteur (au lieu du 50/50 par defaut dwindle) — repete a
 #    chaque changement de composition du bureau, pas seulement l'ouverture,
 #    pour survivre a un deplacement manuel des fenetres.
-import json
-import shutil
-import re
-import os
-import socket
-import subprocess
-import threading
+import json, shutil, re, os, socket, subprocess, threading
 
 # classe (regex simplifiee en set de classes reelles) -> nom cote scratchpad-comms.sh
 CLASS_TO_APP = {
