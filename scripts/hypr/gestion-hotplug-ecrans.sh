@@ -39,15 +39,7 @@ AUDIO_AUTO_SWITCH="${AUDIO_AUTO_SWITCH:-1}"
 HDMI_PROMPT_PID_FILE="$ETAT_DIR/gestion-hotplug-ecrans.quickshell.pid"
 HDMI_PROMPT_QUICKSHELL_PATH="$HOME/.config/quickshell/ecrans/HdmiModePrompt.qml"
 
-journaliser() {
-  printf '%s [%s] %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$$" "$*" >> "$LOG_FILE"
-}
-
-debug_journaliser() {
-  if command -v capot_debug_enabled >/dev/null 2>&1 && capot_debug_enabled; then
-    journaliser "[DEBUG] $*"
-  fi
-}
+journaliser() { printf '%s [%s] %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$$" "$*" >> "$LOG_FILE"; }
 
 reappliquer_curseur_async() {
   local delai="${1:-0.25}"
@@ -71,12 +63,8 @@ basculer_audio_hdmi_async() {
 
 hotplug_normaliser_bool() {
   case "${1:-}" in
-    1|true|TRUE|yes|YES|on|ON)
-      printf '1\n'
-      ;;
-    *)
-      printf '0\n'
-      ;;
+    1|true|TRUE|yes|YES|on|ON) printf '1\n' ;;
+    *) printf '0\n' ;;
   esac
 }
 
@@ -115,9 +103,7 @@ memoriser_workspace_actif_hotplug() {
   ws="$(hotplug_workspace_actif_id || true)"
   if [[ "$ws" =~ ^[0-9]+$ ]] && (( ws > 0 )); then
     printf '%s\n' "$ws" > "$LAST_ACTIVE_WORKSPACE_FILE"
-    if hotplug_externe_connecte; then
-      printf '%s\n' "$ws" > "$LAST_ACTIVE_EXTERNAL_WORKSPACE_FILE"
-    fi
+    if hotplug_externe_connecte; then printf '%s\n' "$ws" > "$LAST_ACTIVE_EXTERNAL_WORKSPACE_FILE"; fi
   fi
 }
 
@@ -145,14 +131,11 @@ workspace_actif_externe_memorise_hotplug() {
 
 if ! command -v capot_wait_until >/dev/null 2>&1; then
   capot_wait_until() {
-    local timeout="${1:-1}"
-    local interval="${2:-0.1}"
+    local timeout="${1:-1}" interval="${2:-0.1}"
     shift 2
     local deadline=$((SECONDS + timeout))
     while (( SECONDS < deadline )); do
-      if "$@"; then
-        return 0
-      fi
+      if "$@"; then return 0; fi
       sleep "$interval"
     done
     "$@"
@@ -191,13 +174,9 @@ fi
 
 SOCKET2=""
 if [[ "$MODE" == "daemon" ]]; then
-  if ! command -v socat >/dev/null 2>&1 && ! command -v nc >/dev/null 2>&1; then
-    exit 0
-  fi
+  if ! command -v socat >/dev/null 2>&1 && ! command -v nc >/dev/null 2>&1; then exit 0; fi
 
-  if [[ -z "${XDG_RUNTIME_DIR:-}" || -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
-    exit 0
-  fi
+  if [[ -z "${XDG_RUNTIME_DIR:-}" || -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then exit 0; fi
 
   SOCKET2="$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/.socket2.sock"
 
@@ -206,9 +185,7 @@ if [[ "$MODE" == "daemon" ]]; then
     capot_wait_until 6 0.15 test -S "$SOCKET2" || true
   fi
 
-  if [[ ! -S "$SOCKET2" ]]; then
-    exit 0
-  fi
+  if [[ ! -S "$SOCKET2" ]]; then exit 0; fi
 fi
 
 journaliser "start hotplug mode=$MODE socket=${SOCKET2:-île} interne=$ECRAN_PORTABLE externe=$ECRAN_EXTERNE"
@@ -216,68 +193,9 @@ debug_journaliser "modes close=${LID_CLOSE_MODE:-externe-seul} open=${LID_OPEN_M
 debug_journaliser "prompt_hdmi=$HDMI_PROMPT_MODE_SELECT timeout=${HDMI_PROMPT_TIMEOUT_SECS}s debounce=${HDMI_PROMPT_DEBOUNCE_SECS}s dpms_off=$HDMI_DPMS_OFF_BEFORE_PROMPT persistent=$HDMI_PROMPT_PERSISTENT_ON_CANCEL"
 [[ "$MODE" == "event" ]] || memoriser_workspace_actif_hotplug || true
 
-etat_capot() {
-  local f etat brut
-  local vu_open=0
-  local vu_closed=0
-
-  shopt -s nullglob
-  for f in /proc/acpi/button/lid/*/state; do
-    [[ -f "$f" ]] || continue
-    brut="$(
-      awk -F: '
-        NF >= 2 {
-          gsub(/^[[:space:]]+|[[:space:]]+$/, "", $2)
-          print tolower($2)
-          exit
-        }
-      ' "$f" 2>/dev/null || true
-    )"
-
-    case "$brut" in
-      open|opened|on)
-        vu_open=1
-        ;;
-      closed|close|off)
-        vu_closed=1
-        ;;
-    esac
-  done
-  shopt -u nullglob
-
-  if (( vu_open == 1 )); then
-    printf 'open\n'
-    return 0
-  fi
-
-  if (( vu_closed == 1 )); then
-    printf 'closed\n'
-    return 0
-  fi
-
-  for f in /sys/devices/platform/*/lid_state /sys/devices/platform/*/*/lid_state; do
-    [[ -f "$f" ]] || continue
-    etat="$(tr '[:upper:]' '[:lower:]' < "$f" 2>/dev/null || true)"
-    case "$etat" in
-      *open*)
-        printf 'open\n'
-        return 0
-        ;;
-      *close*|*closed*)
-        printf 'closed\n'
-        return 0
-        ;;
-    esac
-  done
-
-  printf 'inconnu\n'
-}
-
 ecran_present() {
   local mon="$1"
-  if [[ -z "$mon" ]]; then
-    return 1
-  fi
+  if [[ -z "$mon" ]]; then return 1; fi
 
   local monitors_json
   if command -v jq >/dev/null 2>&1 && monitors_json="$(hypr_monitors_json 2>/dev/null)"; then
@@ -290,9 +208,7 @@ ecran_present() {
 
 ecran_connecte() {
   local mon="$1"
-  if [[ -z "$mon" ]]; then
-    return 1
-  fi
+  if [[ -z "$mon" ]]; then return 1; fi
 
   local monitors_json
   if command -v jq >/dev/null 2>&1 && monitors_json="$(hypr_monitors_json 2>/dev/null)"; then
@@ -301,18 +217,6 @@ ecran_connecte() {
   fi
 
   hyprctl monitors all 2>/dev/null | grep -q "^Monitor ${mon} "
-}
-
-liste_ecrans_externes_actifs() {
-  local monitors_json
-  if command -v jq >/dev/null 2>&1 && monitors_json="$(hypr_monitors_json 2>/dev/null)"; then
-    printf '%s\n' "$monitors_json" | hypr_external_monitor_names_from_json "$ECRAN_PORTABLE"
-    return ${PIPESTATUS[1]}
-  fi
-
-  hyprctl monitors all 2>/dev/null \
-    | awk '/^Monitor /{print $2}' \
-    | grep -v "^${ECRAN_PORTABLE}$" || true
 }
 
 ecran_externe_principal_actif() {
@@ -366,16 +270,11 @@ capot_deja_aligne() {
 }
 
 positionner_externe_sans_chevauchement() {
-  local mon_cible="${1:-$ECRAN_EXTERNE}"
-  local y_pos=140
-  local position="auto-right"
-  local monitors_json
+  local mon_cible="${1:-$ECRAN_EXTERNE}" y_pos=140 position="auto-right" monitors_json
 
   [[ -n "$mon_cible" ]] || return 0
 
-  if ! command -v hyprctl >/dev/null 2>&1; then
-    return 0
-  fi
+  if ! command -v hyprctl >/dev/null 2>&1; then return 0; fi
 
   if command -v jq >/dev/null 2>&1 && monitors_json="$(hypr_monitors_json 2>/dev/null)"; then
     local geom
@@ -383,44 +282,33 @@ positionner_externe_sans_chevauchement() {
     if [[ -n "$geom" ]]; then
       local x w
       read -r x w <<< "$geom"
-      if [[ "$x" =~ ^-?[0-9]+$ ]] && [[ "$w" =~ ^[0-9]+$ ]] && (( w > 0 )); then
-        position="$((x + w))x${y_pos}"
-      fi
+      if [[ "$x" =~ ^-?[0-9]+$ ]] && [[ "$w" =~ ^[0-9]+$ ]] && (( w > 0 )); then position="$((x + w))x${y_pos}"; fi
     fi
   fi
 
   if command -v capot_dry_run_enabled >/dev/null 2>&1 && capot_dry_run_enabled; then
-    journaliser "[DRY-RUN] hypr_monitor_set $mon_cible,highrr,${position},1"
+    journaliser "[DRY-RUN] hypr_monitor_set $mon_cible,highres,${position},1"
     return 0
   fi
-  hypr_monitor_set "$mon_cible,highrr,${position},1" >/dev/null 2>&1 || journaliser "echec positionnement externe: $mon_cible"
+  hypr_monitor_set "$mon_cible,highres,${position},1" >/dev/null 2>&1 || journaliser "echec positionnement externe: $mon_cible"
 }
 
 lancement_trop_proche() {
-  local action="$1"
-  local now last_action="" last_ts=0
+  local action="$1" now last_action="" last_ts=0
   now="$(date +%s)"
 
-  if [[ -f "$LAST_APPLY_FILE" ]]; then
-    read -r last_action last_ts < "$LAST_APPLY_FILE" || true
-  fi
+  if [[ -f "$LAST_APPLY_FILE" ]]; then read -r last_action last_ts < "$LAST_APPLY_FILE" || true; fi
 
-  if [[ "$last_action" == "$action" && "$last_ts" =~ ^[0-9]+$ ]] && (( now - last_ts < 5 )); then
-    return 0
-  fi
+  if [[ "$last_action" == "$action" && "$last_ts" =~ ^[0-9]+$ ]] && (( now - last_ts < 5 )); then return 0; fi
 
   printf '%s %s\n' "$action" "$now" > "$LAST_APPLY_FILE"
   return 1
 }
 
 lancer_reapplication_capot() {
-  local delai="${1:-0.30}"
-  local force="${2:-0}"
-  local workspace_restore_id="${3:-}"
+  local delai="${1:-0.30}" force="${2:-0}" workspace_restore_id="${3:-}"
 
-  if capot_deja_aligne; then
-    return 0
-  fi
+  if capot_deja_aligne; then return 0; fi
 
   # Ne pas annuler un mode choisi manuellement via le prompt utilisateur.
   # Le timestamp post-choix est ecrit dans LAST_PROMPT_FILE avec une valeur
@@ -471,9 +359,7 @@ lancer_reapplication_capot() {
 }
 
 extraire_moniteur_evenement() {
-  local evenement="$1"
-  local payload="$2"
-  local champ1="" champ2="" champ3="" mon=""
+  local evenement="$1" payload="$2" champ1="" champ2="" champ3="" mon=""
 
   case "$evenement" in
     monitoraddedv2|monitorremovedv2)
@@ -503,13 +389,10 @@ extraire_moniteur_evenement() {
 }
 
 hdmi_prompt_trop_proche() {
-  local mon="$1"
-  local now prev_mon="" prev_ts=0
+  local mon="$1" now prev_mon="" prev_ts=0
 
   now="$(date +%s)"
-  if [[ -f "$LAST_PROMPT_FILE" ]]; then
-    read -r prev_mon prev_ts < "$LAST_PROMPT_FILE" || true
-  fi
+  if [[ -f "$LAST_PROMPT_FILE" ]]; then read -r prev_mon prev_ts < "$LAST_PROMPT_FILE" || true; fi
 
   if [[ "$prev_mon" == "$mon" && "$prev_ts" =~ ^[0-9]+$ ]] && (( now - prev_ts < HDMI_PROMPT_DEBOUNCE_SECS )); then
     return 0
@@ -521,20 +404,15 @@ hdmi_prompt_trop_proche() {
 
 fermer_prompt_hdmi_quickshell() {
   local pid=""
-  if [[ ! -f "$HDMI_PROMPT_PID_FILE" ]]; then
-    return 0
-  fi
+  if [[ ! -f "$HDMI_PROMPT_PID_FILE" ]]; then return 0; fi
 
   read -r pid < "$HDMI_PROMPT_PID_FILE" || true
-  if [[ "$pid" =~ ^[0-9]+$ ]] && kill -0 "$pid" 2>/dev/null; then
-    kill "$pid" >/dev/null 2>&1 || true
-  fi
+  if [[ "$pid" =~ ^[0-9]+$ ]] && kill -0 "$pid" 2>/dev/null; then kill "$pid" >/dev/null 2>&1 || true; fi
   rm -f "$HDMI_PROMPT_PID_FILE"
 }
 
 surveiller_prompt_hdmi_deconnexion() {
-  local prompt_pid="$1"
-  local mon="$2"
+  local prompt_pid="$1" mon="$2"
 
   while kill -0 "$prompt_pid" 2>/dev/null; do
     if ! ecran_connecte "$mon"; then
@@ -550,9 +428,7 @@ surveiller_prompt_hdmi_deconnexion() {
 }
 
 demander_mode_ouverture_hdmi() {
-  local mon="$1"
-  local choix="" mode="" rc=0
-  local choix_file="" prompt_pid="" watcher_pid=""
+  local mon="$1" choix="" mode="" rc=0 choix_file="" prompt_pid="" watcher_pid=""
 
   [[ -n "$mon" ]] || return 1
   [[ "$HDMI_PROMPT_MODE_SELECT" == "1" ]] || return 1
@@ -696,8 +572,7 @@ demander_mode_ouverture_hdmi() {
 }
 
 gerer_evenement() {
-  local ligne="$1"
-  local evenement payload mon rc_prompt=0 ws_restaurer=""
+  local ligne="$1" evenement payload mon rc_prompt=0 ws_restaurer=""
 
   evenement="${ligne%%>>*}"
   payload="${ligne#*>>}"
@@ -755,12 +630,8 @@ gerer_evenement() {
         # Débranchement réel : le mode choisi pour cet écran n'a plus de sens, on retombe sur le défaut de lid.conf.
         hypr_mode_voulu_effacer
         ws_restaurer="$(workspace_actif_externe_memorise_hotplug || true)"
-        if [[ -z "$ws_restaurer" ]]; then
-          ws_restaurer="$(workspace_actif_memorise_hotplug || true)"
-        fi
-        if [[ -z "$ws_restaurer" ]]; then
-          ws_restaurer="$(hotplug_workspace_actif_id || true)"
-        fi
+        if [[ -z "$ws_restaurer" ]]; then ws_restaurer="$(workspace_actif_memorise_hotplug || true)"; fi
+        if [[ -z "$ws_restaurer" ]]; then ws_restaurer="$(hotplug_workspace_actif_id || true)"; fi
         fermer_prompt_hdmi_quickshell
         lancer_reapplication_capot 0.10 1 "$ws_restaurer"
         basculer_audio_hdmi_async 0.7
@@ -768,9 +639,7 @@ gerer_evenement() {
       fi
       ;;
     configreloaded)
-      if [[ "$(etat_capot)" == "closed" ]]; then
-        lancer_reapplication_capot 0.20 1
-      fi
+      if [[ "$(etat_capot)" == "closed" ]]; then lancer_reapplication_capot 0.20 1; fi
       reappliquer_curseur_async 0.35
       ;;
   esac
