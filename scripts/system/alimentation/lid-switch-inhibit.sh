@@ -10,9 +10,7 @@ INHIBIT_WHY="La fermeture du capot est geree par Hyprland"
 
 mkdir -p "$(dirname "$LOG_FILE")"
 
-journaliser() {
-    printf '%s [%s] %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$$" "$*" >> "$LOG_FILE"
-}
+journaliser() { printf '%s [%s] %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$$" "$*" >> "$LOG_FILE"; }
 
 run_hold() {
     trap 'exit 0' INT TERM
@@ -30,9 +28,7 @@ main() {
 
     command -v systemd-inhibit >/dev/null 2>&1 || exit 0
 
-    if ! mkdir "$LOCK_DIR" 2>/dev/null; then
-        exit 0
-    fi
+    if ! mkdir "$LOCK_DIR" 2>/dev/null; then exit 0; fi
     trap 'rmdir "$LOCK_DIR" >/dev/null 2>&1 || true' EXIT
 
     journaliser "start"
