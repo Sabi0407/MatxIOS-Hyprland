@@ -169,6 +169,26 @@ ${LECTURE_CSS}
 
 /* 12. Pied de page des pages (Société, liens utiles, réseaux sociaux, liens légaux, langue) */
 .main-view-container__mh-footer-container, [data-testid="left-sidebar-footer"] { display: none !important; }
+
+/* 13. Cloche « Nouveautés » de la barre du haut. Son identifiant est retiré par Spotify et sa classe est partagée avec
+   « Activité des amis » (gardée) : seul son libellé la distingue. */
+.Root__globalNav button[aria-label="Nouveautés"], .Root__globalNav button[aria-label="What's New"] { display: none !important; }
+
+/* 14. Boutons rares de la barre de lecture (l'île a les commandes) : mini-lecteur, plein écran, minuterie de veille */
+[data-testid="pip-toggle-button"], [data-testid="fullscreen-mode-button"], [data-testid="control-button-sleep-timer"] { display: none !important; }
+
+/* 15. Bouton animé du fil de vidéos verticales */
+[data-testid="watch-feed-entity-button"] { display: none !important; }
+
+/* 16. Concerts et merch hors du panneau de droite : « En tournée » et merch des pages d'artiste, choix de l'artiste quand c'est
+   un concert ou du merch, carrousel « Concerts » des playlists This Is (classes internes de Spotify 1.3.12 + repères de secours). */
+[data-testid="artist-page"] div:has(> ul a[href^="/concert/"]),
+[data-testid="artist-page"] [data-testid^="artist-pick"]:has(a[href^="/concert/"]),
+[data-testid="artist-pick-merch-container"], .dPNq9YcHE7uJV_TMJuN8,
+.GqLzGBDHrQXOSqBm64hS, [data-testid="playlist-page"] div:has(> h1 ~ * [data-testid="on-tour-card"]) { display: none !important; }
+
+/* 17. « Recommandés » sous les playlists (titres, et livres audio pour les listes de livres) */
+[data-testid="recommended-track"], [data-testid="recommended-books"] { display: none !important; }
 CSS
 
 # Lit une clé de config-xpui.ini : cle SECTION CLÉ.
@@ -176,14 +196,20 @@ cle() { awk -F'= *' -v s="[$1]" -v k="$2" '$0 == s {b=1; next} /^\[/ {b=0} b && 
 # Hors thème (25/12/2026) : pas de vérification de mise à jour (Spicetify vient de l'AUR, et ce contrôle interrogeait GitHub sans délai
 # maximal à chaque changement de fond) ; « Configurer l'accueil » et « Fonctions expérimentales » retirés (jamais utilisés, moins de code
 # injecté dans Spotify). Ces deux outils ne partent qu'avec « apply » (un « refresh » ne les retire pas) : fait une fois, s'ils sont encore actifs.
-appliquer=0
+# Le JavaScript de Spotify n'est plus modifié (expose_apis 0) : sans extension rien ne s'en sert, et c'est la partie fragile aux mises à jour
+# de Spotify. Le thème n'en dépend pas (noms de classes lisibles, couleurs, CSS et télémétrie coupée sont faits sans lui). Ce réglage est
+# appliqué au moment de la sauvegarde de Spicetify : il faut repartir des fichiers d'origine (restore backup apply), une seule fois.
+appliquer=0 refaire=0
 [[ "$(cle AdditionalOptions home_config)" == 0 && "$(cle AdditionalOptions experimental_features)" == 0 ]] || appliquer=1
+[[ "$(cle Preprocesses expose_apis)" == 0 ]] || refaire=1
 spicetify config current_theme Pywal color_scheme pywal inject_css 1 replace_colors 1 overwrite_assets 0 inject_theme_js 0 \
-    check_spicetify_update 0 home_config 0 experimental_features 0 >/dev/null
+    check_spicetify_update 0 home_config 0 experimental_features 0 expose_apis 0 >/dev/null
 # Spotify ou Spicetify mis à jour depuis la dernière application : on repart des fichiers d'origine.
 version="$(/opt/spotify/spotify --version 2>/dev/null | sed -n 's/^Spotify version \([^,]*\).*/\1/p')"
 if [[ -d /opt/spotify/Apps/xpui && "$(cle Backup version)" == "$version"* && "$(cle Backup with)" == "$(spicetify -v)" ]]; then
-    if (( appliquer )); then spicetify -q -n apply; else spicetify -q -n refresh; fi
+    if (( refaire )); then spicetify -q -n restore backup apply
+    elif (( appliquer )); then spicetify -q -n apply
+    else spicetify -q -n refresh; fi
 else
     spicetify -q -n backup apply
 fi
