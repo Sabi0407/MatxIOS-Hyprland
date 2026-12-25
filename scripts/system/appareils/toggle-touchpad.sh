@@ -18,20 +18,14 @@ ICON_OFF_DEFAULT="touchpad-disabled-symbolic"
 icon_exists() {
     local name=$1
     for dir in "${USER_ICON_DIRS[@]}"; do
-        if [ -f "$dir/${name}.svg" ]; then
-            return 0
-        fi
+        if [ -f "$dir/${name}.svg" ]; then return 0; fi
     done
     return 1
 }
 
-if icon_exists "$CUSTOM_ICON_ON"; then
-    ICON_ON_DEFAULT="$CUSTOM_ICON_ON"
-fi
+if icon_exists "$CUSTOM_ICON_ON"; then ICON_ON_DEFAULT="$CUSTOM_ICON_ON"; fi
 
-if icon_exists "$CUSTOM_ICON_OFF"; then
-    ICON_OFF_DEFAULT="$CUSTOM_ICON_OFF"
-fi
+if icon_exists "$CUSTOM_ICON_OFF"; then ICON_OFF_DEFAULT="$CUSTOM_ICON_OFF"; fi
 
 ICON_ON="${TOUCHPAD_ICON_ON:-$ICON_ON_DEFAULT}"
 ICON_OFF="${TOUCHPAD_ICON_OFF:-$ICON_OFF_DEFAULT}"
@@ -40,9 +34,7 @@ ICON_ERR="${TOUCHPAD_ICON_ERROR:-dialog-error}"
 # Retour dans l'OSD de l'île (icône vectorielle « touchpad » / « touchpad-off », 23/12/2026) ; notification en secours si
 # l'île ne répond pas, et toujours pour les erreurs.
 osd() {
-    local state_text=$1
-    local icon=$2
-    local glyph=$3
+    local state_text=$1 icon=$2 glyph=$3
     if [ -n "$glyph" ] && timeout 3 qs -p "$HOME/.config/quickshell/dynamique-island" ipc call dynamique-island osdMsg "" "$glyph" "Pavé tactile $state_text" >/dev/null 2>&1; then
         return 0
     fi
@@ -54,9 +46,7 @@ state=$(cat "$STATE_FILE" 2>/dev/null || echo 1)
 
 # Hyprland est configuré en Lua : « hyprctl keyword » n'existe plus (il répond « unknown request » avec le code 0).
 # On passe par « hyprctl eval » et on vérifie la réponse « ok ».
-regler() {
-    [ "$(hyprctl eval "hl.device({ name = '${DEVICE_NAME}', enabled = $1 })" 2>/dev/null)" = "ok" ]
-}
+regler() { [ "$(hyprctl eval "hl.device({ name = '${DEVICE_NAME}', enabled = $1 })" 2>/dev/null)" = "ok" ]; }
 
 if [ "$state" -eq 1 ]; then
     if regler false; then
