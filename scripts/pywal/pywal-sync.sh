@@ -8,9 +8,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=pywal-common.sh
 . "$SCRIPT_DIR/pywal-common.sh"
 
-if pywal_source_colors; then
-    pywal_sync_cache_dirs >/dev/null 2>&1 || true
-fi
+if pywal_source_colors; then pywal_sync_cache_dirs >/dev/null 2>&1 || true; fi
 
 resolve_colors_ref() {
     local ref=""
@@ -27,9 +25,7 @@ resolve_colors_ref() {
     return 1
 }
 
-get_mtime() {
-    stat -c %Y "$1" 2>/dev/null || echo 0
-}
+get_mtime() { stat -c %Y "$1" 2>/dev/null || echo 0; }
 
 run_with_timeout() {
     local timeout_s="${1:-0}"
@@ -45,8 +41,7 @@ run_with_timeout() {
 }
 
 file_is_fresh() {
-    local file="$1"
-    local ref_mtime="$2"
+    local file="$1" ref_mtime="$2"
     [[ -f "$file" ]] || return 1
     local file_mtime
     file_mtime="$(get_mtime "$file")"
@@ -54,12 +49,8 @@ file_is_fresh() {
 }
 
 ensure_generated() {
-    local output="$1"
-    local script="$2"
-    local ref_mtime="$3"
-    if file_is_fresh "$output" "$ref_mtime"; then
-        return 0
-    fi
+    local output="$1" script="$2" ref_mtime="$3"
+    if file_is_fresh "$output" "$ref_mtime"; then return 0; fi
     local script_path="${SCRIPT_DIR}/${script}"
     if [[ -x "$script_path" ]]; then
         echo "[pywal-sync] regen ${script} (missing/outdated)"
@@ -106,9 +97,7 @@ fi
 
 failures=()
 TASK_TIMEOUT="${PYWAL_SYNC_TASK_TIMEOUT:-35}"
-if [ "$FAST_SYNC" -eq 1 ]; then
-    TASK_TIMEOUT="${PYWAL_SYNC_TASK_TIMEOUT_FAST:-15}"
-fi
+if [ "$FAST_SYNC" -eq 1 ]; then TASK_TIMEOUT="${PYWAL_SYNC_TASK_TIMEOUT_FAST:-15}"; fi
 
 for task in "${TASKS[@]}"; do
     task_path="${SCRIPT_DIR}/${task}"
@@ -126,9 +115,7 @@ done
 # Relancer les applis dépendantes des nouvelles couleurs
 colors_ref="$(resolve_colors_ref 2>/dev/null || true)"
 ref_mtime=0
-if [[ -n "$colors_ref" ]]; then
-    ref_mtime="$(get_mtime "$colors_ref")"
-fi
+if [[ -n "$colors_ref" ]]; then ref_mtime="$(get_mtime "$colors_ref")"; fi
 
 ensure_generated "$HOME/.config/mpv/mpv-pywal.conf" "generate-mpv-colors.sh" "$ref_mtime"
 ensure_generated "$HOME/.config/hypr/configs/runtime/pywal-colors.lua" "generate-hyprland-colors.sh" "$ref_mtime"
@@ -136,11 +123,8 @@ ensure_generated "$HOME/.config/hypr/colors/hyprlock-colors.conf" "generate-hypr
 ensure_generated "$HOME/.config/kitty/colors.conf" "generate-kitty-colors.sh" "$ref_mtime"
 ensure_generated "$HOME/.cache/dynamique-island/colors.json" "generate-dynamique-island-colors.sh" "$ref_mtime"
 
-
 if (( ${#failures[@]} > 0 )); then
     echo "[pywal-sync] Attention : certains modules ont échoué :" >&2
-    for item in "${failures[@]}"; do
-        echo "  - ${item}" >&2
-    done
+    for item in "${failures[@]}"; do echo "  - ${item}" >&2; done
     exit 1
 fi
