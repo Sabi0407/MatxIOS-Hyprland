@@ -7,9 +7,7 @@
 
 Le fichier est relu par quickshell/lock/LockStyle.qml (disposition, police, secondes, options de l'encoche) et par lock-start.sh (« bg »).
 """
-import json
-import os
-import sys
+import json, os, sys
 
 HOME = os.path.expanduser("~")
 STATE = os.environ.get("XDG_STATE_HOME", HOME + "/.local/state") + "/dynamique-island/hyprlock.json"
