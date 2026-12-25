@@ -11,7 +11,7 @@ local index = require("configs.index-raccourcis")
 --   - configs/monitors.lua                (mode_etendu)
 --   - Scripts/hypr/gestion-capot-ecrans.sh (POSITION_PORTABLE_OUVERT / _EXTERNE_OUVERT_Y)
 hl.monitor({ output = "eDP-1",    mode = "preferred", position = "0x140",    scale = 1 })
-hl.monitor({ output = "HDMI-A-1", mode = "highrr", position = "1920x140", scale = 1 })
+hl.monitor({ output = "HDMI-A-1", mode = "highres", position = "1920x140", scale = 1 })
 require("configs.monitors")
 -- Règles d'écrans appliquées pendant la session (écrites par capot-wallpaper-common.sh, règles complètes mirror/disabled
 -- comprises) : un rechargement garde donc la disposition. Fichier de session (XDG_RUNTIME_DIR, tmpfs), jamais relu au
@@ -35,7 +35,7 @@ do
         f:close()
         if hl.get_monitor("HDMI-A-1") ~= nil then
             hl.monitor({ output = "eDP-1",    disabled = true })
-            hl.monitor({ output = "HDMI-A-1", mode = "highrr", position = "0x0", scale = 1 })
+            hl.monitor({ output = "HDMI-A-1", mode = "highres", position = "0x0", scale = 1 })
         end
     end
 end
