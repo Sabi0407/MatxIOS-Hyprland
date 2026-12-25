@@ -6,9 +6,7 @@ mode="${2:-}"
 
 case "$mode" in
   etendu|interne-seul|externe-seul) ;;
-  *)
-    exit 1
-    ;;
+  *) exit 1 ;;
 esac
 
 [[ -n "$out_file" ]] || exit 1
