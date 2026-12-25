@@ -5,7 +5,7 @@
   freshrss  : nombre d'articles non lus via l'API Google Reader, SI ~/.config/homelab/freshrss.conf existe
               (deux lignes : « user=… » et « pass=… », mot de passe API à créer dans FreshRSS › Profil). Sinon
               « configured: false »."""
-import json, os, re, sys, urllib.parse, urllib.request
+import json, os, re, urllib.parse, urllib.request
 
 HOME = os.path.expanduser("~")
 
