@@ -53,8 +53,9 @@ hl.on("hyprland.start", function()
     -- Réglages GTK pour les applis X11.
     hl.exec_cmd("sh -c 'command -v xsettingsd >/dev/null 2>&1 && xsettingsd'")
 
-    -- Couleurs pywal (border gradient)
-    hl.exec_cmd("sh -c 'sleep 1 && ~/.config/Scripts/pywal/generate-hyprland-colors.sh'")
+    -- Couleurs pywal des bordures : rien à lancer ici. look.lua charge runtime/pywal-colors.lua au démarrage, et
+    -- palette-apply.sh le régénère à chaque changement de fond (la relance ici à chaque ouverture de session réécrivait
+    -- le même fichier pendant le chargement de l'île, retirée le 25/12/2026).
 
     -- Bluetooth éteint au démarrage (BlueZ l'allume seul : AutoEnable=true
     -- par défaut). On réessaie le temps que le contrôleur soit prêt.
