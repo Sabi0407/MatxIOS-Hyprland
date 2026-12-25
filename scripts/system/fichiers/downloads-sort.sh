@@ -82,9 +82,7 @@ sort_one() {
       fi
     fi
     # gio move garde les marques Thunar (vu / en cours) ; mv en secours.
-    if gio move -- "$path" "$target" 2>/dev/null || mv -n -- "$path" "$target"; then
-      log "RANGE $name -> $folder/"
-    fi
+    if gio move -- "$path" "$target" 2>/dev/null || mv -n -- "$path" "$target"; then log "RANGE $name -> $folder/"; fi
     return 0
   done
 }
