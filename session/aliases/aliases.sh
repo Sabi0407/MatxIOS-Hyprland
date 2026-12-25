@@ -72,6 +72,7 @@ alias wall1080='~/.config/Scripts/wallpaper/wallpaper-1080p.sh'
 # Discussions Claude Code à la corbeille, à la main (la mémoire est gardée)
 alias delclaude='~/.config/Scripts/system/outils/delclaude.sh'
 alias saveusb='~/.config/Scripts/system/sauvegarde/backup-usb.sh'
+alias restoreusb='~/.config/Scripts/system/sauvegarde/restore-usb.sh --cli'
 alias saveobs='~/.config/Scripts/system/sauvegarde/backup-obsidian.sh'
 # Copie du home sur la clé USB chiffrée SCoffre (sans VM, caches, téléchargements, corbeille ni outils re-téléchargeables)
 savehome() {
