@@ -8,9 +8,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 OUT_FILE="$HOME/.config/mpv/mpv-pywal.conf"
 mkdir -p "$(dirname "$OUT_FILE")"
 
-if ! pywal_source_colors; then
-    pywal_warn "palette introuvable, utilisation des couleurs de secours pour mpv."
-fi
+if ! pywal_source_colors; then pywal_warn "palette introuvable, utilisation des couleurs de secours pour mpv."; fi
 
 ACCENT="$(get_accent_primary)"
 FOREGROUND="$(get_color foreground)"
@@ -60,9 +58,7 @@ echo "[mpv-colors] Fichier mis à jour: $OUT_FILE"
 # Écrit « clé=valeur » dans un fichier d'options de mpv (remplace la ligne si elle existe). Sert à uosc.conf ci-dessous
 # (osc.conf n'est plus coloré depuis le 24/12/2026 : l'OSC d'origine de mpv est coupé, osc=no, uosc le remplace).
 set_osc_opt() {
-    local key="$1"
-    local value="$2"
-    local file="$3"
+    local key="$1" value="$2" file="$3"
     if grep -qE "^[[:space:]]*${key}=" "$file" 2>/dev/null; then
         sed -i -E "s|^[[:space:]]*${key}=.*$|${key}=${value}|g" "$file"
     else
