@@ -15,9 +15,7 @@ set -uo pipefail
 OUTDIR="$HOME/Téléchargements/tsconvert"
 mkdir -p "$OUTDIR"
 
-notify() {
-    command -v notify-send >/dev/null 2>&1 && notify-send -a "Conversion TS" "$@" || true
-}
+notify() { command -v notify-send >/dev/null 2>&1 && notify-send -a "Conversion TS" "$@" || true; }
 
 unique_out() {
     local dir="$1" name="$2" i=1
