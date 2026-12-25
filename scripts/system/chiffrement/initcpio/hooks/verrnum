@@ -1,0 +1,11 @@
+#!/usr/bin/ash
+# Hook d'exécution (installé en /etc/initcpio/hooks/verrnum) : Verr Num activé sur les consoles (et son voyant) avant la
+# demande de phrase LUKS, pour taper les chiffres au pavé numérique. -D : réglage par défaut, gardé si la console est réinitialisée.
+
+run_hook() {
+    local tty
+    for tty in /dev/tty1 /dev/tty2 /dev/tty3 /dev/tty4 /dev/tty5 /dev/tty6; do
+        [ -c "$tty" ] && setleds -D +num < "$tty" 2>/dev/null
+    done
+    return 0
+}
