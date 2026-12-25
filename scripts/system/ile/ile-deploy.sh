@@ -35,9 +35,7 @@ arreter() {
     sleep 0.5
 }
 
-lancer() {
-    hyprctl eval "hl.dispatch(hl.dsp.exec_cmd(\"$ILE/launch.sh\"))" >/dev/null 2>&1 || return 1
-}
+lancer() { hyprctl eval "hl.dispatch(hl.dsp.exec_cmd(\"$ILE/launch.sh\"))" >/dev/null 2>&1 || return 1; }
 
 # Nombre d'îles (propriétaires distincts des couches dynamique-island*).
 nb_iles() {
@@ -130,9 +128,7 @@ ls -1d "$SAUV"/*/ 2>/dev/null | sort | head -n -15 | xargs -r rm -rf
 
 # 3-4. Arrêt, copie, suppressions.
 arreter
-for f in "${fichiers[@]}"; do
-    f="${f#./}"; mkdir -p "$ILE/$(dirname "$f")"; command cp -f "$stage/$f" "$ILE/$f"
-done
+for f in "${fichiers[@]}"; do f="${f#./}"; mkdir -p "$ILE/$(dirname "$f")"; command cp -f "$stage/$f" "$ILE/$f"; done
 for f in "${suppr[@]}"; do rm -f "$ILE/${f#./}"; done
 
 # 5. Relance et contrôle ; retour arrière si ça échoue.
