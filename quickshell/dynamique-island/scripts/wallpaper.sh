@@ -145,13 +145,9 @@ pop_bag() {
     ) 9>"$BAG.lock"
 }
 
-outputs() {
-    hyprctl monitors -j 2>/dev/null | jq -r '.[].name'
-}
+outputs() { hyprctl monitors -j 2>/dev/null | jq -r '.[].name'; }
 
-focused_output() {
-    hyprctl monitors -j 2>/dev/null | jq -r '[.[] | select(.focused)] | first.name // empty'
-}
+focused_output() { hyprctl monitors -j 2>/dev/null | jq -r '[.[] | select(.focused)] | first.name // empty'; }
 
 cursor_output() {
     local pos cx cy hit
@@ -166,9 +162,7 @@ cursor_output() {
     [ -n "$hit" ] && printf '%s\n' "$hit" || focused_output
 }
 
-map_get() {
-    awk -F'\t' -v o="$1" '$1 == o { print $2; exit }' "$MAP" 2>/dev/null || true
-}
+map_get() { awk -F'\t' -v o="$1" '$1 == o { print $2; exit }' "$MAP" 2>/dev/null || true; }
 
 map_put() {
     mkdir -p "$(dirname "$MAP")"
@@ -180,9 +174,7 @@ map_put_all() {
     local o
     mkdir -p "$(dirname "$MAP")"
     : > "$MAP.tmp"
-    for o in $(outputs); do
-        printf '%s\t%s\n' "$o" "$1" >> "$MAP.tmp"
-    done
+    for o in $(outputs); do printf '%s\t%s\n' "$o" "$1" >> "$MAP.tmp"; done
     mv "$MAP.tmp" "$MAP"
 }
 
@@ -224,6 +216,30 @@ restore_others() {
         shown=$(jq -r --arg o "$o" '.outs[$o].src // empty' "$SHOW" 2>/dev/null)
         [ "$shown" = "$pic" ] || publish "$o" "$pic" fondu 450
     done
+}
+
+# Signature des entrées de la palette : fond, date de l'image, mode de palette + teinte manuelle, moteur (wal/matugen).
+# palette-apply.sh l'efface au début de chaque passage et l'écrit à la fin d'un passage réussi. À l'ouverture de session,
+# une palette déjà calculée pour ces entrées n'est pas refaite (25/12/2026 : wal/matugen, les générateurs et un
+# rechargement de Hyprland tournaient ~7 s pendant le chargement de l'île, pour un résultat identique).
+PALETTE_SIG="${XDG_STATE_HOME:-$HOME/.local/state}/dynamique-island/palette-signature"
+palette_signature() {
+    local pic="$1" mode backend
+    mode=$(jq -r '"\(.paletteMode // "static")|\(.manualHue // 30)"' "$flags_file" 2>/dev/null || echo "static|30")
+    backend=$(head -n 1 "$HOME/.local/state/pywal/backend" 2>/dev/null || true)
+    printf '%s|%s|%s|%s\n' "$pic" "$(stat -c %Y "$pic" 2>/dev/null || echo 0)" "$mode" "$backend"
+}
+# Vrai si la palette en place a déjà été calculée pour le fond de l'écran actif avec les mêmes réglages.
+palette_a_jour() {
+    local focused pic
+    focused=$(focused_output || true)
+    pic=""
+    [ -n "$focused" ] && pic=$(map_get "$focused")
+    [ -n "$pic" ] || pic=$(cat "$STATE" 2>/dev/null || true)
+    [ -n "$pic" ] && [ -f "$pic" ] || return 1
+    [ "$(head -n 1 "$STATE" 2>/dev/null || true)" = "$pic" ] || return 1
+    [ -s "$HOME/.cache/dynamique-island/colors.json" ] && [ -s "$HOME/.cache/wal/colors.json" ] || return 1
+    [ "$(cat "$PALETTE_SIG" 2>/dev/null || true)" = "$(palette_signature "$pic")" ]
 }
 
 # The palette follows the focused monitor: whatever hangs there drives matugen,
@@ -269,7 +285,7 @@ palette_update() {
     # Le travail (wal/matugen puis générateurs) est dans palette-apply.sh : un vrai fichier, pas un
     # `bash -c '…'` où une apostrophe oubliée dans un commentaire coupait tout en silence.
     if command -v wal >/dev/null 2>&1; then
-        setsid -f "$(dirname "$0")/palette-apply.sh" "$show" "$pic" "$WLOG" >/dev/null 2>&1
+        setsid -f env PALETTE_SIGNATURE="$(palette_signature "$pic")" "$(dirname "$0")/palette-apply.sh" "$show" "$pic" "$WLOG" >/dev/null 2>&1
     else
         printf '[%s] [palette] wal introuvable : palette terminal/bordures non mise à jour\n' "$(date +%T)" >>"$WLOG"
     fi
@@ -303,7 +319,11 @@ restore_all() {
         any=true
     done
     [ "$any" = true ] || exit 0
-    palette_update
+    if [ "${palette_si_change:-0}" = 1 ] && palette_a_jour; then
+        printf '[%s] [palette] ouverture de session : palette déjà à jour pour ce fond, rien à régénérer\n' "$(date +%T)" >>"$WLOG"
+    else
+        palette_update
+    fi
     exit 0
 }
 
@@ -339,10 +359,9 @@ elif [ "$cmd" = "init" ]; then
     # Île relancée en cours de session : elle ré-affiche d'elle-même le dernier fond publié ; au premier lancement de la
     # session (marqueur absent), on restaure le fond de la session précédente.
     BOOTED="${XDG_RUNTIME_DIR:-/tmp}/dynamique-island-wallpaper-booted"
-    if [ -e "$BOOTED" ]; then
-        exit 0
-    fi
+    if [ -e "$BOOTED" ]; then exit 0; fi
     : > "$BOOTED"
+    palette_si_change=1
     restore_all
 elif [ "$cmd" = "set" ]; then
     pic="${2:-}"
