@@ -12,10 +12,7 @@ Usage (tout en JSON sur la sortie standard) :
     serie-rename.py apply JSON|< plan.json renomme (plan en argument ou sur l'entrée) : {done: [[nouveau, ancien]], errors: [..]}
     serie-rename.py undo  < done.json      remet les anciens noms (liste [[nouveau, ancien]]) : {restored: n}
 """
-import json
-import os
-import re
-import sys
+import json, os, re, sys
 from urllib.parse import unquote, urlparse
 
 
