@@ -5,18 +5,15 @@
 # $XDG_RUNTIME_DIR/hypr-raccourcis.json), croisé avec la liste réelle de `hyprctl -j binds`. Plus de faux hl : les raccourcis
 # des modes à touches (submaps.lua) et des autres fichiers apparaissent aussi (champ « mode » ou « source », non modifiables).
 # Libellés : mêmes règles que l'ancien extracteur ; une description explicite (option description de hl.bind) passe devant.
-# Secours : sans index ou sans Hyprland, l'ancien extracteur bash est lancé tel quel.
-import fnmatch
-import json
-import os
-import subprocess
-import sys
+# Secours : sans index ou sans Hyprland, keybindings.lua est exécuté avec un faux hl (hypr-keybinds-faux-hl.lua), comme le
+# faisait l'ancien extracteur bash (hypr-keybinds-data.sh, 918 lignes, remplacé le 25/12/2026 : mêmes données).
+import fnmatch, json, os, re, shutil, subprocess, sys
 from pathlib import Path
 
 HOME = Path.home()
 KEYBINDS = HOME / ".config/hypr/configs/keybindings.lua"
 INDEX = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "hypr-raccourcis.json"
-ANCIEN = HOME / ".config/Scripts/quickshell/hypr-keybinds-data.sh"
+FAUX_HL = Path(__file__).resolve().with_name("hypr-keybinds-faux-hl.lua")
 
 # ── Mise en forme des touches (reprise de hypr-keybinds-data.sh) ─────────────────────────────────────────
 KEYS = {"RETURN": "Enter", "Return": "Enter", "TAB": "Tab", "SPACE": "Space", "Escape": "Esc", "Delete": "Delete", "Print": "Print",
@@ -248,9 +245,49 @@ MODE_LABELS = {"redimension": "Redimensionner (après Super+R)",
                "lanceur": "Lanceur par lettre (après Super+Maj+Entrée)"}
 
 
+def variables(path):
+    """Variables d'env.lua (« local nom = "valeur" » ou « $nom = valeur »), remplacées dans les commandes affichées."""
+    vals = {}
+    try:
+        lignes = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return vals
+    for l in lignes:
+        m = (re.match(r"^\$([A-Za-z0-9_]+)\s*=\s*(.+)$", l) or re.match(r'^local\s+([A-Za-z0-9_]+)\s*=\s*"(.*)"\s*$', l)
+             or re.match(r"^local\s+([A-Za-z0-9_]+)\s*=\s*'(.*)'\s*$", l))
+        if m and m.group(2).split("#", 1)[0].strip():
+            vals[m.group(1)] = m.group(2).split("#", 1)[0].strip()
+    return vals
+
+
 def secours():
-    out = subprocess.run([str(ANCIEN)], capture_output=True, text=True).stdout
-    sys.stdout.write(out or "[]")
+    fichier = Path(os.environ.get("HYPR_KEYBIND_FILE") or KEYBINDS)
+    lua = next((b for b in ("lua5.4", "lua", "luajit") if shutil.which(b)), None)
+    out = []
+    if lua and fichier.is_file():
+        r = subprocess.run([lua, str(FAUX_HL), str(fichier)], capture_output=True, text=True)
+        sys.stderr.write(r.stderr)
+        vals = variables(Path(os.environ.get("HYPR_ENV_FILE") or HOME / ".config/hypr/configs/env.lua"))
+        sections, subsections, raws = contexte_lignes(fichier)
+        for ligne in r.stdout.split("\n"):
+            f = ligne.split("\x1f", 5)
+            if not f[0]:
+                continue
+            f += [""] * (6 - len(f))
+            n, kind, combo, genre, p1, p2 = int(f[0]), f[1], f[2], f[3], f[4], f[5]
+            deplie = p1
+            for nom, val in vals.items():
+                deplie = deplie.replace("$" + nom, val)
+            if genre == "exec":
+                action, detail = describe_exec(p1), deplie
+            elif genre == "dispatch":
+                action, detail = describe_dispatch(p1, p2)
+            else:
+                action, detail = capitalize_words(genre.replace("-", " ")), deplie
+            out.append({"order": len(out) + 1, "line": n, "kind": kind, "kindLabel": KIND_LABEL.get(kind, "Clavier"),
+                        "section": sections.get(n, ""), "subsection": subsections.get(n, ""), "combo": format_combo(combo),
+                        "action": action, "detail": detail, "raw": raws.get(n, "")})
+    json.dump(out, sys.stdout, ensure_ascii=False)
 
 
 def main():
