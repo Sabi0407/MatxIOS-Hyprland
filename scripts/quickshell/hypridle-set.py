@@ -11,13 +11,7 @@ hypr-dpms.sh off, idle-suspend.sh battery / ac, auto-backlight.sh idle).
 Changer le verrouillage décale l'extinction de l'écran du même écart. Copie de
 sauvegarde dans ~/.local/state/backups avant chaque écriture.
 """
-import json
-import os
-import re
-import shutil
-import subprocess
-import sys
-import time
+import json, os, re, shutil, subprocess, sys, time
 from backup_rotate import rotate
 
 HOME = os.path.expanduser("~")
