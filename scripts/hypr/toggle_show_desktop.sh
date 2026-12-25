@@ -130,9 +130,7 @@ elif [ "$mode" = deverrou ]; then
 elif (( now - last < DOUBLE_MS )) && hidden "$focused" && (( ${#others_visible[@]} )); then
     for m in "${others_visible[@]}"; do hide "$m"; done           # second appui rapide : les autres aussi
 elif hidden "$focused"; then
-    for m in "${!ws[@]}"; do
-        [ "$m" != "$focused" ] && hidden "$m" && show "$m"
-    done
+    for m in "${!ws[@]}"; do [ "$m" != "$focused" ] && hidden "$m" && show "$m"; done
     show "$focused"
 else
     hide "$focused"
