@@ -27,9 +27,7 @@ case "${1:-}" in
     for n in $(jq -r '.exts[]' "$ETAT"); do "$DPMS" on "$n" >/dev/null 2>&1; sleep 0.3; done
     rm -f "$ETAT"
     ;;
-  focus)
-    [[ -s "$ETAT" ]] && jq -r '.focus' "$ETAT"
-    ;;
+  focus) [[ -s "$ETAT" ]] && jq -r '.focus' "$ETAT" ;;
   *) echo "usage: $0 off|on|focus" >&2; exit 2 ;;
 esac
 exit 0
