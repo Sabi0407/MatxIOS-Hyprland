@@ -1,8 +1,6 @@
 #!/bin/bash
 
-if [[ -n "${_CAPOT_WALLPAPER_COMMON_SOURCED:-}" ]]; then
-    return 0
-fi
+if [[ -n "${_CAPOT_WALLPAPER_COMMON_SOURCED:-}" ]]; then return 0; fi
 _CAPOT_WALLPAPER_COMMON_SOURCED=1
 
 CAPOT_DEFAULT_INTERNAL_MONITOR="${CAPOT_DEFAULT_INTERNAL_MONITOR:-eDP-1}"
@@ -15,21 +13,9 @@ capot_flag_enabled() {
     esac
 }
 
-capot_debug_enabled() {
-    capot_flag_enabled "${CAPOT_DEBUG:-0}"
-}
+capot_debug_enabled() { capot_flag_enabled "${CAPOT_DEBUG:-0}"; }
 
-capot_dry_run_enabled() {
-    capot_flag_enabled "${CAPOT_DRY_RUN:-0}"
-}
-
-wallpaper_debug_enabled() {
-    capot_flag_enabled "${WALLPAPER_DEBUG:-0}"
-}
-
-wallpaper_dry_run_enabled() {
-    capot_flag_enabled "${WALLPAPER_DRY_RUN:-0}"
-}
+capot_dry_run_enabled() { capot_flag_enabled "${CAPOT_DRY_RUN:-0}"; }
 
 hypr_monitors_json() {
     if [[ -n "${HYPRCTL_MONITORS_JSON:-}" ]]; then
@@ -41,26 +27,6 @@ hypr_monitors_json() {
         return $?
     fi
     return 1
-}
-
-hypr_clients_json() {
-    if [[ -n "${HYPRCTL_CLIENTS_JSON:-}" ]]; then
-        printf '%s\n' "$HYPRCTL_CLIENTS_JSON"
-        return 0
-    fi
-    if command -v hyprctl >/dev/null 2>&1; then
-        hyprctl -j clients 2>/dev/null
-        return $?
-    fi
-    return 1
-}
-
-hypr_monitor_names_from_json() {
-    jq -r '.[] | .name? // empty'
-}
-
-hypr_enabled_monitor_names_from_json() {
-    jq -r '.[] | select(.disabled == false) | .name'
 }
 
 # Écrans « réels » : ni les écrans virtuels de test (HEADLESS-*) ni la sortie de secours FALLBACK que Hyprland crée quand plus
@@ -78,9 +44,7 @@ hypr_all_external_monitor_names_from_json() {
 }
 
 hypr_primary_external_monitor_from_json() {
-    local internal="$1"
-    local preferred="$2"
-    local json
+    local internal="$1" preferred="$2" json
     json="$(cat)"
 
     if [[ -n "$preferred" ]] && jq -e --arg preferred "$preferred" '.[] | select(.name == $preferred and .disabled == false)' >/dev/null 2>&1 <<<"$json"; then
@@ -135,19 +99,13 @@ hypr_monitor_present_from_json() {
     jq -e --arg monitor "$monitor" '.[] | select(.name == $monitor and .disabled == false)' >/dev/null 2>&1
 }
 
-hypr_monitor_disabled_from_json() {
-    local monitor="$1"
-    jq -e --arg monitor "$monitor" '.[] | select(.name == $monitor and .disabled == true)' >/dev/null 2>&1
-}
-
 hypr_monitor_geometry_from_json() {
     local monitor="$1"
     jq -r --arg monitor "$monitor" '.[] | select(.name == $monitor and .disabled == false) | "\(.x|floor) \(.y|floor) \(.width|floor) \(.height|floor)"' | head -n1
 }
 
 hypr_monitor_width_from_json() {
-    local monitor="$1"
-    local width mode_text
+    local monitor="$1" width mode_text
 
     width="$(
         jq -r --arg monitor "$monitor" '.[] | select(.name == $monitor) | .width // empty' | head -n1
@@ -168,47 +126,19 @@ hypr_monitor_width_from_json() {
     printf '1920\n'
 }
 
-hypr_enabled_outputs_csv_from_json() {
-    jq -r '[ .[] | select(.disabled == false) | .name ] | join(",")'
-}
-
-hypr_sorted_outputs_csv_from_json() {
-    jq -r '.[] | select(.disabled == false) | .name' \
-        | sed '/^$/d' \
-        | sort -u \
-        | paste -sd',' -
-}
+hypr_enabled_outputs_csv_from_json() { jq -r '[ .[] | select(.disabled == false) | .name ] | join(",")'; }
 
 capot_wait_until() {
-    local timeout="${1:-1}"
-    local interval="${2:-0.1}"
+    local timeout="${1:-1}" interval="${2:-0.1}"
     shift 2
 
     local deadline=$((SECONDS + timeout))
     while (( SECONDS < deadline )); do
-        if "$@"; then
-            return 0
-        fi
+        if "$@"; then return 0; fi
         sleep "$interval"
     done
 
     "$@"
-}
-
-capot_run_async_locked() {
-    local lock_dir="$1"
-    shift
-
-    local -a cmd=("$@")
-    if ! mkdir "$lock_dir" 2>/dev/null; then
-        return 0
-    fi
-
-    (
-        exec 9>&- 2>/dev/null || true
-        trap 'rmdir "$lock_dir" >/dev/null 2>&1 || true' EXIT
-        "${cmd[@]}"
-    ) >/dev/null 2>&1 &
 }
 
 # ══ Règles moniteur (API Lua d'Hyprland 0.57) ═══════════════════════════════════════════════════════════════
@@ -280,8 +210,7 @@ hypr_monitor_vrr_value() {
 # hypr_monitor_apply SORTIE MODE POSITION ÉCHELLE [MIROIR_DE] [VRR] — règle COMPLÈTE : allume la sortie, lève ou pose le miroir.
 # Le VRR n'est envoyé que s'il est donné (il reste sinon celui de l'écran), mais la ligne mémorisée garde toujours le VRR courant.
 hypr_monitor_apply() {
-    local output="$1" mode="$2" position="$3" scale="${4:-1}" mirror="${5-}" vrr="${6-}"
-    local base live persist keep_vrr
+    local output="$1" mode="$2" position="$3" scale="${4:-1}" mirror="${5-}" vrr="${6-}" base live persist keep_vrr
     [[ -n "$output" && -n "$mode" && -n "$position" ]] || return 1
     base="hl.monitor({ output = \"${output}\", mode = \"${mode}\", position = \"${position}\", scale = ${scale}, mirror = \"${mirror}\", disabled = false"
     live="${base}${vrr:+, vrr = ${vrr}} })"
@@ -293,8 +222,7 @@ hypr_monitor_apply() {
 }
 
 hypr_monitor_set() {
-    local spec="$1"
-    local output tok2 position scale extra_a extra_b
+    local spec="$1" output tok2 position scale extra_a extra_b
     local internal_output="${ECRAN_PORTABLE:-$CAPOT_DEFAULT_INTERNAL_MONITOR}"
     IFS=',' read -r output tok2 position scale extra_a extra_b <<< "$spec"
 
@@ -307,9 +235,7 @@ hypr_monitor_set() {
         _hypr_eval "$off" || return 1
         # Sécurité : « portable éteint » n'est jamais mémorisé (un rechargement sans écran externe laisserait un écran noir) ;
         # le marqueur « externe seul » de hyprland.lua s'en charge, avec la garde « l'externe est bien branché ».
-        if [[ "$output" != "$internal_output" ]]; then
-            _hypr_runtime_write "$output" "$off" || true
-        fi
+        if [[ "$output" != "$internal_output" ]]; then _hypr_runtime_write "$output" "$off" || true; fi
         return 0
     fi
 
@@ -392,4 +318,75 @@ hypr_mode_voulu() {
     json="$(hypr_monitors_json 2>/dev/null)" || return 0
     printf '%s' "$json" | jq -e --arg m "$mon" --arg i "$id" '.[] | select(.name == $m and (.id | tostring) == $i)' >/dev/null 2>&1 || return 0
     printf '%s\n' "$mode"
+}
+
+# ── Communes à gestion-capot-ecrans.sh et gestion-hotplug-ecrans.sh (qui chargent ce fichier) : elles en avaient chacun
+# une copie identique jusqu'au 25/12/2026. Les variables (LOG_FILE, chemins du capot…) sont celles du script appelant.
+
+debug_journaliser() {
+  if command -v capot_debug_enabled >/dev/null 2>&1 && capot_debug_enabled; then journaliser "[DEBUG] $*"; fi
+}
+
+etat_capot() {
+  local f etat brut vu_open=0 vu_closed=0
+
+  shopt -s nullglob
+  for f in /proc/acpi/button/lid/*/state; do
+    [[ -f "$f" ]] || continue
+    brut="$(
+      awk -F: '
+        NF >= 2 {
+          gsub(/^[[:space:]]+|[[:space:]]+$/, "", $2)
+          print tolower($2)
+          exit
+        }
+      ' "$f" 2>/dev/null || true
+    )"
+
+    case "$brut" in
+      open|opened|on) vu_open=1 ;;
+      closed|close|off) vu_closed=1 ;;
+    esac
+  done
+  shopt -u nullglob
+
+  if (( vu_open == 1 )); then
+    printf 'open\n'
+    return 0
+  fi
+
+  if (( vu_closed == 1 )); then
+    printf 'closed\n'
+    return 0
+  fi
+
+  # Compatibilite: certains firmwares exposent lid_state dans sysfs.
+  for f in /sys/devices/platform/*/lid_state /sys/devices/platform/*/*/lid_state; do
+    [[ -f "$f" ]] || continue
+    etat="$(tr '[:upper:]' '[:lower:]' < "$f" 2>/dev/null || true)"
+    case "$etat" in
+      *open*)
+        printf 'open\n'
+        return 0
+        ;;
+      *close*|*closed*)
+        printf 'closed\n'
+        return 0
+        ;;
+    esac
+  done
+
+  printf 'inconnu\n'
+}
+
+liste_ecrans_externes_actifs() {
+  local monitors_json
+  if command -v jq >/dev/null 2>&1 && monitors_json="$(hypr_monitors_json 2>/dev/null)"; then
+    printf '%s\n' "$monitors_json" | hypr_external_monitor_names_from_json "$ECRAN_PORTABLE"
+    return ${PIPESTATUS[1]}
+  fi
+
+  hyprctl monitors all 2>/dev/null \
+    | awk '/^Monitor /{print $2}' \
+    | grep -v "^${ECRAN_PORTABLE}$" || true
 }
