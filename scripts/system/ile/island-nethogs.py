@@ -13,12 +13,7 @@ Toutes les 2 s, une ligne JSON sur stdout pour l'île (NetHogs.qml) :
 - "sat" (saturé) : débit au-dessus de 60 % du pic déjà observé (au moins
   1,5 Mo/s) pendant 3 mesures ; le pic est gardé dans ~/.local/state.
 """
-import json
-import os
-import re
-import subprocess
-import sys
-import time
+import json, os, re, subprocess, sys, time
 
 _PARENT = os.getppid()
 
