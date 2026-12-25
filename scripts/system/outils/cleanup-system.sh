@@ -78,9 +78,7 @@ if ! [[ "$JOURNAL_DAYS" =~ ^[0-9]+$ ]] || (( JOURNAL_DAYS < 1 )); then
 fi
 
 acquire_lock() {
-  if ! command -v flock >/dev/null 2>&1; then
-    return 0
-  fi
+  if ! command -v flock >/dev/null 2>&1; then return 0; fi
   local lock_file="${XDG_RUNTIME_DIR:-/tmp}/cleanup-system.lock"
   exec 9>"$lock_file"
   if ! flock -n 9; then
@@ -91,9 +89,7 @@ acquire_lock() {
 
 confirm() {
   local question="$1"
-  if "$AUTO_MODE"; then
-    return 0
-  fi
+  if "$AUTO_MODE"; then return 0; fi
   read -r -p "$question (o/N) " reply
   [[ "$reply" =~ ^[OoYy]$ ]]
 }
@@ -143,10 +139,7 @@ dir_bytes() {
 }
 
 run_step() {
-  local label="$1"
-  local before="$2"
-  local after="$3"
-  local delta=0
+  local label="$1" before="$2" after="$3" delta=0
 
   if (( before > after )); then
     delta=$((before - after))
@@ -182,12 +175,8 @@ run_cmd() {
 }
 
 ensure_sudo() {
-  if "$DRY_RUN"; then
-    return 0
-  fi
-  if "$SUDO_READY"; then
-    return 0
-  fi
+  if "$DRY_RUN"; then return 0; fi
+  if "$SUDO_READY"; then return 0; fi
   # Important: stderr pour ne jamais polluer une valeur capturee via $(...)
   print_status "Authentification sudo..." >&2
   if ! sudo -v; then
@@ -234,9 +223,7 @@ clean_user_cache_with_excludes() {
         break
       fi
     done
-    if "$skip"; then
-      continue
-    fi
+    if "$skip"; then continue; fi
     if "$DRY_RUN"; then
       print_status "[dry-run] rm -rf -- $entry"
     else
@@ -249,8 +236,7 @@ clean_user_cache_with_excludes() {
 sum_dirs_bytes() {
   local mode="$1"
   shift
-  local total=0
-  local d
+  local total=0 d
   for d in "$@"; do
     total=$((total + $(dir_bytes "$d" "$mode")))
   done
@@ -298,8 +284,7 @@ step_orphans() {
 }
 
 step_pacman_cache() {
-  local pacman_cache="/var/cache/pacman/pkg"
-  local before after
+  local pacman_cache="/var/cache/pacman/pkg" before after
   before="$(dir_bytes "$pacman_cache" "sudo")"
   print_status "Cache pacman avant: $(human_bytes "$before")"
   if confirm "Nettoyer le cache pacman (garde ${KEEP_PACMAN} versions) ?"; then
@@ -316,14 +301,11 @@ step_pacman_cache() {
 }
 
 step_yay_cache() {
-  local yay_cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/yay"
-  local before after
+  local yay_cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/yay" before after
   before="$(dir_bytes "$yay_cache_dir")"
   print_status "Cache yay avant: $(human_bytes "$before")"
   if command -v yay >/dev/null 2>&1; then
-    if confirm "Nettoyer le cache yay ?"; then
-      clean_dir_contents_user "$yay_cache_dir"
-    fi
+    if confirm "Nettoyer le cache yay ?"; then clean_dir_contents_user "$yay_cache_dir"; fi
   else
     print_warning "yay non installe."
   fi
@@ -333,8 +315,7 @@ step_yay_cache() {
 }
 
 step_user_cache() {
-  local user_cache="${XDG_CACHE_HOME:-$HOME/.cache}"
-  local before after
+  local user_cache="${XDG_CACHE_HOME:-$HOME/.cache}" before after
 
   if "$SKIP_USER_CACHE"; then
     print_status "Nettoyage ~/.cache ignore (--no-user-cache)."
@@ -345,9 +326,7 @@ step_user_cache() {
   before="$(dir_bytes "$user_cache")"
   print_status "Cache utilisateur avant: $(human_bytes "$before")"
   print_status "Exclusions ~/.cache: ${USER_CACHE_EXCLUDES[*]}"
-  if confirm "Vider ~/.cache (hors exclusions) ?"; then
-    clean_user_cache_with_excludes "$user_cache"
-  fi
+  if confirm "Vider ~/.cache (hors exclusions) ?"; then clean_user_cache_with_excludes "$user_cache"; fi
   after="$(dir_bytes "$user_cache")"
   run_step "Cache utilisateur" "$before" "$after"
   echo
@@ -359,9 +338,7 @@ step_secondary_caches() {
   before="$(sum_dirs_bytes "sudo" "${dirs[@]}")"
   print_status "Caches systeme secondaires avant: $(human_bytes "$before")"
   if confirm "Nettoyer /var/cache/man, /var/cache/hyprpm, /var/cache/swcatalog ?"; then
-    for d in "${dirs[@]}"; do
-      clean_dir_contents_sudo "$d"
-    done
+    for d in "${dirs[@]}"; do clean_dir_contents_sudo "$d"; done
   fi
   after="$(sum_dirs_bytes "sudo" "${dirs[@]}")"
   run_step "Caches systeme secondaires" "$before" "$after"
@@ -369,8 +346,7 @@ step_secondary_caches() {
 }
 
 step_journal() {
-  local journal_dir="/var/log/journal"
-  local before after
+  local journal_dir="/var/log/journal" before after
   before="$(dir_bytes "$journal_dir" "sudo")"
   print_status "Logs journal avant: $(human_bytes "$before")"
   if confirm "Nettoyer les logs journal > ${JOURNAL_DAYS} jours ?"; then
