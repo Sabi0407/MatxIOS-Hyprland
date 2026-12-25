@@ -13,11 +13,7 @@
 
 Service utilisateur : casque-watch.service.
 """
-import json
-import os
-import select
-import subprocess
-import time
+import json, os, select, subprocess, time
 
 LIMIT = 80
 STATE = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")),
