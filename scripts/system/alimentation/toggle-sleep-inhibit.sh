@@ -26,117 +26,19 @@ YUBI_SERIAL="${YUBI_SERIAL:-}"
 POLL_INTERVAL="${YUBI_POLL_INTERVAL:-1}"
 
 notify_msg() {
-    local summary="${1:-}"
-    local body="${2:-}"
-    local icon="${3:-}"
+    local summary="${1:-}" body="${2:-}" icon="${3:-}"
     command -v notify-send >/dev/null 2>&1 || return 0
     notify-send -a "$NOTIFY_TITLE" -i "$icon" "$summary" "$body" -t "$NOTIFY_TIMEOUT_MS" >/dev/null 2>&1 || true
 }
 
-to_lower() {
-    printf '%s' "${1:-}" | tr '[:upper:]' '[:lower:]'
-}
+to_lower() { printf '%s' "${1:-}" | tr '[:upper:]' '[:lower:]'; }
 
-trim_spaces() {
-    printf '%s' "${1:-}" | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//'
-}
+trim_spaces() { printf '%s' "${1:-}" | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//'; }
 
-csv_contains_ci() {
-    local list_raw="$1"
-    local needle
-    needle="$(to_lower "$(trim_spaces "$2")")"
-    local part
-    local old_ifs="$IFS"
-    IFS=','
-    read -r -a _parts <<< "$list_raw"
-    IFS="$old_ifs"
-    for part in "${_parts[@]}"; do
-        part="$(to_lower "$(trim_spaces "$part")")"
-        [[ -n "$part" ]] || continue
-        if [[ "$part" == "$needle" ]]; then
-            return 0
-        fi
-    done
-    return 1
-}
-
-product_matches() {
-    local product
-    product="$(to_lower "$(trim_spaces "$1")")"
-    if [[ -z "$YUBI_PRODUCT_IDS" ]]; then
-        return 0
-    fi
-    csv_contains_ci "$YUBI_PRODUCT_IDS" "$product"
-}
-
-serial_matches() {
-    local serial
-    serial="$(to_lower "$(trim_spaces "$1")")"
-    if [[ -z "$YUBI_SERIAL" ]]; then
-        return 0
-    fi
-    [[ -n "$serial" ]] || return 1
-    csv_contains_ci "$YUBI_SERIAL" "$serial"
-}
-
-has_yubikey_sysfs() {
-    local dev vendor product serial
-    for dev in /sys/bus/usb/devices/*; do
-        [[ -d "$dev" ]] || continue
-        [[ -f "$dev/idVendor" ]] || continue
-
-        vendor="$(to_lower "$(cat "$dev/idVendor" 2>/dev/null || true)")"
-        [[ "$vendor" == "$YUBI_VENDOR_ID" ]] || continue
-
-        product="$(to_lower "$(cat "$dev/idProduct" 2>/dev/null || true)")"
-        if ! product_matches "$product"; then
-            continue
-        fi
-
-        serial=""
-        if [[ -f "$dev/serial" ]]; then
-            serial="$(trim_spaces "$(cat "$dev/serial" 2>/dev/null || true)")"
-        fi
-
-        if serial_matches "$serial"; then
-            return 0
-        fi
-    done
-    return 1
-}
-
-has_yubikey_lsusb() {
-    if ! command -v lsusb >/dev/null 2>&1; then
-        return 1
-    fi
-
-    if [[ -n "$YUBI_SERIAL" ]]; then
-        return 1
-    fi
-
-    if [[ -n "$YUBI_PRODUCT_IDS" ]]; then
-        local pid
-        local old_ifs="$IFS"
-        IFS=','
-        read -r -a _pids <<< "$YUBI_PRODUCT_IDS"
-        IFS="$old_ifs"
-        for pid in "${_pids[@]}"; do
-            pid="$(to_lower "$(trim_spaces "$pid")")"
-            [[ -n "$pid" ]] || continue
-            if lsusb -d "${YUBI_VENDOR_ID}:${pid}" >/dev/null 2>&1; then
-                return 0
-            fi
-        done
-        return 1
-    fi
-
-    lsusb -d "${YUBI_VENDOR_ID}:" >/dev/null 2>&1
-}
+. "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../verrouillage/yubikey-detection.sh"
 
 has_yubikey() {
-    if has_yubikey_sysfs; then
-        return 0
-    fi
+    if has_yubikey_sysfs; then return 0; fi
     has_yubikey_lsusb
 }
 
@@ -149,13 +51,9 @@ acquire_lock() {
 
 normalize_config() {
     YUBI_VENDOR_ID="$(to_lower "$(trim_spaces "$YUBI_VENDOR_ID")")"
-    if ! [[ "$YUBI_VENDOR_ID" =~ ^[0-9a-f]{4}$ ]]; then
-        YUBI_VENDOR_ID="1050"
-    fi
+    if ! [[ "$YUBI_VENDOR_ID" =~ ^[0-9a-f]{4}$ ]]; then YUBI_VENDOR_ID="1050"; fi
 
-    if ! [[ "$POLL_INTERVAL" =~ ^[0-9]+([.][0-9]+)?$ ]]; then
-        POLL_INTERVAL="1"
-    fi
+    if ! [[ "$POLL_INTERVAL" =~ ^[0-9]+([.][0-9]+)?$ ]]; then POLL_INTERVAL="1"; fi
 }
 
 read_guard_pid() {
@@ -183,9 +81,7 @@ guard_running() {
 }
 
 cleanup_stale_state() {
-    if [[ -f "$STATE_FILE" ]] && ! guard_running; then
-        rm -f "$STATE_FILE" "$PID_FILE"
-    fi
+    if [[ -f "$STATE_FILE" ]] && ! guard_running; then rm -f "$STATE_FILE" "$PID_FILE"; fi
 }
 
 stop_guard() {
@@ -193,9 +89,7 @@ stop_guard() {
 
     local pid
     pid="$(read_guard_pid 2>/dev/null || true)"
-    if [[ -n "$pid" ]] && pid_is_our_guard "$pid"; then
-        kill "$pid" >/dev/null 2>&1 || true
-    fi
+    if [[ -n "$pid" ]] && pid_is_our_guard "$pid"; then kill "$pid" >/dev/null 2>&1 || true; fi
 
     rm -f "$PID_FILE"
 }
@@ -274,9 +168,7 @@ run_toggle() {
 }
 
 case "$MODE" in
-    toggle)
-        run_toggle
-        ;;
+    toggle) run_toggle ;;
     --hold)
         normalize_config
         run_hold
@@ -285,12 +177,8 @@ case "$MODE" in
         normalize_config
         run_guard
         ;;
-    --force-on)
-        run_force_on
-        ;;
-    --force-off)
-        run_force_off
-        ;;
+    --force-on) run_force_on ;;
+    --force-off) run_force_off ;;
     *)
         echo "Usage: $0 [toggle|--hold|--guard|--force-on|--force-off]" >&2
         exit 2
