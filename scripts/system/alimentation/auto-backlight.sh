@@ -19,17 +19,11 @@ load_state() {
     fi
 }
 
-save_state() {
-    printf '%s %s\n' "$LAST_LEVEL" "$MANUAL_OFF" >"$STATE_FILE"
-}
+save_state() { printf '%s %s\n' "$LAST_LEVEL" "$MANUAL_OFF" >"$STATE_FILE"; }
 
-get_current() {
-    brightnessctl -d "$KBD_DEVICE" get 2>/dev/null || echo "0"
-}
+get_current() { brightnessctl -d "$KBD_DEVICE" get 2>/dev/null || echo "0"; }
 
-get_max() {
-    brightnessctl -d "$KBD_DEVICE" max 2>/dev/null || echo "3"
-}
+get_max() { brightnessctl -d "$KBD_DEVICE" max 2>/dev/null || echo "3"; }
 
 # L'OSD retro-eclairage clavier est natif dans la dynamic island
 # (Singletons/KbdBacklight.qml), mais le noyau n'emet aucun uevent udev sur
@@ -58,10 +52,7 @@ update_state_after_set() {
 }
 
 step_brightness() {
-    local delta="$1"
-    local current
-    local max_level
-    local next_level
+    local delta="$1" current max_level next_level
 
     current=$(get_current)
     max_level=$(get_max)
@@ -133,23 +124,13 @@ case "${1:-status}" in
         save_state
         ;;
     idle)
-        if [ -f "$OVERRIDE_FILE" ]; then
-            exit 0
-        fi
+        if [ -f "$OVERRIDE_FILE" ]; then exit 0; fi
         hour=$(date +%H)
-        if [ "$hour" -ge 18 ] || [ "$hour" -lt 6 ]; then
-            "$0" maybe_off
-        fi
+        if [ "$hour" -ge 18 ] || [ "$hour" -lt 6 ]; then "$0" maybe_off; fi
         ;;
-    cycle)
-        cycle_brightness
-        ;;
-    up|increase)
-        step_brightness 1
-        ;;
-    down|decrease)
-        step_brightness -1
-        ;;
+    cycle) cycle_brightness ;;
+    up|increase) step_brightness 1 ;;
+    down|decrease) step_brightness -1 ;;
     restore)
         load_state
         if (( MANUAL_OFF == 0 )) && (( LAST_LEVEL > 0 )); then
@@ -181,7 +162,5 @@ case "${1:-status}" in
             echo "Override inactif"
         fi
         ;;
-    *)
-        cycle_brightness
-        ;;
+    *) cycle_brightness ;;
 esac
