@@ -26,9 +26,7 @@ verifier_syntaxe() {
     return 0
 }
 
-memoriser() {
-    tar -czf "$BONNE.tmp" -C "$HOME/.config" hypr 2>/dev/null && mv -f "$BONNE.tmp" "$BONNE"
-}
+memoriser() { tar -czf "$BONNE.tmp" -C "$HOME/.config" hypr 2>/dev/null && mv -f "$BONNE.tmp" "$BONNE"; }
 
 restaurer() {
     [[ -f "$BONNE" ]] || return 1
@@ -39,9 +37,7 @@ case "${1:-reload}" in
     check)
         if erreur="$(verifier_syntaxe)"; then echo "Syntaxe correcte."; else echo "$erreur"; exit 1; fi
         ;;
-    snapshot)
-        memoriser && echo "Configuration mémorisée."
-        ;;
+    snapshot) memoriser && echo "Configuration mémorisée." ;;
     reload)
         if ! erreur="$(verifier_syntaxe)"; then
             notifier "Config Hyprland : erreur de syntaxe" "Rien n'a été rechargé.\n$erreur" 9000
