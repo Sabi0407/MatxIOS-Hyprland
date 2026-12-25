@@ -27,71 +27,23 @@ USB_MONITOR_PID=""
 
 last_lock_epoch=0
 
-to_lower() {
-    printf '%s' "${1:-}" | tr '[:upper:]' '[:lower:]'
-}
+to_lower() { printf '%s' "${1:-}" | tr '[:upper:]' '[:lower:]'; }
 
-trim_spaces() {
-    printf '%s' "${1:-}" | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//'
-}
+trim_spaces() { printf '%s' "${1:-}" | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//'; }
 
-is_positive_int() {
-    [[ "${1:-}" =~ ^[0-9]+$ ]] && [[ "${1:-0}" -gt 0 ]]
-}
+is_positive_int() { [[ "${1:-}" =~ ^[0-9]+$ ]] && [[ "${1:-0}" -gt 0 ]]; }
 
-is_non_negative_int() {
-    [[ "${1:-}" =~ ^[0-9]+$ ]]
-}
+is_non_negative_int() { [[ "${1:-}" =~ ^[0-9]+$ ]]; }
 
-csv_contains_ci() {
-    local list_raw="$1"
-    local needle
-    needle="$(to_lower "$(trim_spaces "$2")")"
-    local part
-    local old_ifs="$IFS"
-    IFS=','
-    read -r -a _parts <<< "$list_raw"
-    IFS="$old_ifs"
-    for part in "${_parts[@]}"; do
-        part="$(to_lower "$(trim_spaces "$part")")"
-        [[ -n "$part" ]] || continue
-        if [[ "$part" == "$needle" ]]; then
-            return 0
-        fi
-    done
-    return 1
-}
-
-product_matches() {
-    local product
-    product="$(to_lower "$(trim_spaces "$1")")"
-    if [[ -z "$YUBI_PRODUCT_IDS" ]]; then
-        return 0
-    fi
-    csv_contains_ci "$YUBI_PRODUCT_IDS" "$product"
-}
-
-serial_matches() {
-    local serial
-    serial="$(to_lower "$(trim_spaces "$1")")"
-    if [[ -z "$YUBI_SERIAL" ]]; then
-        return 0
-    fi
-    [[ -n "$serial" ]] || return 1
-    csv_contains_ci "$YUBI_SERIAL" "$serial"
-}
+. "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/yubikey-detection.sh"
 
 rotate_log_if_needed() {
-    if ! is_positive_int "$LOG_MAX_KB"; then
-        return 0
-    fi
+    if ! is_positive_int "$LOG_MAX_KB"; then return 0; fi
     local max_bytes=$((LOG_MAX_KB * 1024))
     if [[ -f "$LOG_FILE" ]]; then
         local size=0
         size=$(stat -c '%s' "$LOG_FILE" 2>/dev/null || echo 0)
-        if [[ "$size" -ge "$max_bytes" ]]; then
-            mv -f "$LOG_FILE" "${LOG_FILE}.1" 2>/dev/null || true
-        fi
+        if [[ "$size" -ge "$max_bytes" ]]; then mv -f "$LOG_FILE" "${LOG_FILE}.1" 2>/dev/null || true; fi
     fi
 }
 
@@ -127,9 +79,7 @@ validate_config() {
 }
 
 ensure_single_instance() {
-    if ! command -v flock >/dev/null 2>&1; then
-        return 0
-    fi
+    if ! command -v flock >/dev/null 2>&1; then return 0; fi
     exec 9>"$LOCK_FILE"
     if ! flock -n 9; then
         log_line "watcher deja actif, sortie"
@@ -161,9 +111,7 @@ wait_for_next_probe() {
         if IFS= read -r -u "$USB_MONITOR_FD" -t "$POLL_INTERVAL" line; then
             # Laisse udev/sysfs se stabiliser puis vide l'event courant.
             sleep 0.05
-            while IFS= read -r -u "$USB_MONITOR_FD" -t 0.02 line; do
-                [[ -z "$line" ]] && break
-            done
+            while IFS= read -r -u "$USB_MONITOR_FD" -t 0.02 line; do [[ -z "$line" ]] && break; done
         fi
         return 0
     fi
@@ -171,94 +119,31 @@ wait_for_next_probe() {
     sleep "$POLL_INTERVAL"
 }
 
-has_yubikey_sysfs() {
-    local dev vendor product serial
-    for dev in /sys/bus/usb/devices/*; do
-        [[ -d "$dev" ]] || continue
-        [[ -f "$dev/idVendor" ]] || continue
-        vendor="$(to_lower "$(cat "$dev/idVendor" 2>/dev/null || true)")"
-        [[ "$vendor" == "$YUBI_VENDOR_ID" ]] || continue
-
-        product="$(to_lower "$(cat "$dev/idProduct" 2>/dev/null || true)")"
-        if ! product_matches "$product"; then
-            continue
-        fi
-
-        serial=""
-        if [[ -f "$dev/serial" ]]; then
-            serial="$(trim_spaces "$(cat "$dev/serial" 2>/dev/null || true)")"
-        fi
-        if serial_matches "$serial"; then
-            return 0
-        fi
-    done
-    return 1
-}
-
-has_yubikey_lsusb() {
-    if ! command -v lsusb >/dev/null 2>&1; then
-        return 1
-    fi
-    # lsusb ne fournit pas un serial fiable sans parsing supplémentaire:
-    # on l'utilise uniquement si aucun serial n'est exigé.
-    if [[ -n "$YUBI_SERIAL" ]]; then
-        return 1
-    fi
-    if [[ -n "$YUBI_PRODUCT_IDS" ]]; then
-        local pid
-        local old_ifs="$IFS"
-        IFS=','
-        read -r -a _pids <<< "$YUBI_PRODUCT_IDS"
-        IFS="$old_ifs"
-        for pid in "${_pids[@]}"; do
-            pid="$(to_lower "$(trim_spaces "$pid")")"
-            [[ -n "$pid" ]] || continue
-            if lsusb -d "${YUBI_VENDOR_ID}:${pid}" >/dev/null 2>&1; then
-                return 0
-            fi
-        done
-        return 1
-    fi
-    lsusb -d "${YUBI_VENDOR_ID}:" >/dev/null 2>&1
-}
-
 has_yubikey_ykman() {
-    if ! command -v ykman >/dev/null 2>&1; then
-        return 1
-    fi
+    if ! command -v ykman >/dev/null 2>&1; then return 1; fi
 
     local out
     out="$(ykman list 2>/dev/null || true)"
     [[ -n "$out" ]] || return 1
 
-    if [[ -z "$YUBI_SERIAL" ]]; then
-        return 0
-    fi
+    if [[ -z "$YUBI_SERIAL" ]]; then return 0; fi
 
     local serial
     while IFS= read -r serial; do
         serial="$(trim_spaces "$serial")"
-        if serial_matches "$serial"; then
-            return 0
-        fi
+        if serial_matches "$serial"; then return 0; fi
     done < <(printf '%s\n' "$out" | awk -F'Serial: ' 'NF>1{print $2}' | awk '{print $1}')
 
     return 1
 }
 
 has_yubikey() {
-    if has_yubikey_sysfs; then
-        return 0
-    fi
-    if has_yubikey_lsusb; then
-        return 0
-    fi
+    if has_yubikey_sysfs; then return 0; fi
+    if has_yubikey_lsusb; then return 0; fi
     has_yubikey_ykman
 }
 
-is_bypass_active() {
-    [[ -f "$BYPASS_FILE" ]]
-}
+is_bypass_active() { [[ -f "$BYPASS_FILE" ]]; }
 
 # Détecte et exporte WAYLAND_DISPLAY + HYPRLAND_INSTANCE_SIGNATURE depuis
 # le filesystem. Le service démarre avant que Hyprland les exporte vers
@@ -277,9 +162,7 @@ refresh_wayland_env() {
 
     local sig
     sig="$(ls -t "$xrd/hypr/" 2>/dev/null | grep -v '_proxy$' | head -1 || true)"
-    if [[ -n "$sig" ]]; then
-        export HYPRLAND_INSTANCE_SIGNATURE="$sig"
-    fi
+    if [[ -n "$sig" ]]; then export HYPRLAND_INSTANCE_SIGNATURE="$sig"; fi
 }
 
 lock_screen() {
@@ -341,18 +224,12 @@ main() {
         exit 0
     fi
 
-    local confirmed_state=0
-    local cur_state=0
-    local absence_streak=0
+    local confirmed_state=0 cur_state=0 absence_streak=0
 
-    if has_yubikey; then
-        confirmed_state=1
-    fi
+    if has_yubikey; then confirmed_state=1; fi
 
     local trigger_mode="poll"
-    if start_usb_monitor; then
-        trigger_mode="udev+poll"
-    fi
+    if start_usb_monitor; then trigger_mode="udev+poll"; fi
 
     log_line "watcher demarre (initial=${confirmed_state}, poll=${POLL_INTERVAL}s, confirm=${ABSENCE_CONFIRM}, grace=${LOCK_GRACE}s, trigger=${trigger_mode})"
 
