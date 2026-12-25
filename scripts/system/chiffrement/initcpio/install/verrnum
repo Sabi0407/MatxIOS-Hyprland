@@ -1,0 +1,14 @@
+#!/bin/bash
+# Hook mkinitcpio (installé en /etc/initcpio/install/verrnum) : met setleds dans l'initramfs.
+
+build() {
+    add_binary setleds
+    add_runscript
+}
+
+help() {
+    cat <<HELPEOF
+Active le verrouillage numérique (Verr Num) avant la demande de phrase de déchiffrement.
+A placer dans HOOKS avant « encrypt ».
+HELPEOF
+}
