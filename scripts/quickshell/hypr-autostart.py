@@ -11,12 +11,7 @@
 Désactiver = préfixer la ligne par « -- » (commentaire Lua) ; rien n'est
 supprimé. Prend effet à la prochaine ouverture de session (autostart).
 """
-import json
-import os
-import re
-import shutil
-import sys
-import time
+import json, os, re, shutil, sys, time
 from backup_rotate import rotate
 
 FILE = os.path.expanduser("~/.config/hypr/configs/autostart.lua")
