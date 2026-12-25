@@ -29,13 +29,7 @@ Comportement (configs/comportement.json → configs/comportement.lua, généré)
 Copie de sauvegarde, hyprctl reload, puis retour arrière si Hyprland
 signale une erreur.
 """
-import json
-import os
-import re
-import shutil
-import subprocess
-import sys
-import time
+import json, os, re, shutil, subprocess, sys, time
 from backup_rotate import rotate
 
 HOME = os.path.expanduser("~")
