@@ -13,9 +13,7 @@ SIZE=1024
 
 [[ -f "$SRC" ]] || exit 0
 sig="$SRC|$(stat -c %Y "$SRC" 2>/dev/null || echo 0)|$SIZE"
-if [[ "${1:-}" != "--force" && -f "$OUT" && "$(cat "$SIG" 2>/dev/null)" == "$sig" ]]; then
-    exit 0
-fi
+if [[ "${1:-}" != "--force" && -f "$OUT" && "$(cat "$SIG" 2>/dev/null)" == "$sig" ]]; then exit 0; fi
 mkdir -p "$DIR"
 tmp="$DIR/.current-rounded.tmp.png"
 c=$(( SIZE / 2 ))
