@@ -3,7 +3,7 @@
 -- hyprlock, gpu-screen-recorder et le portail lui-même ; tout autre programme doit être accepté à l'écran (sinon écran noir
 -- « permission refusée »). Position du curseur : Quickshell autorisé, les autres demandent. Capture de toutes les entrées
 -- (clavier, souris) : demandée à chaque fois. Plugins Hyprland : refusés (aucun n'est utilisé ; `hyprctl plugin load` bloqué).
--- Nouveau clavier : ceux du portable, de la souris Trust, la YubiKey et les boutons média Bluetooth passent ; tout AUTRE
+-- Nouveau clavier : ceux du portable, de la souris et du clavier Trust (25/12/2026 : il était redemandé à chaque branchement), la YubiKey et les boutons média Bluetooth passent ; tout AUTRE
 -- clavier (clé USB qui se fait passer pour un clavier, type « Rubber Ducky ») doit être accepté à l'écran avant de pouvoir taper.
 --
 -- PIÈGE : Hyprland ne lit les règles hl.permission qu'au DÉMARRAGE (sécurité ; ignorées sans erreur aux rechargements), mais
@@ -32,6 +32,7 @@ local REGLES = {
     { "video-bus",                            "keyboard",   "allow" },
     { "power-button.*",                       "keyboard",   "allow" },
     { "trust-mouse.*",                        "keyboard",   "allow" },
+    { "sigmachip-trust-keyboard.*",           "keyboard",   "allow" },
     { ".*yubi.*",                             "keyboard",   "allow" },
     { ".*avrcp.*",                            "keyboard",   "allow" },
     { ".*",                                   "keyboard",   "ask"   },
