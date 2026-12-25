@@ -154,9 +154,7 @@ echo "Couleurs écrites dans $COLORS_LUA"
 if command -v hyprctl >/dev/null 2>&1; then
     runtime_dir="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
     sig="${HYPRLAND_INSTANCE_SIGNATURE:-}"
-    if [[ -z "$sig" ]]; then
-        sig="$(ls -1 "$runtime_dir/hypr" 2>/dev/null | head -n 1 || true)"
-    fi
+    if [[ -z "$sig" ]]; then sig="$(ls -1 "$runtime_dir/hypr" 2>/dev/null | head -n 1 || true)"; fi
     if [[ -n "$sig" ]]; then
         XDG_RUNTIME_DIR="$runtime_dir" HYPRLAND_INSTANCE_SIGNATURE="$sig" \
             hyprctl eval "hl.config({ general = { col = { active_border = { colors = {'${ACTIVE_COLOR1}', '${ACTIVE_COLOR2}'}, angle = 45 } } } })" >/dev/null 2>&1 || true
