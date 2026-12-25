@@ -106,7 +106,8 @@ PanelWindow {
             for (var k = 0; k < HomepageStatus.groups[i].items.length; k++) l.push(HomepageStatus.groups[i].items[k]);
         return l.filter(function (x) { return Flags.homepageHidden.indexOf('"' + x.name + '"') < 0; });
     }
-    readonly property var hlOffline: hlItems.filter(function (x) { return !x.up; })
+    // « up » : true en ligne, false hors ligne, null non testé d'ici (VPN, autre réseau) : seul false compte.
+    readonly property var hlOffline: hlItems.filter(function (x) { return x.up === false; })
 
 
     // ── Boutons du dock : ordre et présence réglables (Réglages › Île › Dock du bas › Boutons du dock, flag dockLayout).
