@@ -12,9 +12,7 @@ log() { printf '%s %s\n' "$(date '+%F %T')" "$*" >> "$LOG"; }
 
 present() {
     local d
-    for d in /sys/bus/usb/devices/*; do
-        [ "$(cat "$d/idVendor" 2>/dev/null)" = 1050 ] && return 0
-    done
+    for d in /sys/bus/usb/devices/*; do [ "$(cat "$d/idVendor" 2>/dev/null)" = 1050 ] && return 0; done
     return 1
 }
 
