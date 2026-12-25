@@ -1,0 +1,7 @@
+# Installe Packet Tracer à partir du .deb déposé (relancé dans la session graphique pour le mot de passe).
+[Unit]
+Description=Packet Tracer : installation du .deb déposé
+
+[Service]
+Type=oneshot
+ExecStart=%h/.config/Scripts/system/outils/packettracer-auto.sh trigger

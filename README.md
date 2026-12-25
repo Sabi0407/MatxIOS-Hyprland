@@ -16,6 +16,8 @@ Ma config Hyprland sur Arch Linux. Le fond d'écran choisit les couleurs : la ba
 
 ## Arborescence
 
+Rangé par thème : `hyprland/` (va dans `~/.config/hypr` et `environment.d`), `quickshell/`, `scripts/` (va dans `~/.config/Scripts`), `applis/`, `apparence/` (GTK, Qt), `session/` (shell, services, XDG), `systeme-root/` (réglages de `/etc`).
+
 ![Arborescence du dépôt](docs/arborescence.svg)
 
 ## Toutes les captures
@@ -52,7 +54,7 @@ Ma config Hyprland sur Arch Linux. Le fond d'écran choisit les couleurs : la ba
 Pour Arch Linux, avec `yay` pour les paquets AUR. Dépôts officiels :
 
 ```
-sudo pacman -S hyprland hypridle hyprlock hyprsunset hyprpicker hyprpolkitagent xdg-desktop-portal-hyprland xdg-desktop-portal-gtk quickshell matugen kitty thunar thunar-volman tumbler gvfs gvfs-smb ffmpegthumbnailer mpv mpv-mpris zathura zathura-pdf-mupdf imv yazi fastfetch micro bat btop grim slurp satty wl-clipboard cliphist wtype tesseract tesseract-data-fra tesseract-data-eng imagemagick ffmpeg gpu-screen-recorder jq rsync inotify-tools libnotify qpdf ghostscript zenity pipewire pipewire-pulse wireplumber playerctl brightnessctl ddcutil networkmanager bluez bluez-utils upower power-profiles-daemon udiskie numlockx qt5ct qt6ct kvantum adw-gtk-theme papirus-icon-theme qt5-wayland qt6-wayland ttf-jetbrains-mono-nerd ttf-firacode-nerd ttf-nerd-fonts-symbols noto-fonts noto-fonts-emoji python-pillow python-numpy python-cryptography python-fido2 python-gobject python-colorthief
+sudo pacman -S hyprland hypridle hyprlock hyprsunset hyprpicker hyprpolkitagent xdg-desktop-portal-hyprland xdg-desktop-portal-gtk quickshell matugen kitty thunar thunar-volman tumbler gvfs gvfs-smb ffmpegthumbnailer mpv mpv-mpris zathura zathura-pdf-mupdf imv fastfetch micro bat btop grim slurp satty wl-clipboard cliphist wtype tesseract tesseract-data-fra tesseract-data-eng imagemagick ffmpeg gpu-screen-recorder jq rsync inotify-tools libnotify qpdf ghostscript zenity pipewire pipewire-pulse wireplumber playerctl brightnessctl ddcutil networkmanager bluez bluez-utils upower power-profiles-daemon udiskie numlockx qt5ct qt6ct kvantum adw-gtk-theme papirus-icon-theme qt5-wayland qt6-wayland ttf-jetbrains-mono-nerd ttf-firacode-nerd ttf-nerd-fonts-symbols noto-fonts noto-fonts-emoji python-pillow python-numpy python-cryptography python-fido2 python-gobject python-colorthief
 ```
 
 AUR :
@@ -70,8 +72,9 @@ Facultatifs : `walcord` (thème Discord) et `python-pywalfox` (thème Firefox), 
 
 ```
 git clone https://github.com/Sabi0407/MatxIOS-Hyprland.git
-cp -r MatxIOS-Hyprland/.config/{hypr,quickshell,Scripts} ~/.config/
+cp -r MatxIOS-Hyprland/hyprland/hypr MatxIOS-Hyprland/quickshell ~/.config/
+mkdir -p ~/.config/Scripts && cp -r MatxIOS-Hyprland/scripts/. ~/.config/Scripts/
 ```
 
 3. Remplace `/home/your-user` par ton dossier personnel.
-4. Lance `~/.config/quickshell/dynamique-island/launch.sh`,
+4. Lance `~/.config/quickshell/dynamique-island/launch.sh`, puis choisis un fond avec Super + W.

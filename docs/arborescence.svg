@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 688" width="840" height="688">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 528" width="840" height="528">
 <rect width="100%" height="100%" fill="#000000"/>
-<rect x="40" y="30" width="760" height="628" rx="14" fill="#0d1117" stroke="#495057" stroke-width="2"/>
+<rect x="40" y="30" width="760" height="468" rx="14" fill="#0d1117" stroke="#495057" stroke-width="2"/>
 <rect x="41" y="31" width="758" height="47" rx="13" fill="#161b22" stroke="#161b22" stroke-width="1"/>
 <rect x="41" y="56" width="758" height="22" rx="0" fill="#161b22" stroke="#161b22" stroke-width="1"/>
 <path d="M 41 78 L 799 78" stroke="#30363d" stroke-width="1.5" stroke-linecap="round"/>
@@ -12,73 +12,50 @@
 <path d="M 88 99 L 90 97 L 96 97 L 98 99.5 L 108 99.5 L 110 101.5 L 110 112 L 108 114 L 90 114 L 88 112 Z" fill="#ffdeeb" stroke="#c2255c" stroke-width="1.4" stroke-linejoin="round"/>
 <path d="M 90.5 114 L 93.5 104 L 112 104 L 108.5 114 Z" fill="#fcc2d7" stroke="#c2255c" stroke-width="1.4" stroke-linejoin="round"/>
 <text x="120" y="97.8" font-size="16" fill="#f1f3f5" font-family="'Cascadia Code','DejaVu Sans Mono',Menlo,monospace" dominant-baseline="hanging">MatxIOS-Hyprland/</text>
-<path d="M 100 134 L 110 134 L 105 140 Z" fill="#868e96" stroke="#868e96" stroke-width="1" stroke-linejoin="round"/>
-<path d="M 118 131 L 120 129 L 126 129 L 128 131.5 L 138 131.5 L 140 133.5 L 140 144 L 138 146 L 120 146 L 118 144 Z" fill="#d0ebff" stroke="#1971c2" stroke-width="1.4" stroke-linejoin="round"/>
-<path d="M 120.5 146 L 123.5 136 L 142 136 L 138.5 146 Z" fill="#a5d8ff" stroke="#1971c2" stroke-width="1.4" stroke-linejoin="round"/>
-<text x="150" y="129.8" font-size="16" fill="#f1f3f5" font-family="'Cascadia Code','DejaVu Sans Mono',Menlo,monospace" dominant-baseline="hanging">.config/</text>
-<text x="440" y="130.75" font-size="15" fill="#adb5bd" font-family="Helvetica,Arial,'DejaVu Sans',sans-serif" dominant-baseline="hanging">à copier dans ~/.config</text>
-<path d="M 130 166 L 136 171 L 130 176 Z" fill="#868e96" stroke="#868e96" stroke-width="1" stroke-linejoin="round"/>
-<path d="M 148 163 L 150 161 L 156 161 L 158 163.5 L 168 163.5 L 170 165.5 L 170 176 L 168 178 L 150 178 L 148 176 Z" fill="#a5d8ff" stroke="#1971c2" stroke-width="1.4" stroke-linejoin="round"/>
-<text x="180" y="161.8" font-size="16" fill="#f1f3f5" font-family="'Cascadia Code','DejaVu Sans Mono',Menlo,monospace" dominant-baseline="hanging">hypr/</text>
-<text x="440" y="162.75" font-size="15" fill="#adb5bd" font-family="Helvetica,Arial,'DejaVu Sans',sans-serif" dominant-baseline="hanging">Hyprland</text>
-<path d="M 130 198 L 136 203 L 130 208 Z" fill="#868e96" stroke="#868e96" stroke-width="1" stroke-linejoin="round"/>
-<path d="M 148 195 L 150 193 L 156 193 L 158 195.5 L 168 195.5 L 170 197.5 L 170 208 L 168 210 L 150 210 L 148 208 Z" fill="#d0bfff" stroke="#6741d9" stroke-width="1.4" stroke-linejoin="round"/>
-<text x="180" y="193.8" font-size="16" fill="#f1f3f5" font-family="'Cascadia Code','DejaVu Sans Mono',Menlo,monospace" dominant-baseline="hanging">quickshell/</text>
-<text x="440" y="194.75" font-size="15" fill="#adb5bd" font-family="Helvetica,Arial,'DejaVu Sans',sans-serif" dominant-baseline="hanging">Dynamic Island et verrouillage</text>
-<path d="M 130 230 L 136 235 L 130 240 Z" fill="#868e96" stroke="#868e96" stroke-width="1" stroke-linejoin="round"/>
-<path d="M 148 227 L 150 225 L 156 225 L 158 227.5 L 168 227.5 L 170 229.5 L 170 240 L 168 242 L 150 242 L 148 240 Z" fill="#ffd8a8" stroke="#e8590c" stroke-width="1.4" stroke-linejoin="round"/>
-<text x="180" y="225.8" font-size="16" fill="#f1f3f5" font-family="'Cascadia Code','DejaVu Sans Mono',Menlo,monospace" dominant-baseline="hanging">Scripts/</text>
-<text x="440" y="226.75" font-size="15" fill="#adb5bd" font-family="Helvetica,Arial,'DejaVu Sans',sans-serif" dominant-baseline="hanging">couleurs, fonds d&#x27;écran, système</text>
-<path d="M 130 262 L 136 267 L 130 272 Z" fill="#868e96" stroke="#868e96" stroke-width="1" stroke-linejoin="round"/>
-<path d="M 148 259 L 150 257 L 156 257 L 158 259.5 L 168 259.5 L 170 261.5 L 170 272 L 168 274 L 150 274 L 148 272 Z" fill="#b2f2bb" stroke="#2f9e44" stroke-width="1.4" stroke-linejoin="round"/>
-<text x="180" y="257.8" font-size="16" fill="#f1f3f5" font-family="'Cascadia Code','DejaVu Sans Mono',Menlo,monospace" dominant-baseline="hanging">kitty/</text>
-<text x="440" y="258.75" font-size="15" fill="#adb5bd" font-family="Helvetica,Arial,'DejaVu Sans',sans-serif" dominant-baseline="hanging">terminal</text>
-<path d="M 130 294 L 136 299 L 130 304 Z" fill="#868e96" stroke="#868e96" stroke-width="1" stroke-linejoin="round"/>
-<path d="M 148 291 L 150 289 L 156 289 L 158 291.5 L 168 291.5 L 170 293.5 L 170 304 L 168 306 L 150 306 L 148 304 Z" fill="#b2f2bb" stroke="#2f9e44" stroke-width="1.4" stroke-linejoin="round"/>
-<text x="180" y="289.8" font-size="16" fill="#f1f3f5" font-family="'Cascadia Code','DejaVu Sans Mono',Menlo,monospace" dominant-baseline="hanging">Thunar/</text>
-<text x="440" y="290.75" font-size="15" fill="#adb5bd" font-family="Helvetica,Arial,'DejaVu Sans',sans-serif" dominant-baseline="hanging">fichiers</text>
-<path d="M 130 326 L 136 331 L 130 336 Z" fill="#868e96" stroke="#868e96" stroke-width="1" stroke-linejoin="round"/>
-<path d="M 148 323 L 150 321 L 156 321 L 158 323.5 L 168 323.5 L 170 325.5 L 170 336 L 168 338 L 150 338 L 148 336 Z" fill="#b2f2bb" stroke="#2f9e44" stroke-width="1.4" stroke-linejoin="round"/>
-<text x="180" y="321.8" font-size="16" fill="#f1f3f5" font-family="'Cascadia Code','DejaVu Sans Mono',Menlo,monospace" dominant-baseline="hanging">mpv/</text>
-<text x="440" y="322.75" font-size="15" fill="#adb5bd" font-family="Helvetica,Arial,'DejaVu Sans',sans-serif" dominant-baseline="hanging">vidéo</text>
-<path d="M 130 358 L 136 363 L 130 368 Z" fill="#868e96" stroke="#868e96" stroke-width="1" stroke-linejoin="round"/>
-<path d="M 148 355 L 150 353 L 156 353 L 158 355.5 L 168 355.5 L 170 357.5 L 170 368 L 168 370 L 150 370 L 148 368 Z" fill="#b2f2bb" stroke="#2f9e44" stroke-width="1.4" stroke-linejoin="round"/>
-<text x="180" y="353.8" font-size="16" fill="#f1f3f5" font-family="'Cascadia Code','DejaVu Sans Mono',Menlo,monospace" dominant-baseline="hanging">zathura/</text>
-<text x="440" y="354.75" font-size="15" fill="#adb5bd" font-family="Helvetica,Arial,'DejaVu Sans',sans-serif" dominant-baseline="hanging">PDF</text>
-<path d="M 130 390 L 136 395 L 130 400 Z" fill="#868e96" stroke="#868e96" stroke-width="1" stroke-linejoin="round"/>
-<path d="M 148 387 L 150 385 L 156 385 L 158 387.5 L 168 387.5 L 170 389.5 L 170 400 L 168 402 L 150 402 L 148 400 Z" fill="#99e9f2" stroke="#0c8599" stroke-width="1.4" stroke-linejoin="round"/>
-<text x="180" y="385.8" font-size="16" fill="#f1f3f5" font-family="'Cascadia Code','DejaVu Sans Mono',Menlo,monospace" dominant-baseline="hanging">gtk-3.0/</text>
-<text x="440" y="386.75" font-size="15" fill="#adb5bd" font-family="Helvetica,Arial,'DejaVu Sans',sans-serif" dominant-baseline="hanging">thème GTK</text>
-<path d="M 130 422 L 136 427 L 130 432 Z" fill="#868e96" stroke="#868e96" stroke-width="1" stroke-linejoin="round"/>
-<path d="M 148 419 L 150 417 L 156 417 L 158 419.5 L 168 419.5 L 170 421.5 L 170 432 L 168 434 L 150 434 L 148 432 Z" fill="#99e9f2" stroke="#0c8599" stroke-width="1.4" stroke-linejoin="round"/>
-<text x="180" y="417.8" font-size="16" fill="#f1f3f5" font-family="'Cascadia Code','DejaVu Sans Mono',Menlo,monospace" dominant-baseline="hanging">Kvantum/</text>
-<text x="440" y="418.75" font-size="15" fill="#adb5bd" font-family="Helvetica,Arial,'DejaVu Sans',sans-serif" dominant-baseline="hanging">thème Qt</text>
-<path d="M 130 454 L 136 459 L 130 464 Z" fill="#868e96" stroke="#868e96" stroke-width="1" stroke-linejoin="round"/>
-<path d="M 148 451 L 150 449 L 156 449 L 158 451.5 L 168 451.5 L 170 453.5 L 170 464 L 168 466 L 150 466 L 148 464 Z" fill="#ced4da" stroke="#495057" stroke-width="1.4" stroke-linejoin="round"/>
-<text x="180" y="449.8" font-size="16" fill="#f1f3f5" font-family="'Cascadia Code','DejaVu Sans Mono',Menlo,monospace" dominant-baseline="hanging">systemd/</text>
-<text x="440" y="450.75" font-size="15" fill="#adb5bd" font-family="Helvetica,Arial,'DejaVu Sans',sans-serif" dominant-baseline="hanging">services</text>
-<path d="M 100 486 L 106 491 L 100 496 Z" fill="#868e96" stroke="#868e96" stroke-width="1" stroke-linejoin="round"/>
-<path d="M 118 483 L 120 481 L 126 481 L 128 483.5 L 138 483.5 L 140 485.5 L 140 496 L 138 498 L 120 498 L 118 496 Z" fill="#ced4da" stroke="#495057" stroke-width="1.4" stroke-linejoin="round"/>
-<text x="150" y="481.8" font-size="16" fill="#f1f3f5" font-family="'Cascadia Code','DejaVu Sans Mono',Menlo,monospace" dominant-baseline="hanging">etc/</text>
-<text x="440" y="482.75" font-size="15" fill="#adb5bd" font-family="Helvetica,Arial,'DejaVu Sans',sans-serif" dominant-baseline="hanging">réglages système</text>
-<path d="M 100 518 L 106 523 L 100 528 Z" fill="#868e96" stroke="#868e96" stroke-width="1" stroke-linejoin="round"/>
-<path d="M 118 515 L 120 513 L 126 513 L 128 515.5 L 138 515.5 L 140 517.5 L 140 528 L 138 530 L 120 530 L 118 528 Z" fill="#fcc2d7" stroke="#c2255c" stroke-width="1.4" stroke-linejoin="round"/>
-<text x="150" y="513.8" font-size="16" fill="#f1f3f5" font-family="'Cascadia Code','DejaVu Sans Mono',Menlo,monospace" dominant-baseline="hanging">wallpapers/</text>
-<text x="440" y="514.75" font-size="15" fill="#adb5bd" font-family="Helvetica,Arial,'DejaVu Sans',sans-serif" dominant-baseline="hanging">fonds d&#x27;écran</text>
-<path d="M 100 550 L 106 555 L 100 560 Z" fill="#868e96" stroke="#868e96" stroke-width="1" stroke-linejoin="round"/>
-<path d="M 118 547 L 120 545 L 126 545 L 128 547.5 L 138 547.5 L 140 549.5 L 140 560 L 138 562 L 120 562 L 118 560 Z" fill="#fcc2d7" stroke="#c2255c" stroke-width="1.4" stroke-linejoin="round"/>
-<text x="150" y="545.8" font-size="16" fill="#f1f3f5" font-family="'Cascadia Code','DejaVu Sans Mono',Menlo,monospace" dominant-baseline="hanging">screenshots/</text>
-<text x="440" y="546.75" font-size="15" fill="#adb5bd" font-family="Helvetica,Arial,'DejaVu Sans',sans-serif" dominant-baseline="hanging">captures</text>
-<path d="M 100 582 L 106 587 L 100 592 Z" fill="#868e96" stroke="#868e96" stroke-width="1" stroke-linejoin="round"/>
-<path d="M 118 579 L 120 577 L 126 577 L 128 579.5 L 138 579.5 L 140 581.5 L 140 592 L 138 594 L 120 594 L 118 592 Z" fill="#fcc2d7" stroke="#c2255c" stroke-width="1.4" stroke-linejoin="round"/>
-<text x="150" y="577.8" font-size="16" fill="#f1f3f5" font-family="'Cascadia Code','DejaVu Sans Mono',Menlo,monospace" dominant-baseline="hanging">docs/</text>
-<text x="440" y="578.75" font-size="15" fill="#adb5bd" font-family="Helvetica,Arial,'DejaVu Sans',sans-serif" dominant-baseline="hanging">ce schéma</text>
-<path d="M 121 609 L 131 609 L 137 615 L 137 629 L 121 629 Z" fill="#ffffff" stroke="#868e96" stroke-width="1.4" stroke-linejoin="round"/>
-<path d="M 131 609 L 131 615 L 137 615 Z" fill="#f1f3f5" stroke="#868e96" stroke-width="1.4" stroke-linejoin="round"/>
-<path d="M 124 621 L 134 621" stroke="#868e96" stroke-width="1.2" stroke-linecap="round"/>
-<path d="M 124 625 L 132 625" stroke="#868e96" stroke-width="1.2" stroke-linecap="round"/>
-<text x="150" y="609.8" font-size="16" fill="#f1f3f5" font-family="'Cascadia Code','DejaVu Sans Mono',Menlo,monospace" dominant-baseline="hanging">.zshrc</text>
-<text x="440" y="610.75" font-size="15" fill="#adb5bd" font-family="Helvetica,Arial,'DejaVu Sans',sans-serif" dominant-baseline="hanging">shell</text>
-<path d="M 75 121 L 75 622" stroke="#30363d" stroke-width="1.5" stroke-linecap="round"/>
-<path d="M 105 153 L 105 462" stroke="#30363d" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M 100 134 L 106 139 L 100 144 Z" fill="#868e96" stroke="#868e96" stroke-width="1" stroke-linejoin="round"/>
+<path d="M 118 131 L 120 129 L 126 129 L 128 131.5 L 138 131.5 L 140 133.5 L 140 144 L 138 146 L 120 146 L 118 144 Z" fill="#a5d8ff" stroke="#1971c2" stroke-width="1.4" stroke-linejoin="round"/>
+<text x="150" y="129.8" font-size="16" fill="#f1f3f5" font-family="'Cascadia Code','DejaVu Sans Mono',Menlo,monospace" dominant-baseline="hanging">hyprland/</text>
+<text x="440" y="130.75" font-size="15" fill="#adb5bd" font-family="Helvetica,Arial,'DejaVu Sans',sans-serif" dominant-baseline="hanging">Hyprland (hypr, environment.d)</text>
+<path d="M 100 166 L 106 171 L 100 176 Z" fill="#868e96" stroke="#868e96" stroke-width="1" stroke-linejoin="round"/>
+<path d="M 118 163 L 120 161 L 126 161 L 128 163.5 L 138 163.5 L 140 165.5 L 140 176 L 138 178 L 120 178 L 118 176 Z" fill="#d0bfff" stroke="#6741d9" stroke-width="1.4" stroke-linejoin="round"/>
+<text x="150" y="161.8" font-size="16" fill="#f1f3f5" font-family="'Cascadia Code','DejaVu Sans Mono',Menlo,monospace" dominant-baseline="hanging">quickshell/</text>
+<text x="440" y="162.75" font-size="15" fill="#adb5bd" font-family="Helvetica,Arial,'DejaVu Sans',sans-serif" dominant-baseline="hanging">Dynamic Island, verrouillage, connexion</text>
+<path d="M 100 198 L 106 203 L 100 208 Z" fill="#868e96" stroke="#868e96" stroke-width="1" stroke-linejoin="round"/>
+<path d="M 118 195 L 120 193 L 126 193 L 128 195.5 L 138 195.5 L 140 197.5 L 140 208 L 138 210 L 120 210 L 118 208 Z" fill="#ffd8a8" stroke="#e8590c" stroke-width="1.4" stroke-linejoin="round"/>
+<text x="150" y="193.8" font-size="16" fill="#f1f3f5" font-family="'Cascadia Code','DejaVu Sans Mono',Menlo,monospace" dominant-baseline="hanging">scripts/</text>
+<text x="440" y="194.75" font-size="15" fill="#adb5bd" font-family="Helvetica,Arial,'DejaVu Sans',sans-serif" dominant-baseline="hanging">couleurs, fonds d&#x27;écran, système</text>
+<path d="M 100 230 L 106 235 L 100 240 Z" fill="#868e96" stroke="#868e96" stroke-width="1" stroke-linejoin="round"/>
+<path d="M 118 227 L 120 225 L 126 225 L 128 227.5 L 138 227.5 L 140 229.5 L 140 240 L 138 242 L 120 242 L 118 240 Z" fill="#b2f2bb" stroke="#2f9e44" stroke-width="1.4" stroke-linejoin="round"/>
+<text x="150" y="225.8" font-size="16" fill="#f1f3f5" font-family="'Cascadia Code','DejaVu Sans Mono',Menlo,monospace" dominant-baseline="hanging">applis/</text>
+<text x="440" y="226.75" font-size="15" fill="#adb5bd" font-family="Helvetica,Arial,'DejaVu Sans',sans-serif" dominant-baseline="hanging">kitty, mpv, Thunar, zathura…</text>
+<path d="M 100 262 L 106 267 L 100 272 Z" fill="#868e96" stroke="#868e96" stroke-width="1" stroke-linejoin="round"/>
+<path d="M 118 259 L 120 257 L 126 257 L 128 259.5 L 138 259.5 L 140 261.5 L 140 272 L 138 274 L 120 274 L 118 272 Z" fill="#99e9f2" stroke="#0c8599" stroke-width="1.4" stroke-linejoin="round"/>
+<text x="150" y="257.8" font-size="16" fill="#f1f3f5" font-family="'Cascadia Code','DejaVu Sans Mono',Menlo,monospace" dominant-baseline="hanging">apparence/</text>
+<text x="440" y="258.75" font-size="15" fill="#adb5bd" font-family="Helvetica,Arial,'DejaVu Sans',sans-serif" dominant-baseline="hanging">thèmes GTK et Qt</text>
+<path d="M 100 294 L 106 299 L 100 304 Z" fill="#868e96" stroke="#868e96" stroke-width="1" stroke-linejoin="round"/>
+<path d="M 118 291 L 120 289 L 126 289 L 128 291.5 L 138 291.5 L 140 293.5 L 140 304 L 138 306 L 120 306 L 118 304 Z" fill="#ced4da" stroke="#495057" stroke-width="1.4" stroke-linejoin="round"/>
+<text x="150" y="289.8" font-size="16" fill="#f1f3f5" font-family="'Cascadia Code','DejaVu Sans Mono',Menlo,monospace" dominant-baseline="hanging">session/</text>
+<text x="440" y="290.75" font-size="15" fill="#adb5bd" font-family="Helvetica,Arial,'DejaVu Sans',sans-serif" dominant-baseline="hanging">shell, services, démarrage</text>
+<path d="M 100 326 L 106 331 L 100 336 Z" fill="#868e96" stroke="#868e96" stroke-width="1" stroke-linejoin="round"/>
+<path d="M 118 323 L 120 321 L 126 321 L 128 323.5 L 138 323.5 L 140 325.5 L 140 336 L 138 338 L 120 338 L 118 336 Z" fill="#ced4da" stroke="#495057" stroke-width="1.4" stroke-linejoin="round"/>
+<text x="150" y="321.8" font-size="16" fill="#f1f3f5" font-family="'Cascadia Code','DejaVu Sans Mono',Menlo,monospace" dominant-baseline="hanging">systeme-root/</text>
+<text x="440" y="322.75" font-size="15" fill="#adb5bd" font-family="Helvetica,Arial,'DejaVu Sans',sans-serif" dominant-baseline="hanging">réglages de /etc</text>
+<path d="M 100 358 L 106 363 L 100 368 Z" fill="#868e96" stroke="#868e96" stroke-width="1" stroke-linejoin="round"/>
+<path d="M 118 355 L 120 353 L 126 353 L 128 355.5 L 138 355.5 L 140 357.5 L 140 368 L 138 370 L 120 370 L 118 368 Z" fill="#fcc2d7" stroke="#c2255c" stroke-width="1.4" stroke-linejoin="round"/>
+<text x="150" y="353.8" font-size="16" fill="#f1f3f5" font-family="'Cascadia Code','DejaVu Sans Mono',Menlo,monospace" dominant-baseline="hanging">wallpapers/</text>
+<text x="440" y="354.75" font-size="15" fill="#adb5bd" font-family="Helvetica,Arial,'DejaVu Sans',sans-serif" dominant-baseline="hanging">fonds d&#x27;écran</text>
+<path d="M 100 390 L 106 395 L 100 400 Z" fill="#868e96" stroke="#868e96" stroke-width="1" stroke-linejoin="round"/>
+<path d="M 118 387 L 120 385 L 126 385 L 128 387.5 L 138 387.5 L 140 389.5 L 140 400 L 138 402 L 120 402 L 118 400 Z" fill="#fcc2d7" stroke="#c2255c" stroke-width="1.4" stroke-linejoin="round"/>
+<text x="150" y="385.8" font-size="16" fill="#f1f3f5" font-family="'Cascadia Code','DejaVu Sans Mono',Menlo,monospace" dominant-baseline="hanging">screenshots/</text>
+<text x="440" y="386.75" font-size="15" fill="#adb5bd" font-family="Helvetica,Arial,'DejaVu Sans',sans-serif" dominant-baseline="hanging">captures</text>
+<path d="M 100 422 L 106 427 L 100 432 Z" fill="#868e96" stroke="#868e96" stroke-width="1" stroke-linejoin="round"/>
+<path d="M 118 419 L 120 417 L 126 417 L 128 419.5 L 138 419.5 L 140 421.5 L 140 432 L 138 434 L 120 434 L 118 432 Z" fill="#fcc2d7" stroke="#c2255c" stroke-width="1.4" stroke-linejoin="round"/>
+<text x="150" y="417.8" font-size="16" fill="#f1f3f5" font-family="'Cascadia Code','DejaVu Sans Mono',Menlo,monospace" dominant-baseline="hanging">docs/</text>
+<text x="440" y="418.75" font-size="15" fill="#adb5bd" font-family="Helvetica,Arial,'DejaVu Sans',sans-serif" dominant-baseline="hanging">ce schéma</text>
+<path d="M 121 449 L 131 449 L 137 455 L 137 469 L 121 469 Z" fill="#ffffff" stroke="#adb5bd" stroke-width="1.4" stroke-linejoin="round"/>
+<path d="M 131 449 L 131 455 L 137 455 Z" fill="#f1f3f5" stroke="#adb5bd" stroke-width="1.4" stroke-linejoin="round"/>
+<path d="M 124 461 L 134 461" stroke="#adb5bd" stroke-width="1.2" stroke-linecap="round"/>
+<path d="M 124 465 L 132 465" stroke="#adb5bd" stroke-width="1.2" stroke-linecap="round"/>
+<text x="150" y="449.8" font-size="16" fill="#f1f3f5" font-family="'Cascadia Code','DejaVu Sans Mono',Menlo,monospace" dominant-baseline="hanging">README.md</text>
+<path d="M 75 121 L 75 462" stroke="#30363d" stroke-width="1.5" stroke-linecap="round"/>
 </svg>

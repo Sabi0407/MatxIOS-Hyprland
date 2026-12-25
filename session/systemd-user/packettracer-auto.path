@@ -1,0 +1,9 @@
+# Surveille ~/Applications/Packet Tracer/ : un .deb de Packet Tracer déposé lance son installation (packettracer-auto.sh).
+[Unit]
+Description=Packet Tracer : installation au dépôt du .deb
+
+[Path]
+PathChanged=%h/Applications/Packet Tracer
+
+[Install]
+WantedBy=default.target

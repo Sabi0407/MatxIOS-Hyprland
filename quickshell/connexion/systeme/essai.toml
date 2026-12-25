@@ -1,0 +1,10 @@
+# greetd en ESSAI sur tty3, à côté de la session en cours (lancé à la main : sudo greetd -c /etc/greetd/essai.toml ; Ctrl+C l'arrête).
+# Vraie connexion (vrai PAM : mot de passe ou YubiKey), mais la « session » se contente d'écrire son environnement dans
+# $XDG_RUNTIME_DIR/connexion-essai.env (à comparer avec celui de la session lancée par ly) ; aucun second bureau ne démarre.
+[terminal]
+vt = 3
+switch = false
+
+[default_session]
+command = "env CONNEXION_LANCER='env > $XDG_RUNTIME_DIR/connexion-essai.env' /usr/local/share/connexion/lancer.sh"
+user = "greeter"

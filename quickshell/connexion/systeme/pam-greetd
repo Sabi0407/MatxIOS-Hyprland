@@ -1,0 +1,18 @@
+#%PAM-1.0
+# Connexion par greetd (écran Quickshell ~/.config/quickshell/connexion) : mot de passe OU YubiKey, installé en /etc/pam.d/greetd.
+# Le mot de passe est vérifié en premier : on peut le taper même clé branchée (clé d'abord, PAM attendrait son toucher).
+# Entrée sur un champ vide, ou mot de passe faux, puis toucher de la YubiKey : connexion aussi.
+# faillock comme le reste du système (3 échecs en 15 min : compte bloqué 10 min) ; un échec ne compte que si les deux échouent.
+auth       required                    pam_shells.so
+auth       requisite                   pam_nologin.so
+auth       required                    pam_faillock.so      preauth
+auth       [success=2 default=ignore]  pam_unix.so          try_first_pass
+auth       [success=1 default=ignore]  pam_u2f.so           cue authfile=/etc/Yubico/u2f_keys
+auth       [default=die]               pam_faillock.so      authfail
+auth       required                    pam_env.so
+auth       required                    pam_faillock.so      authsucc
+-auth      optional                    pam_gnome_keyring.so
+account    include                     system-local-login
+password   include                     system-local-login
+session    include                     system-local-login
+-session   optional                    pam_gnome_keyring.so auto_start

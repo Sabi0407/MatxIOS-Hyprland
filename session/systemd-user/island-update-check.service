@@ -1,0 +1,12 @@
+[Unit]
+Description=Vérifie les mises à jour système (île Quickshell)
+After=network-online.target
+
+[Service]
+# Met à jour l'état (pastille, compteurs de l'île) sans notification : le rappel est le timer du matin (island-update-remind).
+Type=oneshot
+# Flatpak vérifié au plus une fois par jour par ce minuteur (coûteux) ; les vérifications manuelles le font toujours.
+Environment=FLATPAK_QUOTIDIEN=1
+ExecStart=%h/.config/Scripts/system/ile/island-update.sh check
+# Le homelab n'est PAS vérifié ici : seulement le dimanche (homelab-check.timer).
+TimeoutStartSec=25min

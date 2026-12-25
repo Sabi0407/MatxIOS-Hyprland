@@ -1,8 +1,0 @@
-# Supprime les discussions Claude Code de plus de 10 jours (la mémoire est conservée).
-[Unit]
-Description=Nettoyage des discussions Claude (plus de 10 jours)
-
-[Service]
-Type=oneshot
-Nice=10
-ExecStart=%h/.config/Scripts/system/outils/claude-nettoyage.sh

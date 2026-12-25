@@ -1,0 +1,14 @@
+#!/usr/bin/ash
+# Hook d'exécution (installé en /etc/initcpio/hooks/retroeclairage) : allume le clavier pendant la demande de phrase LUKS.
+# Niveau de 0 à 3 ; après le démarrage, systemd-backlight remet ton niveau habituel.
+
+run_hook() {
+    local led=/sys/class/leds/asus::kbd_backlight
+    local essais=0
+    modprobe -q asus_nb_wmi
+    while [ ! -e "$led/brightness" ] && [ "$essais" -lt 20 ]; do
+        sleep 0.1
+        essais=$((essais + 1))
+    done
+    [ -e "$led/brightness" ] && echo 2 > "$led/brightness"
+}

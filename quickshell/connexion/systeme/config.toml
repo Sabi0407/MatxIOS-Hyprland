@@ -1,0 +1,8 @@
+# greetd : écran de connexion Quickshell (/usr/local/share/connexion) dans un petit Hyprland, utilisateur « greeter ».
+# Installé en /etc/greetd/config.toml ; même terminal que ly avant lui (tty1).
+[terminal]
+vt = 1
+
+[default_session]
+command = "/usr/local/share/connexion/lancer.sh"
+user = "greeter"

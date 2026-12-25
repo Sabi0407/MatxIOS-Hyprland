@@ -1,0 +1,6 @@
+# PAM de l'écran de connexion lui-même (utilisateur « greeter », jamais authentifié) : greetd prend ce fichier à la place de
+# /etc/pam.d/greetd quand il existe. Ouvre une session logind normale (siège, XDG_RUNTIME_DIR) sans démarrer de trousseau GNOME.
+auth       required    pam_permit.so
+account    required    pam_permit.so
+password   required    pam_deny.so
+session    include     system-local-login

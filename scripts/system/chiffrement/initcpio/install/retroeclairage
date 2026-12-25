@@ -1,0 +1,14 @@
+#!/bin/bash
+# Hook mkinitcpio (installé en /etc/initcpio/install/retroeclairage) : met le pilote du clavier ASUS dans l'initramfs.
+
+build() {
+    add_module asus_nb_wmi
+    add_runscript
+}
+
+help() {
+    cat <<HELPEOF
+Allume le rétroéclairage du clavier ASUS (asus::kbd_backlight) avant la demande de phrase de déchiffrement.
+A placer dans HOOKS avant « encrypt ».
+HELPEOF
+}
