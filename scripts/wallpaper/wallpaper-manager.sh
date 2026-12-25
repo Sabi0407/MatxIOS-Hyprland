@@ -31,33 +31,20 @@ case "${WALLPAPER_ASYNC:-0}" in
     *) ASYNC_UPDATES=0 ;;
 esac
 ASYNC_OVERRIDE=0
-if [[ -n "${WALLPAPER_ASYNC+x}" ]]; then
-    ASYNC_OVERRIDE=1
-fi
+if [[ -n "${WALLPAPER_ASYNC+x}" ]]; then ASYNC_OVERRIDE=1; fi
 case "${WALLPAPER_FAST_TRANSITION:-0}" in
     1|true|yes|on) FAST_TRANSITION=1 ;;
     *) FAST_TRANSITION=0 ;;
 esac
 FAST_TRANSITION_OVERRIDE=0
-if [[ -n "${WALLPAPER_FAST_TRANSITION+x}" ]]; then
-    FAST_TRANSITION_OVERRIDE=1
-fi
+if [[ -n "${WALLPAPER_FAST_TRANSITION+x}" ]]; then FAST_TRANSITION_OVERRIDE=1; fi
 FAST_THEME_MINIMAL_OVERRIDE=0
-if [[ -n "${WALLPAPER_FAST_THEME_MINIMAL+x}" ]]; then
-    FAST_THEME_MINIMAL_OVERRIDE=1
-fi
+if [[ -n "${WALLPAPER_FAST_THEME_MINIMAL+x}" ]]; then FAST_THEME_MINIMAL_OVERRIDE=1; fi
 case "${WALLPAPER_FAST_THEME_MINIMAL:-}" in
     1|true|yes|on) FAST_THEME_MINIMAL=1 ;;
     0|false|no|off) FAST_THEME_MINIMAL=0 ;;
     *) FAST_THEME_MINIMAL=0 ;;
 esac
-
-flag_enabled() {
-    case "${1:-0}" in
-        1|true|yes|on|enable|enabled) return 0 ;;
-        *) return 1 ;;
-    esac
-}
 
 WAL_BACKEND_PRIORITY=(haishoku wal colorthief)
 declare -A WALLPAPER_HASH_MAP=()
@@ -73,9 +60,6 @@ WAL_SAMPLE_SIZE="${WAL_SAMPLE_SIZE:-512}"
 PYWAL_EFFECTIVE_BACKEND=""
 WALLPAPER_CMD=""
 WALLPAPER_DAEMON=""
-
-
-    
 
 expand_path() {
     python - "$1" <<'PY'
@@ -101,8 +85,7 @@ use_wal_sample() {
 }
 
 wal_sample_source() {
-    local path="$1"
-    local size="${WAL_SAMPLE_SIZE:-512}"
+    local path="$1" size="${WAL_SAMPLE_SIZE:-512}"
     if ! command -v magick >/dev/null 2>&1; then
         printf '%s\n' "$path"
         return 0
@@ -133,14 +116,10 @@ wal_sample_source() {
 }
 
 ensure_hyprland_env() {
-    if [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
-        return 0
-    fi
+    if [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then return 0; fi
     local runtime_dir="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
     local sig=""
-    if [[ -d "$runtime_dir/hypr" ]]; then
-        sig="$(ls -1 "$runtime_dir/hypr" 2>/dev/null | head -n 1 || true)"
-    fi
+    if [[ -d "$runtime_dir/hypr" ]]; then sig="$(ls -1 "$runtime_dir/hypr" 2>/dev/null | head -n 1 || true)"; fi
     if [[ -n "$sig" ]]; then
         export HYPRLAND_INSTANCE_SIGNATURE="$sig"
         export XDG_RUNTIME_DIR="$runtime_dir"
@@ -165,9 +144,7 @@ detect_wallpaper_engine() {
     return 1
 }
 
-ensure_cache_dir() {
-    mkdir -p "$CACHE_DIR"
-}
+ensure_cache_dir() { mkdir -p "$CACHE_DIR"; }
 
 sync_hyprlock_wallpaper() {
     local path="$1"
@@ -178,57 +155,45 @@ sync_hyprlock_wallpaper() {
 }
 
 pywal_source_marker_field() {
-    local file="$1"
-    local key="$2"
+    local file="$1" key="$2"
     awk -F= -v wanted="$key" '$1 == wanted { sub(/^[^=]*=/, ""); print; exit }' "$file" 2>/dev/null
 }
 
 record_pywal_source() {
-    local mode="${1:-}"
-    local source="${2:-}"
-    local derived="${3:-}"
+    local mode="${1:-}" source="${2:-}" derived="${3:-}"
     [[ -n "$mode" && -n "$source" ]] || return 1
 
     local -A seen=()
     local dir marker
     for dir in "$PYWAL_CACHE_DIR" "$HOME/.config/wal/cache" "$HOME/.cache/wal"; do
         [[ -n "$dir" ]] || continue
-        if [[ -n "${seen[$dir]+x}" ]]; then
-            continue
-        fi
+        if [[ -n "${seen[$dir]+x}" ]]; then continue; fi
         seen["$dir"]=1
         mkdir -p "$dir"
         marker="$dir/wallpaper-source"
         {
             printf 'mode=%s\n' "$mode"
             printf 'source=%s\n' "$source"
-            if [[ -n "$derived" ]]; then
-                printf 'derived=%s\n' "$derived"
-            fi
+            if [[ -n "$derived" ]]; then printf 'derived=%s\n' "$derived"; fi
         } > "$marker"
     done
 }
 
 pywal_source_matches() {
-    local expected_mode="${1:-}"
-    local expected_source="${2:-}"
+    local expected_mode="${1:-}" expected_source="${2:-}"
     [[ -n "$expected_mode" && -n "$expected_source" ]] || return 1
 
     local -A seen=()
     local dir marker mode source
     for dir in "$PYWAL_CACHE_DIR" "$HOME/.config/wal/cache" "$HOME/.cache/wal"; do
         [[ -n "$dir" ]] || continue
-        if [[ -n "${seen[$dir]+x}" ]]; then
-            continue
-        fi
+        if [[ -n "${seen[$dir]+x}" ]]; then continue; fi
         seen["$dir"]=1
         marker="$dir/wallpaper-source"
         [[ -f "$marker" ]] || continue
         mode="$(pywal_source_marker_field "$marker" "mode")"
         source="$(pywal_source_marker_field "$marker" "source")"
-        if [[ "$mode" == "$expected_mode" && "$source" == "$expected_source" ]]; then
-            return 0
-        fi
+        if [[ "$mode" == "$expected_mode" && "$source" == "$expected_source" ]]; then return 0; fi
     done
     return 1
 }
@@ -245,26 +210,13 @@ normalize_backend_choice() {
 DEFAULT_STABLE_BACKEND="$(normalize_backend_choice "$DEFAULT_STABLE_BACKEND")"
 WAL_FAST_BACKEND="$(normalize_backend_choice "$WAL_FAST_BACKEND")"
 
-run_pywal_task() {
-    local task="$1"
-    shift || true
-    local task_path=""
-    task_path="$(locate_pywal_task "$task" 2>/dev/null || true)"
-    if [[ -z "$task_path" ]]; then
-        return 127
-    fi
-    "$task_path" "$@"
-}
-
 has_pywal_task() {
     local task="$1"
     locate_pywal_task "$task" >/dev/null 2>&1
 }
 
 locate_pywal_task() {
-    local task="$1"
-    local candidate=""
-    local base=""
+    local task="$1" candidate="" base=""
     for base in "$PYWAL_WRAPPERS_DIR" "$PYWAL_SCRIPTS_DIR" "$SCRIPTS_DIR"; do
         candidate="$base/$task.sh"
         if [[ -x "$candidate" ]]; then
@@ -289,14 +241,11 @@ run_command_with_timeout() {
 }
 
 run_pywal_task_with_timeout() {
-    local task="$1"
-    local timeout_s="${2:-0}"
+    local task="$1" timeout_s="${2:-0}"
     shift 2 || true
     local task_path=""
     task_path="$(locate_pywal_task "$task" 2>/dev/null || true)"
-    if [[ -z "$task_path" ]]; then
-        return 127
-    fi
+    if [[ -z "$task_path" ]]; then return 127; fi
     run_command_with_timeout "$timeout_s" "$task_path" "$@"
 }
 
@@ -311,15 +260,11 @@ pywal_colors_hash() {
     elif [ -f "$HOME/.cache/wal/colors.sh" ]; then
         file="$HOME/.cache/wal/colors.sh"
     fi
-    if [ -n "$file" ]; then
-        sha256sum "$file" | awk '{print $1}'
-    fi
+    if [ -n "$file" ]; then sha256sum "$file" | awk '{print $1}'; fi
 }
 
 resolve_wal_binary() {
-    if [ -n "$WAL_BIN" ] && [ -x "$WAL_BIN" ]; then
-        return 0
-    fi
+    if [ -n "$WAL_BIN" ] && [ -x "$WAL_BIN" ]; then return 0; fi
     if command -v wal >/dev/null 2>&1; then
         WAL_BIN=$(command -v wal)
         return 0
@@ -336,14 +281,10 @@ resolve_wal_binary() {
 }
 
 load_wal_backends() {
-    if [ "$WAL_LISTED_BACKENDS_LOADED" -eq 1 ]; then
-        return 0
-    fi
+    if [ "$WAL_LISTED_BACKENDS_LOADED" -eq 1 ]; then return 0; fi
     WAL_LISTED_BACKENDS_LOADED=1
     WAL_LISTED_BACKENDS=()
-    if ! resolve_wal_binary; then
-        return 1
-    fi
+    if ! resolve_wal_binary; then return 1; fi
     local backend=""
     while IFS= read -r backend; do
         [ -n "$backend" ] || continue
@@ -354,9 +295,7 @@ load_wal_backends() {
 
 build_wallpaper_hash_map() {
     local src_file="${1:-$WALLPAPER_CACHE_FILE}"
-    if [ ! -s "$src_file" ]; then
-        return 1
-    fi
+    if [ ! -s "$src_file" ]; then return 1; fi
     local tmp
     tmp=$(mktemp "$CACHE_DIR/wallpapers.map.XXXXXX") || return 1
     if ! python - "$src_file" >"$tmp" <<'PY'
@@ -385,44 +324,12 @@ PY
     mv "$tmp" "$WALLPAPER_HASH_MAP_FILE"
 }
 
-load_wallpaper_hash_map() {
-    if [ "$WALLPAPER_HASH_MAP_LOADED" -eq 1 ]; then
-        return 0
-    fi
-    WALLPAPER_HASH_MAP_LOADED=1
-    if [ ! -s "$WALLPAPER_HASH_MAP_FILE" ] && [ -s "$WALLPAPER_CACHE_FILE" ]; then
-        build_wallpaper_hash_map "$WALLPAPER_CACHE_FILE" >/dev/null 2>&1 || true
-    fi
-    if [ ! -s "$WALLPAPER_HASH_MAP_FILE" ]; then
-        return 0
-    fi
-    while IFS=$'\t' read -r digest path; do
-        if [ -n "$digest" ] && [ -n "$path" ]; then
-            WALLPAPER_HASH_MAP["$digest"]="$path"
-        fi
-    done < "$WALLPAPER_HASH_MAP_FILE"
-}
-
-lookup_wallpaper_hash() {
-    local digest="$1"
-    load_wallpaper_hash_map
-    if [[ -n "${WALLPAPER_HASH_MAP[$digest]:-}" ]]; then
-        printf '%s\n' "${WALLPAPER_HASH_MAP[$digest]}"
-        return 0
-    fi
-    return 1
-}
-
 needs_baseline_jpeg() {
     local path="$1"
     local lower="${path##*.}"
     lower="${lower,,}"
-    if [[ "$lower" != "jpg" && "$lower" != "jpeg" ]]; then
-        return 1
-    fi
-    if ! command -v magick >/dev/null 2>&1; then
-        return 1
-    fi
+    if [[ "$lower" != "jpg" && "$lower" != "jpeg" ]]; then return 1; fi
+    if ! command -v magick >/dev/null 2>&1; then return 1; fi
     local interlace
     interlace=$(magick identify -format '%[interlace]' "$path" 2>/dev/null || true)
     [[ "$interlace" == "JPEG" ]]
@@ -450,23 +357,17 @@ normalize_wallpaper_for_swww() {
 }
 
 wallpaper_cache_is_outdated() {
-    if [ ! -s "$WALLPAPER_CACHE_FILE" ]; then
-        return 0
-    fi
+    if [ ! -s "$WALLPAPER_CACHE_FILE" ]; then return 0; fi
     local ttl="$WALLPAPER_CACHE_TTL"
     case "$ttl" in
         ''|*[!0-9]*) ttl=0 ;;
     esac
-    if [ "$ttl" -le 0 ]; then
-        return 0
-    fi
+    if [ "$ttl" -le 0 ]; then return 0; fi
     local last_update
     last_update=$(stat -c %Y "$WALLPAPER_CACHE_FILE" 2>/dev/null || echo 0)
     local now
     now=$(date +%s)
-    if [ "$last_update" -eq 0 ]; then
-        return 0
-    fi
+    if [ "$last_update" -eq 0 ]; then return 0; fi
     (( now - last_update >= ttl ))
 }
 
@@ -494,9 +395,7 @@ ensure_wallpaper_cache_ready() {
         build_wallpaper_cache
         return
     fi
-    if wallpaper_cache_is_outdated; then
-        (build_wallpaper_cache >/dev/null 2>&1) &
-    fi
+    if wallpaper_cache_is_outdated; then (build_wallpaper_cache >/dev/null 2>&1) & fi
     return 0
 }
 
@@ -505,9 +404,7 @@ load_saved_backend() {
     if [ -f "$PYWAL_BACKEND_STATE_FILE" ]; then
         backend=$(head -n 1 "$PYWAL_BACKEND_STATE_FILE" 2>/dev/null || true)
     fi
-    if [[ -z "$backend" ]]; then
-        return 1
-    fi
+    if [[ -z "$backend" ]]; then return 1; fi
     backend="$(normalize_backend_choice "$backend")"
     if [[ -n "$backend" ]]; then
         printf '%s\n' "$backend"
@@ -538,16 +435,13 @@ backend_available() {
 }
 
 generate_palette_with_backend() {
-    local backend="$1"
-    local wallpaper="$2"
+    local backend="$1" wallpaper="$2"
     if ! resolve_wal_binary; then
         echo "[wallpaper-manager] wal introuvable (PATH incomplet ?)." >&2
         return 1
     fi
     local wal_input="$wallpaper"
-    if use_wal_sample; then
-        wal_input="$(wal_sample_source "$wallpaper")"
-    fi
+    if use_wal_sample; then wal_input="$(wal_sample_source "$wallpaper")"; fi
     local cmd=("$WAL_BIN" --out-dir "$PYWAL_CACHE_DIR" --cols16 -i "$wal_input" -n)
     if [ "$FAST_TRANSITION" -eq 1 ] || [ "$ASYNC_UPDATES" -eq 1 ]; then
         local extra=()
@@ -571,10 +465,7 @@ generate_palette_with_backend() {
     run_command_with_timeout "$wal_timeout" "${cmd[@]}"
 }
 generate_dynamic_palette() {
-    local wallpaper="$1"
-    local backend
-    local forced_backend="${WAL_FORCE_BACKEND:-}"
-    local ignore_saved="${WAL_IGNORE_SAVED_BACKEND:-0}"
+    local wallpaper="$1" backend forced_backend="${WAL_FORCE_BACKEND:-}" ignore_saved="${WAL_IGNORE_SAVED_BACKEND:-0}"
     local strict_backend="${WAL_STRICT_BACKEND:-0}"
     case "$ignore_saved" in
         1|true|yes|on) ignore_saved=1 ;;
@@ -619,15 +510,11 @@ generate_dynamic_palette() {
         else
             echo "[wallpaper-manager] Backend forcé ${forced_backend} indisponible." >&2
         fi
-        if [ "$strict_backend" -eq 1 ]; then
-            return 1
-        fi
+        if [ "$strict_backend" -eq 1 ]; then return 1; fi
         echo "[wallpaper-manager] Retour à la priorité." >&2
     fi
     for backend in "${WAL_BACKEND_PRIORITY[@]}"; do
-        if ! backend_available "$backend"; then
-            continue
-        fi
+        if ! backend_available "$backend"; then continue; fi
         if generate_palette_with_backend "$backend" "$wallpaper"; then
             PYWAL_EFFECTIVE_BACKEND="$backend"
             echo "[wallpaper-manager] Palette générée avec backend ${backend}" >&2
@@ -639,18 +526,12 @@ generate_dynamic_palette() {
 }
 
 refresh_stale_palette() {
-    local wallpaper_path="$1"
-    local before_hash="$2"
-    local current_hash="$3"
+    local wallpaper_path="$1" before_hash="$2" current_hash="$3"
 
-    if [[ -z "$before_hash" || -z "$current_hash" || "$before_hash" != "$current_hash" ]]; then
-        return 0
-    fi
+    if [[ -z "$before_hash" || -z "$current_hash" || "$before_hash" != "$current_hash" ]]; then return 0; fi
 
     local backend="${PYWAL_EFFECTIVE_BACKEND:-$DEFAULT_STABLE_BACKEND}"
-    if [[ -z "$backend" || "$backend" == "default" ]]; then
-        backend="$DEFAULT_STABLE_BACKEND"
-    fi
+    if [[ -z "$backend" || "$backend" == "default" ]]; then backend="$DEFAULT_STABLE_BACKEND"; fi
 
     echo "[wallpaper-manager] Palette inchangée: tentative sans sample (backend ${backend})." >&2
     WAL_SAMPLE_MODE=never WAL_FORCE_BACKEND="$backend" WAL_IGNORE_SAVED_BACKEND=1 WAL_STRICT_BACKEND=1 \
@@ -658,9 +539,7 @@ refresh_stale_palette() {
 
     local retry_hash
     retry_hash="$(pywal_colors_hash || true)"
-    if [[ -n "$retry_hash" && "$retry_hash" != "$before_hash" ]]; then
-        return 0
-    fi
+    if [[ -n "$retry_hash" && "$retry_hash" != "$before_hash" ]]; then return 0; fi
 
     if [[ "$backend" != "haishoku" ]] && backend_available haishoku; then
         echo "[wallpaper-manager] Palette toujours inchangée: fallback haishoku." >&2
@@ -674,14 +553,10 @@ ensure_swww_daemon() {
         echo "[wallpaper-manager] Aucun moteur wallpaper trouvé (swww/awww)." >&2
         return 1
     fi
-    if pgrep -x "$WALLPAPER_DAEMON" >/dev/null 2>&1; then
-        return
-    fi
+    if pgrep -x "$WALLPAPER_DAEMON" >/dev/null 2>&1; then return; fi
     "$WALLPAPER_DAEMON" >/dev/null 2>&1 &
     for _ in {1..20}; do
-        if "$WALLPAPER_CMD" query >/dev/null 2>&1; then
-            return 0
-        fi
+        if "$WALLPAPER_CMD" query >/dev/null 2>&1; then return 0; fi
         sleep 0.1
     done
     echo "[wallpaper-manager] Daemon ${WALLPAPER_DAEMON} démarré mais non joignable." >&2
@@ -691,19 +566,11 @@ ensure_swww_daemon() {
 notify_wallpaper_static() {
     local path="$1"
     case "${WALLPAPER_NOTIFY,,}" in
-        0|false|no|off|disable|disabled)
-            return
-            ;;
+        0|false|no|off|disable|disabled) return ;;
     esac
-    if ! command -v notify-send >/dev/null 2>&1; then
-        return
-    fi
-    local title="Wallpaper"
-    local body="Le wallpaper statique a bien été appliqué."
-    local icon=""
-    if [[ -n "$path" && -f "$path" ]]; then
-        icon="$path"
-    fi
+    if ! command -v notify-send >/dev/null 2>&1; then return; fi
+    local title="Wallpaper" body="Le wallpaper statique a bien été appliqué." icon=""
+    if [[ -n "$path" && -f "$path" ]]; then icon="$path"; fi
     if [[ -n "$icon" ]]; then
         notify-send -a "Wallpaper" "$title" "$body" -i "$icon" -h "string:image-path:$icon" || true
     else
@@ -714,8 +581,7 @@ notify_wallpaper_static() {
 build_wallpaper_transition_args() {
     WALLPAPER_TRANSITION_ARGS=()
 
-    local transition=""
-    local transition_duration=""
+    local transition="" transition_duration=""
     if [ "$FAST_TRANSITION" -eq 1 ]; then
         transition="none"
         transition_duration="0"
@@ -741,11 +607,8 @@ build_wallpaper_transition_args() {
 }
 
 update_fastfetch_logo() {
-    local path="$1"
-    local script="$HOME/.config/Scripts/system/ile/fastfetch-wallpaper-logo.sh"
-    if [ -x "$script" ]; then
-        "$script" "$path" >/dev/null 2>&1 || true
-    fi
+    local path="$1" script="$HOME/.config/Scripts/system/ile/fastfetch-wallpaper-logo.sh"
+    if [ -x "$script" ]; then "$script" "$path" >/dev/null 2>&1 || true; fi
 }
 
 mark_theme_applied() {
@@ -764,9 +627,7 @@ update_theme_components() {
     fi
     local before_hash
     before_hash="$(pywal_colors_hash || true)"
-    if ! generate_dynamic_palette "$wallpaper_path"; then
-        return 1
-    fi
+    if ! generate_dynamic_palette "$wallpaper_path"; then return 1; fi
     local after_hash
     after_hash="$(pywal_colors_hash || true)"
     if [[ -n "$before_hash" && -n "$after_hash" && "$after_hash" == "$before_hash" && "$previous_applied" != "$wallpaper_path" ]]; then
@@ -792,11 +653,8 @@ update_theme_components() {
         return 0
     fi
 
-    local sync_success=1
-    local sync_fast=0
-    if [ "$FAST_TRANSITION" -eq 1 ] || [ "$ASYNC_UPDATES" -eq 1 ]; then
-        sync_fast=1
-    fi
+    local sync_success=1 sync_fast=0
+    if [ "$FAST_TRANSITION" -eq 1 ] || [ "$ASYNC_UPDATES" -eq 1 ]; then sync_fast=1; fi
     if [ "$sync_fast" -eq 1 ]; then
         if PYWAL_SYNC_FAST=1 run_pywal_task_with_timeout "pywal-sync" "${PYWAL_TASK_TIMEOUT_FAST:-15}" >/dev/null 2>&1; then
             sync_success=0
@@ -806,9 +664,7 @@ update_theme_components() {
     fi
     if [ "$sync_success" -ne 0 ]; then
         local fallback_timeout="${PYWAL_TASK_TIMEOUT_FAST:-15}"
-        if [ "$sync_fast" -eq 0 ]; then
-            fallback_timeout="${PYWAL_TASK_TIMEOUT_NORMAL:-35}"
-        fi
+        if [ "$sync_fast" -eq 0 ]; then fallback_timeout="${PYWAL_TASK_TIMEOUT_NORMAL:-35}"; fi
         for script in generate-kitty-colors generate-hyprland-colors generate-hyprlock-colors generate-spicetify-colors update-pywalfox; do
             run_pywal_task_with_timeout "$script" "$fallback_timeout" >/dev/null 2>&1 || true
         done
@@ -824,23 +680,17 @@ run_theme_update_loop() {
     case "$delay" in
         ''|*[!0-9.]* ) delay=0 ;;
     esac
-    if [ "$delay" != "0" ]; then
-        sleep "$delay"
-    fi
+    if [ "$delay" != "0" ]; then sleep "$delay"; fi
     while true; do
         local target
         target=$(cat "$THEME_UPDATE_LATEST" 2>/dev/null || true)
-        if [ -z "$target" ]; then
-            return 0
-        fi
+        if [ -z "$target" ]; then return 0; fi
         printf '[wallpaper-manager] update start %s target=%s\n' "$(date '+%F %T')" "$target" >>"$THEME_UPDATE_LOG"
         update_theme_components "$target" >>"$THEME_UPDATE_LOG" 2>&1 || true
         printf '[wallpaper-manager] update done  %s target=%s\n' "$(date '+%F %T')" "$target" >>"$THEME_UPDATE_LOG"
         local next
         next=$(cat "$THEME_UPDATE_LATEST" 2>/dev/null || true)
-        if [ "$next" = "$target" ]; then
-            return 0
-        fi
+        if [ "$next" = "$target" ]; then return 0; fi
     done
 }
 
@@ -848,17 +698,14 @@ run_theme_update_daemon() {
     if command -v flock >/dev/null 2>&1; then
         # -o: ferme le fd de lock avant exec, évite l'héritage du lock
         # par les programmes relancés pendant la synchronisation.
-        if ! flock -n -o "$THEME_UPDATE_LOCK" "$SCRIPT_SELF" __theme-update-run; then
-            return 0
-        fi
+        if ! flock -n -o "$THEME_UPDATE_LOCK" "$SCRIPT_SELF" __theme-update-run; then return 0; fi
         return 0
     fi
     run_theme_update_loop
 }
 
 run_theme_update_guard() {
-    local expected_wallpaper="$1"
-    local delay="${THEME_UPDATE_GUARD_DELAY:-2}"
+    local expected_wallpaper="$1" delay="${THEME_UPDATE_GUARD_DELAY:-2}"
 
     case "$delay" in
         ''|*[!0-9.]* ) delay=2 ;;
@@ -868,15 +715,11 @@ run_theme_update_guard() {
     local latest=""
     latest="$(cat "$THEME_UPDATE_LATEST" 2>/dev/null || true)"
     # Un nouveau changement est déjà en attente : ne pas forcer.
-    if [[ -n "$latest" && "$latest" != "$expected_wallpaper" ]]; then
-        return 0
-    fi
+    if [[ -n "$latest" && "$latest" != "$expected_wallpaper" ]]; then return 0; fi
 
     local applied=""
     applied="$(cat "$THEME_APPLIED_WALLPAPER_FILE" 2>/dev/null || true)"
-    if [[ "$applied" == "$expected_wallpaper" ]] && pywal_source_matches static "$expected_wallpaper"; then
-        return 0
-    fi
+    if [[ "$applied" == "$expected_wallpaper" ]] && pywal_source_matches static "$expected_wallpaper"; then return 0; fi
 
     # Sécurité : si le worker asynchrone n'a pas appliqué le thème,
     # on relance la boucle protégée par flock.
@@ -901,7 +744,7 @@ schedule_theme_update() {
 apply_wallpaper() {
     local wallpaper_path="$1"
     wallpaper_path="$(expand_path "$wallpaper_path")"
-    
+
     # Vérifier si le fichier existe
     if [ ! -f "$wallpaper_path" ]; then
         echo "Erreur: Wallpaper non trouvé - $wallpaper_path"
@@ -909,11 +752,9 @@ apply_wallpaper() {
     fi
 
     echo "Application du wallpaper: $(basename "$wallpaper_path")"
-    
-    if ! ensure_swww_daemon; then
-        return 1
-    fi
-    
+
+    if ! ensure_swww_daemon; then return 1; fi
+
     local wallpaper_source
     wallpaper_source=$(normalize_wallpaper_for_swww "$wallpaper_path")
 
@@ -949,12 +790,10 @@ apply_wallpaper() {
     else
         if ! update_theme_components "$wallpaper_path"; then
             echo "[wallpaper-manager] Impossible de générer une palette Pywal pour ce wallpaper." >&2
-            if [ -n "${WAL_FORCE_BACKEND:-}" ] || [ "${WAL_STRICT_BACKEND:-0}" = "1" ]; then
-                return 1
-            fi
+            if [ -n "${WAL_FORCE_BACKEND:-}" ] || [ "${WAL_STRICT_BACKEND:-0}" = "1" ]; then return 1; fi
         fi
     fi
-    
+
     echo "Wallpaper appliqué avec succès: $(basename "$wallpaper_path")"
     notify_wallpaper_static "$wallpaper_path"
     update_fastfetch_logo "$wallpaper_path"
@@ -962,23 +801,15 @@ apply_wallpaper() {
 
 # Fonction pour choisir un fond d'écran aléatoire
 choose_random_wallpaper() {
-    if ! ensure_wallpaper_cache_ready; then
-        return 1
-    fi
-    if [ ! -s "$WALLPAPER_CACHE_FILE" ]; then
-        return 1
-    fi
+    if ! ensure_wallpaper_cache_ready; then return 1; fi
+    if [ ! -s "$WALLPAPER_CACHE_FILE" ]; then return 1; fi
     local -a wallpapers=()
     mapfile -t wallpapers < "$WALLPAPER_CACHE_FILE"
     local count=${#wallpapers[@]}
-    if [ "$count" -eq 0 ]; then
-        return 1
-    fi
+    if [ "$count" -eq 0 ]; then return 1; fi
     local index=$((RANDOM % count))
     local selection="${wallpapers[$index]}"
-    if [ -n "$selection" ]; then
-        printf '%s\n' "$selection"
-    fi
+    if [ -n "$selection" ]; then printf '%s\n' "$selection"; fi
 }
 
 # Fonction principale
@@ -987,23 +818,15 @@ main() {
         --fast|--async)
             ASYNC_UPDATES=1
             ASYNC_OVERRIDE=1
-            if [ "$FAST_TRANSITION_OVERRIDE" -eq 0 ]; then
-                FAST_TRANSITION=1
-            fi
-            if [ "$FAST_THEME_MINIMAL_OVERRIDE" -eq 0 ]; then
-                FAST_THEME_MINIMAL=1
-            fi
+            if [ "$FAST_TRANSITION_OVERRIDE" -eq 0 ]; then FAST_TRANSITION=1; fi
+            if [ "$FAST_THEME_MINIMAL_OVERRIDE" -eq 0 ]; then FAST_THEME_MINIMAL=1; fi
             shift
             ;;
         --sync)
             ASYNC_UPDATES=0
             ASYNC_OVERRIDE=1
-            if [ "$FAST_TRANSITION_OVERRIDE" -eq 0 ]; then
-                FAST_TRANSITION=0
-            fi
-            if [ "$FAST_THEME_MINIMAL_OVERRIDE" -eq 0 ]; then
-                FAST_THEME_MINIMAL=0
-            fi
+            if [ "$FAST_TRANSITION_OVERRIDE" -eq 0 ]; then FAST_TRANSITION=0; fi
+            if [ "$FAST_THEME_MINIMAL_OVERRIDE" -eq 0 ]; then FAST_THEME_MINIMAL=0; fi
             shift
             ;;
     esac
