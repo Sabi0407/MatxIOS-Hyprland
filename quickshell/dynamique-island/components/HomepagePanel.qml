@@ -16,7 +16,7 @@ PanelWindow {
     property var favs: null
     property var groups: ({})
     property int total: 0
-    property int upCount: 0
+    property int downCount: 0
     property bool flat: false
     property color bubOn: "transparent"
     property color bubHover: "transparent"
@@ -68,6 +68,7 @@ PanelWindow {
     property real ctxX: 0
     property real ctxY: 0
     function jlist(s) { return 0; }
+    function rang(i) { return 0; }
     function ensureTab() { return 0; }
     function directUrl(svc) { return 0; }
     function openUrl(url, alt) { return 0; }
