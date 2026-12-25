@@ -26,6 +26,11 @@ mkdir -p "$(dirname "$LOGF")"
 exec 9>"${XDG_RUNTIME_DIR:-/tmp}/island-palette.lock"
 flock -w 180 9 || { log "verrou occupé 180 s, abandon pour $PIC"; exit 1; }
 
+# Signature de la palette (wallpaper.sh, palette_signature) : effacée tant que ce passage n'a pas réussi, pour qu'un
+# passage interrompu ou en échec soit refait à la prochaine ouverture de session ; écrite à la fin s'il réussit.
+SIG="${XDG_STATE_HOME:-$HOME/.local/state}/dynamique-island/palette-signature"
+rm -f "$SIG"
+
 stale() {
     local cur; cur=$(head -n 1 "$STATE" 2>/dev/null)
     [ -n "$cur" ] && [ "$cur" != "$PIC" ]
@@ -67,6 +72,7 @@ timeout 20 "$PW/island-folders.py" --image "$IMG" >>"$LOGF" 2>&1 || log "échec 
 # Contrôle : la palette terminal écrite doit venir de CE passage (sinon on le dit au lieu de se taire).
 if [ -n "$(find "$HOME/.cache/wal/colors.json" -mmin -2 2>/dev/null)" ]; then
     log "terminé : accent île $(jq -r .primary "$HOME/.cache/dynamique-island/colors.json" 2>/dev/null) · fond $(basename "$PIC")"
+    [ -n "${PALETTE_SIGNATURE:-}" ] && printf '%s\n' "$PALETTE_SIGNATURE" > "$SIG"
 else
     log "ATTENTION : ~/.cache/wal/colors.json n'a pas été mis à jour par ce passage"
 fi
