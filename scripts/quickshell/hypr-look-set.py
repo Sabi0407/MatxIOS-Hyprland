@@ -24,13 +24,7 @@ Chaque valeur est réécrite à sa place. Copie de sauvegarde de look.lua,
 hyprctl reload, puis retour arrière si Hyprland signale une erreur.
 Défauts : look-defaults.json, à côté de ce script.
 """
-import json
-import os
-import re
-import shutil
-import subprocess
-import sys
-import time
+import json, os, re, shutil, subprocess, sys, time
 from backup_rotate import rotate
 
 HOME = os.path.expanduser("~")
