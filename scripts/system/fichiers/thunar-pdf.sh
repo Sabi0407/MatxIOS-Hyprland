@@ -6,9 +6,7 @@
 
 set -uo pipefail
 
-notify() {
-    notify-send -a "Thunar" -i "${3:-application-pdf}" "$1" "$2" >/dev/null 2>&1 || true
-}
+notify() { notify-send -a "Thunar" -i "${3:-application-pdf}" "$1" "$2" >/dev/null 2>&1 || true; }
 
 need() {
     command -v "$1" >/dev/null 2>&1 && return 0
