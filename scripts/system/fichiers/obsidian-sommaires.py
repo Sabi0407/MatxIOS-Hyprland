@@ -13,11 +13,7 @@ La date « Mise à jour » ne change que si le contenu change (pas de bruit dans
 
 Usage : obsidian-sommaires.py [--dry] [--vault Cours|Perso]
 """
-import argparse
-import os
-import re
-import sys
-import time
+import argparse, os, re, sys, time
 from urllib.parse import quote
 
 HOME = os.path.expanduser("~")
