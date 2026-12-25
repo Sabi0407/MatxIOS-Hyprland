@@ -12,12 +12,7 @@ bps = débit lissé (octets/s) ; eta = secondes restantes (-1 si inconnu),
 calculées sur le total réel plutôt que sur l'estimation de rsync ;
 exit = null pendant la copie, sinon le code de sortie de rsync.
 """
-import glob
-import json
-import os
-import re
-import sys
-import time
+import glob, json, os, re, sys, time
 
 _PARENT = os.getppid()
 
