@@ -71,9 +71,7 @@ accent_hex="$(pick_accent)"
 cursor_hex="${cursor:-$accent_hex}"
 # Curseur et sélection sur l'accent matugen de l'île (même que GTK/Qt/mpv,
 # bordures) ; les 16 couleurs ANSI restent pywal (un terminal en a besoin).
-if m="$(matugen_color primary)" && [[ -n "$m" ]]; then
-    accent_hex="$m"; cursor_hex="$m"
-fi
+if m="$(matugen_color primary)" && [[ -n "$m" ]]; then accent_hex="$m"; cursor_hex="$m"; fi
 # Contraste minimal (sur 255) : 105 pour les couleurs de texte, 70 pour
 # color8 (gris des suggestions, volontairement discret mais lisible).
 for _n in 1 2 3 4 5 6 9 10 11 12 13 14; do
