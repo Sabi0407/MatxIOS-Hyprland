@@ -3,13 +3,15 @@ import QtQuick.Effects
 import Quickshell
 import "Singletons"
 
-// Écran de connexion, une surface par écran. Même allure que la face « Minimal » du verrou (code repris de
+// Écran de connexion, une surface par écran. Même allure que la face « pilule » du verrou (code repris de
 // lock/LockSurfacePill.qml) : grosse horloge translucide sur le fond net assombri, pilule de l'île en haut (cadenas ; YubiKey
-// quand elle est branchée, qui respire quand PAM attend son toucher ; un point par caractère tapé ; tremble en rouge au refus),
-// ligne d'état dessous seulement quand il y a quelque chose à dire. En plus du verrou : ta photo et ton nom en bas, la session
-// (quand il y en a plusieurs : clic pour changer), Veille / Redémarrer / Éteindre en bas à droite (second clic pour confirmer).
-// Entrée : le mot de passe part tout de suite ; Entrée sur un champ vide passe à la YubiKey. Échap : vide la saisie, ou annule
-// la vérification en cours ; en essai, sur un champ vide, quitte. Succès : l'horloge s'envole dans la pilule, puis la session démarre.
+// quand elle est branchée, qui respire quand PAM attend son toucher ; un point par caractère tapé ; tremble en rouge au refus).
+// Minimaliste depuis le 25/12/2026 : ni photo ni nom ; la date en petit sous l'heure ; une ligne d'état sous la pilule seulement
+// pour ce qui compte (compte bloqué, question de PAM, greetd injoignable, Verr. Maj) ; une seule icône ⏻ en bas à droite, qui
+// n'apparaît que quand la souris bouge et déplie Veille / Redémarrer / Éteindre (second clic pour confirmer) ; la session
+// seulement s'il y en a plusieurs ; sur un second écran, le fond seul. Entrée : le mot de passe part tout de suite ; Entrée sur
+// un champ vide passe à la YubiKey. Échap : vide la saisie, ou annule la vérification en cours ; en essai, sur un champ vide,
+// quitte. Succès : l'horloge s'envole dans la pilule, puis la session démarre.
 Rectangle {
     id: root
     required property var session
@@ -26,6 +28,8 @@ Rectangle {
     readonly property real u: Math.max(0.5, Math.min(1.5, Math.min(width / 1920, height / 1080)))
     readonly property string hhmm: Qt.formatDateTime(clock.date, "HH:mm")
     readonly property string ss: Qt.formatDateTime(clock.date, "ss")
+    // Date en toutes lettres, sous l'heure
+    readonly property string dateLongue: clock.date.toLocaleDateString(Qt.locale("fr_FR"), "dddd d MMMM")
     readonly property color cCream: Qt.hsla(pal.text.hslHue, Math.min(pal.text.hslSaturation, 0.30), 0.84, 1)
     readonly property bool typing: ctx.buffer.length > 0
     readonly property bool showTyping: typing && !ctx.unlocking
@@ -39,8 +43,8 @@ Rectangle {
     readonly property real restScale: sty.autoHide ? 0.5 : 1
     readonly property real islCenterY: sty.restCenterY(height, screenName)
     readonly property real lockCenterY: islBottom ? height - islGap - islH / 2 : islGap + islH / 2
-    property bool dropGo: false
-    Timer { interval: 120; running: true; onTriggered: root.dropGo = true }
+    // Arrivée directe : la pilule est tout de suite à sa place ; elle ne bouge qu'au succès (elle remonte vers l'île).
+    property bool dropGo: true
     property real dropK: (dropGo && !ctx.unlocking) ? 1 : 0
     Behavior on dropK {
         NumberAnimation {
@@ -97,15 +101,6 @@ Rectangle {
     }
     function wake() { root.idle = false; idleTimer.restart(); }
 
-    // ── Fond qui respire : zoom très lent (1,5 % au plus) ──
-    property real breath: 0
-    SequentialAnimation on breath {
-        running: !Mouvement.reduce && root.arrive >= 1 && !root.ctx.unlocking
-        loops: Animation.Infinite
-        NumberAnimation { to: 1; duration: Mouvement.loop(16000); easing.type: Easing.InOutSine }
-        NumberAnimation { to: 0; duration: Mouvement.loop(16000); easing.type: Easing.InOutSine }
-    }
-
     readonly property string clockFont: sty.clockFont
     readonly property bool sfFont: clockFont.indexOf("SF ") === 0
     readonly property string textFont: sty.uiFont
@@ -115,11 +110,10 @@ Rectangle {
     SystemClock { id: clock; precision: root.sty.showSecondsFor(root.screenName) ? SystemClock.Seconds : SystemClock.Minutes }
 
     // ── Arrivée et sortie ──
-    property real shown: 0          // 0 → 1 à l'arrivée, 1 → 0 au succès (fond, textes du bas)
-    property real arrive: 0         // 0 → 1 à l'arrivée (horloge, pilule)
+    property real shown: 0          // 0 → 1 à l'arrivée (fondu court du fond), 1 → 0 au succès
+    readonly property real arrive: 1 // arrivée directe : horloge et pilule tout de suite en place (plus de glissé ni d'agrandissement)
     property real fly: 0            // 0 → 1 au succès : l'horloge s'envole vers la pilule
-    NumberAnimation on shown { from: 0; to: 1; duration: Mouvement.ms(1000); easing.type: Easing.OutCubic }
-    NumberAnimation on arrive { from: 0; to: 1; duration: Mouvement.ms(1000); easing.type: Easing.OutCubic }
+    NumberAnimation on shown { from: 0; to: 1; duration: Mouvement.ms(400); easing.type: Easing.OutCubic }
     Connections {
         target: root.ctx
         function onUnlockingChanged() {
@@ -166,7 +160,6 @@ Rectangle {
         saturation: -0.32 * root.shown
         contrast: 0.06 * root.shown
         opacity: root.shown
-        scale: 1 + 0.015 * root.breath * (1 - Math.min(1, root.fly * 2))
     }
     Rectangle {
         anchors.fill: parent
@@ -179,6 +172,7 @@ Rectangle {
     }
     // Voile de lisibilité derrière l'horloge, d'autant plus marqué que le fond est clair ou chargé.
     Rectangle {
+        visible: root.principal
         width: parent.width
         height: Math.round(clockText.implicitHeight * 1.9)
         y: Math.round(root.height / 2 - 8 * root.u - height / 2)
@@ -221,7 +215,21 @@ Rectangle {
         target: root.ctx
         function onBusyChanged() { if (!root.ctx.busy && root.principal) input.forceActiveFocus(); }
     }
-    MouseArea { anchors.fill: parent; z: -1; hoverEnabled: true; onPositionChanged: root.wake(); onPressed: if (root.principal) input.forceActiveFocus() }
+    // Le premier événement (pointeur déjà sur l'écran quand il apparaît) ne compte pas comme un mouvement : l'icône ⏻ n'apparaît
+    // qu'après un vrai déplacement de la souris.
+    property point dernierPoint: Qt.point(-1, -1)
+    MouseArea {
+        anchors.fill: parent
+        z: -1
+        hoverEnabled: true
+        onPositionChanged: mouse => {
+            root.wake();
+            if (root.dernierPoint.x >= 0 && (Math.abs(mouse.x - root.dernierPoint.x) > 2 || Math.abs(mouse.y - root.dernierPoint.y) > 2))
+                root.souris();
+            root.dernierPoint = Qt.point(mouse.x, mouse.y);
+        }
+        onPressed: if (root.principal) input.forceActiveFocus()
+    }
 
     // ═════════ Horloge translucide (comme le verrou) ═════════
     Text {
@@ -245,6 +253,7 @@ Rectangle {
     }
     Item {
         id: clockGroup
+        visible: root.principal
         readonly property real k: Math.max(0, Math.min(1, (root.arrive - 0.15) / 0.7))
         property real minuteBump: 1
         anchors.fill: parent
@@ -327,6 +336,19 @@ Rectangle {
                 }
             }
         }
+        // Date en toutes lettres, petite et grise, juste sous les chiffres (ligne de base de l'horloge) ; elle s'efface dès que
+        // l'horloge s'envole vers l'île.
+        FontMetrics { id: fmClock; font: clockText.font }
+        Text {
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: Math.round(face.y + fmClock.ascent + 22 * root.u)
+            text: root.dateLongue.charAt(0).toUpperCase() + root.dateLongue.slice(1)
+            font.family: root.textFont
+            font.weight: Font.Medium
+            font.pixelSize: Math.round(22 * root.u)
+            color: Qt.rgba(root.tone.r, root.tone.g, root.tone.b, 0.62)
+            opacity: 1 - Math.min(1, root.fly * 3)
+        }
         Connections { target: root; function onHhmmChanged() { bump.restart(); } }
         SequentialAnimation {
             id: bump
@@ -353,6 +375,7 @@ Rectangle {
 
     GlassCard {
         id: pill
+        visible: root.principal
         property real shakeX: 0
         property real busyScale: 1
         property real gulpScale: 1
@@ -481,14 +504,16 @@ Rectangle {
         }
     }
 
-    // Ligne d'état sous la pilule : seulement quand il y a quelque chose à dire
+    // Ligne d'état sous la pilule, seulement pour ce qui compte : erreurs (compte bloqué, greetd injoignable…), questions de PAM
+    // (mot de passe expiré…), confirmation d'alimentation, Verr. Maj. Un refus n'a pas de phrase (la pilule tremble en rouge) ;
+    // « Touche ta YubiKey » non plus (l'icône de la clé respire déjà dans la pilule).
     Text {
         id: note
-        readonly property bool bad: root.ctx.erreur !== "" || root.ctx.failed
+        visible: root.principal
+        readonly property bool bad: root.ctx.erreur !== ""
         readonly property string msg: root.ctx.unlocking ? "" : (root.ctx.erreur !== "" ? root.ctx.erreur
-            : (root.ctx.failed ? (root.ctx.raisonEchec === "cle" ? "Connexion refusée" : "Mot de passe incorrect")
-            : (root.ctx.info !== "" ? root.ctx.info
-            : (root.ctx.caps ? "Verr. Maj activé" : ""))))
+            : (root.ctx.info !== "" && !root.keyWaiting ? root.ctx.info
+            : (root.ctx.caps ? "Verr. Maj activé" : "")))
         anchors.horizontalCenter: parent.horizontalCenter
         y: root.islBottom ? pill.y - height - 14 * root.u : pill.y + pill.height + 14 * root.u
         text: msg
@@ -500,119 +525,69 @@ Rectangle {
         Behavior on opacity { NumberAnimation { duration: Mouvement.ms(220) } }
     }
 
-    // ═════════ En bas : qui se connecte (photo, nom, session) ═════════
-    Column {
-        id: who
+    // ═════════ En bas : la session, seulement s'il y en a plusieurs (clic : la suivante) ═════════
+    Item {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: Math.round(72 * root.u)
-        spacing: Math.round(10 * root.u)
+        visible: root.principal && root.ctx.sessions.length > 1
         opacity: root.shown * (1 - 0.4 * root.idleK)
-        transform: Translate { y: (1 - root.arrive) * 24 * root.u }
-
-        Item {
-            id: avatarBox
-            width: Math.round(60 * root.u); height: width
-            anchors.horizontalCenter: parent.horizontalCenter
-            Image {
-                id: avatarImg
-                anchors.fill: parent
-                source: root.donnees.avatar
-                fillMode: Image.PreserveAspectCrop
-                sourceSize.width: Math.round(avatarBox.width * 2)
-                sourceSize.height: Math.round(avatarBox.height * 2)
-                smooth: true
-                mipmap: true
-                visible: false
+        width: sessRow.implicitWidth; height: sessRow.implicitHeight
+        Row {
+            id: sessRow
+            spacing: Math.round(4 * root.u)
+            Text {
+                text: root.ctx.session.nom
+                font.family: root.textFont
+                font.pixelSize: Math.round(14 * root.u)
+                color: Qt.rgba(root.cCream.r, root.cCream.g, root.cCream.b, sessArea.containsMouse ? 0.95 : 0.6)
             }
-            Item {
-                id: avatarMask
-                anchors.fill: parent
-                visible: false
-                layer.enabled: true
-                Rectangle { anchors.fill: parent; radius: width / 2 }
-            }
-            MultiEffect {
-                anchors.fill: parent
-                source: avatarImg
-                visible: avatarImg.status === Image.Ready
-                autoPaddingEnabled: false
-                maskEnabled: true
-                maskSource: avatarMask
-                maskThresholdMin: 0.3
-                maskSpreadAtMin: 0.6
-            }
-            // sans photo : l'initiale
-            Rectangle {
-                anchors.fill: parent
-                radius: width / 2
-                visible: avatarImg.status !== Image.Ready
-                color: Qt.rgba(root.cCream.r, root.cCream.g, root.cCream.b, 0.14)
-                Text {
-                    anchors.centerIn: parent
-                    text: root.donnees.nom.length ? root.donnees.nom.charAt(0).toUpperCase() : "?"
-                    font.family: root.textFont
-                    font.weight: Font.DemiBold
-                    font.pixelSize: Math.round(avatarBox.width * 0.42)
-                    color: root.cCream
-                }
-            }
-            Rectangle {
-                anchors.fill: parent
-                radius: width / 2
-                color: "transparent"
-                border.width: Math.max(1, Math.round(1.5 * root.u))
-                border.color: Qt.rgba(root.cCream.r, root.cCream.g, root.cCream.b, 0.32)
+            MatIcon {
+                name: "chevron"
+                width: Math.round(14 * root.u); height: width
+                anchors.verticalCenter: parent.verticalCenter
+                color: Qt.rgba(root.cCream.r, root.cCream.g, root.cCream.b, sessArea.containsMouse ? 0.95 : 0.6)
             }
         }
-        Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: root.donnees.nom
-            font.family: root.textFont
-            font.weight: Font.DemiBold
-            font.pixelSize: Math.round(19 * root.u)
-            color: Qt.rgba(root.tone.r, root.tone.g, root.tone.b, 0.92)
-        }
-        // la session, seulement s'il y a un choix (clic : la suivante)
-        Item {
-            anchors.horizontalCenter: parent.horizontalCenter
-            visible: root.ctx.sessions.length > 1
-            width: sessRow.implicitWidth; height: sessRow.implicitHeight
-            Row {
-                id: sessRow
-                spacing: Math.round(4 * root.u)
-                Text {
-                    text: root.ctx.session.nom
-                    font.family: root.textFont
-                    font.pixelSize: Math.round(14 * root.u)
-                    color: Qt.rgba(root.cCream.r, root.cCream.g, root.cCream.b, sessArea.containsMouse ? 0.95 : 0.6)
-                }
-                MatIcon {
-                    name: "chevron"
-                    width: Math.round(14 * root.u); height: width
-                    anchors.verticalCenter: parent.verticalCenter
-                    color: Qt.rgba(root.cCream.r, root.cCream.g, root.cCream.b, sessArea.containsMouse ? 0.95 : 0.6)
-                }
-            }
-            MouseArea {
-                id: sessArea
-                anchors.fill: parent
-                anchors.margins: -Math.round(6 * root.u)
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: { root.ctx.sessionSuivante(); if (root.principal) input.forceActiveFocus(); }
-            }
+        MouseArea {
+            id: sessArea
+            anchors.fill: parent
+            anchors.margins: -Math.round(6 * root.u)
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: { root.ctx.sessionSuivante(); if (root.principal) input.forceActiveFocus(); }
         }
     }
 
-    // ═════════ En bas à droite : Veille, Redémarrer, Éteindre (second clic pour confirmer) ═════════
+    // ═════════ En bas à droite : une seule icône ⏻, qui n'apparaît que quand la souris bouge (4 s, comme le curseur) ; un clic
+    //           déplie Veille / Redémarrer / Éteindre (second clic pour confirmer, comme avant), › les replie ═════════
+    property bool sourisVue: false
+    property bool menuAlim: false
+    readonly property bool alimVisible: sourisVue || ctx.confirmation !== ""
+    function souris() { root.sourisVue = true; sourisTimer.restart(); }
+    function replierAlim() {
+        root.menuAlim = false;
+        if (root.ctx.confirmation !== "") { root.ctx.confirmation = ""; root.ctx.info = ""; }
+    }
+    Timer {
+        id: sourisTimer
+        interval: 4000
+        onTriggered: {
+            if (alimHover.hovered || root.ctx.confirmation !== "") { restart(); return; }
+            root.sourisVue = false;
+            root.replierAlim();
+        }
+    }
     Row {
+        id: alimRow
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         anchors.margins: Math.round(32 * root.u)
         spacing: Math.round(12 * root.u)
-        opacity: root.shown * (1 - 0.4 * root.idleK)
-        visible: root.principal
+        visible: root.principal && opacity > 0.01
+        opacity: root.shown * (root.alimVisible ? 1 : 0)
+        Behavior on opacity { NumberAnimation { duration: Mouvement.ms(root.alimVisible ? 160 : 420); easing.type: Easing.OutCubic } }
+        HoverHandler { id: alimHover }
         Repeater {
             model: [
                 { icone: "moon", action: "veille", nom: "Veille" },
@@ -623,10 +598,15 @@ Rectangle {
                 id: btn
                 required property var modelData
                 readonly property bool armed: root.ctx.confirmation === modelData.action
-                width: Math.round(44 * root.u); height: width
+                width: root.menuAlim ? Math.round(44 * root.u) : 0
+                height: Math.round(44 * root.u)
+                visible: width > 0.5
+                opacity: root.menuAlim ? 1 : 0
+                Behavior on width { NumberAnimation { duration: Mouvement.ms(220); easing.type: Easing.OutCubic } }
+                Behavior on opacity { NumberAnimation { duration: Mouvement.ms(180) } }
                 GlassCard {
                     anchors.fill: parent
-                    radius: width / 2
+                    radius: height / 2
                     glass: root.glass
                     backdrop: bgRaw
                     flatColor: btn.armed ? Qt.rgba(root.pal.danger.r, root.pal.danger.g, root.pal.danger.b, 0.85) : Qt.rgba(0, 0, 0, btnArea.containsMouse ? 0.62 : 0.42)
@@ -645,7 +625,7 @@ Rectangle {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: { root.wake(); root.ctx.agir(btn.modelData.action); if (root.principal) input.forceActiveFocus(); }
+                    onClicked: { root.wake(); root.souris(); root.ctx.agir(btn.modelData.action); if (root.principal) input.forceActiveFocus(); }
                 }
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
@@ -657,6 +637,38 @@ Rectangle {
                     color: root.cCream
                     opacity: btnArea.containsMouse ? 0.9 : 0
                     Behavior on opacity { NumberAnimation { duration: Mouvement.ms(140) } }
+                }
+            }
+        }
+        // L'icône elle-même : ⏻ menu fermé, › menu ouvert (le replie et annule une confirmation en attente)
+        Item {
+            width: Math.round(44 * root.u); height: width
+            GlassCard {
+                anchors.fill: parent
+                radius: width / 2
+                glass: root.glass
+                backdrop: bgRaw
+                flatColor: Qt.rgba(0, 0, 0, alimArea.containsMouse ? 0.62 : 0.42)
+                glassTint: Qt.rgba(0, 0, 0, alimArea.containsMouse ? 0.38 : 0.22)
+                shadowStrength: 0.12
+            }
+            MatIcon {
+                anchors.centerIn: parent
+                width: Math.round(20 * root.u); height: width
+                name: root.menuAlim ? "chevron" : "power"
+                color: root.cCream
+                opacity: alimArea.containsMouse || root.menuAlim ? 1 : 0.78
+            }
+            MouseArea {
+                id: alimArea
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    root.wake();
+                    root.souris();
+                    if (root.menuAlim) root.replierAlim(); else root.menuAlim = true;
+                    if (root.principal) input.forceActiveFocus();
                 }
             }
         }
