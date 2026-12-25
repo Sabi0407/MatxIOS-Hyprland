@@ -3,12 +3,7 @@
 # 23/12/2026 : parenthèses aux couleurs de la palette, mots-clés en italique, couleur des dossiers du thème d'icônes Material
 # = accent (settings.json), et ~/.config/VSCodium/ile-ui.css (panneaux flottants arrondis, filigrane de l'île) branché dans
 # VSCodium par /usr/local/sbin/vscodium-ile-css (crochet pacman ; installation : Scripts/system/outils/vscodium-css-root.sh).
-import colorsys
-import glob
-import json
-import os
-import re
-import urllib.parse
+import colorsys, glob, json, os, re, urllib.parse
 
 NOM = "Île (fond d'écran)"
 
