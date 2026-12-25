@@ -3,9 +3,7 @@
 set -eu
 
 dir="${1:-}"
-if [ "$#" -gt 0 ]; then
-  shift
-fi
+if [ "$#" -gt 0 ]; then shift; fi
 
 if [ "$#" -gt 0 ]; then
   target="$(printf '%s\n' "$@")"
