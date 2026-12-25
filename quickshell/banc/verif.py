@@ -7,9 +7,7 @@
 # chaînes retirés. Un singleton n'est accepté que s'il est dans SURS (relus à la main : ils ne lancent rien tout seuls).
 # Un composant qui lance lui-même un processus au chargement (`running: true`) est refusé ; un composant qui lance des
 # commandes au clic (execDetached) est signalé : dans le banc, ces boutons agissent pour de vrai.
-import os
-import re
-import sys
+import os, re, sys
 
 SURS = {
     # purs (aucun processus, aucune écriture) — vérifiés le 23/12/2026
