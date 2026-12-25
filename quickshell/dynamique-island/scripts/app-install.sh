@@ -78,9 +78,7 @@ extract_install() {
 	# Collapse a lone top-level wrapper dir, the usual shape of release tarballs.
 	local entries
 	entries="$(find "$tree" -mindepth 1 -maxdepth 1)"
-	if [ "$(printf '%s\n' "$entries" | grep -c .)" = "1" ] && [ -d "$entries" ]; then
-		tree="$entries"
-	fi
+	if [ "$(printf '%s\n' "$entries" | grep -c .)" = "1" ] && [ -d "$entries" ]; then tree="$entries"; fi
 
 	local df=""
 	df="$(find "$tree" -path '*usr/share/applications*' -name '*.desktop' 2>/dev/null | head -1)"
