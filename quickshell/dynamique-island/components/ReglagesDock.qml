@@ -240,7 +240,7 @@ Column {
 
     ReglagesGroupe {
         title: "Masquage automatique"
-        note: "Désactivé, le dock reste affiché (sur l'écran externe s'il est branché, sinon sur le portable) et les fenêtres lui laissent la place. Les deux coins deviennent une petite capsule qui s'ouvre au survol."
+        note: "Désactivé, le dock reste affiché sur l'écran choisi plus bas (ou le seul écran allumé) et les fenêtres lui laissent la place. Les deux coins deviennent une petite capsule qui s'ouvre au survol."
         SettingsRow {
             info: "Activé : le dock se cache et revient au survol du bas de l'écran. Désactivé : il reste affiché."
             flag: "dockPinned"
@@ -260,8 +260,22 @@ Column {
             flag: "soundPinned"
             name: "Son et luminosité"
             icon: "speaker"
-            last: true
+            last: Quickshell.screens.length <= 1
             LinkToggle { on: !Flags.soundPinned; onToggled: Flags.soundPinned = !Flags.soundPinned }
+        }
+        SettingsRow {
+            info: "Écran où restent les docks dont le masquage automatique est désactivé. Les autres docks suivent l'écran actif."
+            flag: "dockPinScreen"
+            name: "Écran des docks permanents"
+            icon: "monitor"
+            visible: Quickshell.screens.length > 1
+            last: true
+            SettingsSeg {
+                plain: true
+                options: [{ label: "Interne", value: "interne" }, { label: "Externe", value: "externe" }]
+                value: Flags.dockPinScreen
+                onPicked: (v) => Flags.dockPinScreen = v
+            }
         }
     }
 
