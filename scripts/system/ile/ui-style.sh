@@ -128,6 +128,11 @@ hyprctl reload >/dev/null 2>&1
 "$HOME/.config/Scripts/system/appareils/apply-current-cursor.sh" "$style" >/dev/null 2>&1
 # Police d'interface des applis (GTK, Qt, X11) : Roboto Flex en Material, Adwaita Sans en verre liquide.
 "$HOME/.config/Scripts/system/ile/ui-fonts.sh" "$style" >/dev/null 2>&1
+# Écran de connexion (greetd) : son style suit celui de l'île. Sans ça il gardait l'ancien jusqu'au prochain changement de fond
+# (seul generate-hyprlock-colors.sh relançait la copie). En arrière-plan, comme là-bas.
+if [ -w /var/lib/connexion ] && [ -x "$HOME/.config/quickshell/connexion/outils/synchro.sh" ]; then
+    ( "$HOME/.config/quickshell/connexion/outils/synchro.sh" /var/lib/connexion >/dev/null 2>&1 & )
+fi
 
 if [[ "$style" == "material" ]]; then
     notify-send -a "Style" -i preferences-desktop-theme-symbolic "Style Material"
