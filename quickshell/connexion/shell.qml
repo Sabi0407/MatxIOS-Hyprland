@@ -3,7 +3,8 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 
-// Écran de connexion Quickshell (greetd), même allure que la face « Minimal » du verrou.
+// Écran de connexion Quickshell (greetd) : une carte Material au centre (heure, date, mot de passe), volontairement différente
+// du verrou (grosse horloge, mot de passe dans la pilule de l'île en haut) ; voir Ecran.qml.
 // En vrai : lancé par le petit Hyprland de l'écran de connexion (hyprland.lua de ce dossier), sous l'utilisateur « greeter ».
 // Essai dans ta session, sans rien installer ni te connecter pour de vrai : outils/essai.sh (faux greetd, mot de passe « test »).
 // Données (fond, photo, couleurs, polices) : dossier CONNEXION_DONNEES, rempli par outils/synchro.sh.
