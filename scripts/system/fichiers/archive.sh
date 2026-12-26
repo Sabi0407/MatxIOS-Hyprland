@@ -61,7 +61,7 @@ make_cmd() {
     fi
 
     # Chemins relatifs au dossier parent : l'archive contient « Dossier/… »,
-    # pas « /home/your-user/… ». Plusieurs éléments de dossiers différents :
+    # pas « ~/… ». Plusieurs éléments de dossiers différents :
     # chacun garde son propre nom (tar -C par élément).
     local tarargs=() first_parent rel=() same=1
     first_parent="$(dirname -- "${items[0]}")"
