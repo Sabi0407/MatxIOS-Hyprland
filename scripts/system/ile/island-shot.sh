@@ -119,7 +119,7 @@ annotate(){
   local f="$1" conf
   [ -f "$f" ] || exit 1
   conf="$(satty_conf)"
-  satty --config "$conf" --filename "$f" --output-filename "$f" --copy-command "/home/your-user/.config/quickshell/dynamique-island/scripts/shot-copy.sh" \
+  satty --config "$conf" --filename "$f" --output-filename "$f" --copy-command "$HOME/.config/quickshell/dynamique-island/scripts/shot-copy.sh" \
         --early-exit --actions-on-enter save-to-file,save-to-clipboard,exit \
         --disable-notifications >/dev/null 2>&1
   publish "$f"
@@ -160,7 +160,7 @@ blur(){
   # +repage : les captures recadrées gardaient le décalage de l'écran
   # (page=1920x1080+X+Y) et les découpes tombaient hors de l'image.
   magick "$f" +repage "${args[@]}" "$out" 2>/dev/null || { notify "Échec du floutage"; exit 1; }
-  "/home/your-user/.config/quickshell/dynamique-island/scripts/shot-copy.sh" --type image/png <"$out"
+  "$HOME/.config/quickshell/dynamique-island/scripts/shot-copy.sh" --type image/png <"$out"
   notify "Capture floutée" "$n zone(s) masquée(s) · copiée dans le presse-papier"
   publish "$out"
 }
@@ -207,7 +207,7 @@ case "${1:-}" in
   post)     post "${2:-}" "${3:-}" ;;
   pin)      pin "${2:-}" ;;
   previewclip) previewclip "${2:-}" ;;
-  copy)     [ -f "${2:-}" ] && "/home/your-user/.config/quickshell/dynamique-island/scripts/shot-copy.sh" --type image/png <"$2" && notify "Image copiée" ;;
+  copy)     [ -f "${2:-}" ] && "$HOME/.config/quickshell/dynamique-island/scripts/shot-copy.sh" --type image/png <"$2" && notify "Image copiée" ;;
   delete)   [ -f "${2:-}" ] && gio trash -- "$2" && notify "Capture mise à la corbeille" ;;
   *) sed -n '2,12p' "$0"; exit 2 ;;
 esac
