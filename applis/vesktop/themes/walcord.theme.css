@@ -79,11 +79,11 @@
     --mentioncolor: 163,221,190;
     --textbrightest: 231,224,232;
     --textbrighter: 231,224,232;
-    --backgroundprimary: 0,0,0;
-    --backgroundsecondary: 0,0,0;
-    --backgroundsecondaryalt: 0,0,0;
-    --backgroundtertiary: 0,0,0;
-    --backgroundfloating: 10,10,10;
+    --backgroundprimary: 21,18,24;
+    --backgroundsecondary: 21,18,24;
+    --backgroundsecondaryalt: 21,18,24;
+    --backgroundtertiary: 21,18,24;
+    --backgroundfloating: 21,18,24;
     --brand-500: rgb(163,221,190);
     --brand-560: rgb(197,192,255);
     --button-filled-brand-background: linear-gradient(
@@ -115,7 +115,7 @@
         rgba(163,221,190, 0.92),
         rgba(197,192,255, 0.88)
     ) !important;
-    color: rgb(0,0,0) !important;
+    color: rgb(21,18,24) !important;
 }
 
 /* <<< PYWAL-GRADIENT-END <<< */
