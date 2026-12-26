@@ -23,6 +23,20 @@ journal() { systemd-cat -t connexion "$@" 2>/dev/null || cat >/dev/null; }
 console_noire() { printf '.\r\033[2J\033[3J\033[H'; }
 # Journal sans les couleurs, sans les lignes DEBUG de Hyprland ni son logo en lettres
 filtre() { sed -u 's/\x1b\[[0-9;]*m//g' | grep --line-buffered -v -E '^DEBUG \]|^[[:space:]]*[YUJXzcvunxr]+([[:space:]]+[YUJXzcvunxr]+)?[[:space:]]*$'; }
+# Journaux détaillés de cette apparition de l'écran, pour savoir où passe le temps : ils sont dans le dossier d'exécution de
+# greeter, effacé à la fin de sa session. Hyprland (une heure par ligne, debug.disable_time) → journalctl -t connexion-debug ;
+# Quickshell (chargement, « écran prêt », erreurs ; rien de ce qui touche à greetd) → journalctl -t connexion-qs.
+# Hyprland n'écrit son fichier en entier qu'en quittant, d'où la copie après sa fermeture.
+garder_journaux() {
+    local run="${XDG_RUNTIME_DIR:-}" f
+    [[ -n "$run" ]] || return 0
+    f=$(ls -t "$run"/hypr/*/hyprland.log 2>/dev/null | head -n 1)
+    [[ -n "$f" ]] && sed 's/\x1b\[[0-9;]*m//g' "$f" | tail -n 5000 | systemd-cat -t connexion-debug -p debug 2>/dev/null
+    f=$(ls -t "$run"/quickshell/by-id/*/log.log 2>/dev/null | head -n 1)
+    [[ -n "$f" ]] && sed 's/\x1b\[[0-9;]*m//g' "$f" | grep -i -v greetd \
+        | grep -E 'Launching config|Configuration Loaded|connexion|WARN|ERROR|FATAL|CRIT' | systemd-cat -t connexion-qs 2>/dev/null
+    return 0
+}
 
 maintenant=$(date +%s)
 recents=0
@@ -43,8 +57,10 @@ if [[ -n "${CONNEXION_HYPRLAND:-}" ]]; then read -r -a cmd <<<"$CONNEXION_HYPRLA
 "${cmd[@]}" 2>&1 | filtre | journal
 rc_hypr=${PIPESTATUS[0]}
 console_noire
+garder_journaux
 rc=$(cat "$rc_qs" 2>/dev/null || echo absent)
-if [[ "$rc" == 0 && "$rc_hypr" == 0 ]]; then
+# Quickshell à 0 = session lancée : Hyprland a alors pu être arrêté net par ecran.sh (sortie rapide), ce n'est pas un échec
+if [[ "$rc" == 0 ]]; then
     [[ -n "$echecs" ]] && : > "$echecs"
 else
     [[ -n "$echecs" ]] && echo "$maintenant qs=$rc hyprland=$rc_hypr" >> "$echecs"
