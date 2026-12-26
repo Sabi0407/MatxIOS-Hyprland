@@ -36,6 +36,10 @@ Singleton {
     /** [{ key, name, path, changes, ahead, commits: [{ h, d, s }] }] */
     property var repos: []
     property string undoMsg: ""
+    /** Dernier résultat propre à chaque tuile du menu Arch, écrit par git-sync.sh : { ok, msg, ts }.
+     *  dotfiles-hyprland lit lastPrive, MatxIOS lit lastPublic (avant : un seul état, partagé par les deux tuiles). */
+    property var lastPrive: ({ ok: true, msg: "", ts: 0 })
+    property var lastPublic: ({ ok: true, msg: "", ts: 0 })
 
     function sync(keys) {
         if (running || syncProc.running) return;
@@ -74,6 +78,20 @@ Singleton {
                 root.refresh();
             }
         }
+    }
+    FileView {
+        path: (Quickshell.env("XDG_CACHE_HOME") || (Quickshell.env("HOME") + "/.cache")) + "/dynamique-island/git-sync-prive.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: { try { root.lastPrive = JSON.parse(text()); } catch (e) {} }
+    }
+    FileView {
+        path: (Quickshell.env("XDG_CACHE_HOME") || (Quickshell.env("HOME") + "/.cache")) + "/dynamique-island/git-sync-public.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: { try { root.lastPublic = JSON.parse(text()); } catch (e) {} }
     }
     property bool started: false
     Timer {
