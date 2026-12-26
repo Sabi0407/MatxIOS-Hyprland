@@ -20,7 +20,7 @@ set -eu
 APP=/opt/vscodium-bin/resources/app
 W="$APP/out/vs/code/electron-browser/workbench/workbench.html"
 [ -f "$W" ] || exit 0
-ln -sfn /home/your-user/.config/VSCodium/ile-ui.css "$(dirname "$W")/ile-ui.css"
+ln -sfn "$(getent passwd 1000 | cut -d: -f6)/.config/VSCodium/ile-ui.css" "$(dirname "$W")/ile-ui.css"
 grep -q 'ile-ui.css' "$W" || sed -i 's#</head>#\t<link rel="stylesheet" href="ile-ui.css" />\n\t</head>#' "$W"
 SUM="$(openssl dgst -sha256 -binary "$W" | base64 | tr -d '=')"
 sed -i -E "s#(\"vs/code/electron-browser/workbench/workbench\.html\": \")[^\"]*\"#\1${SUM}\"#" "$APP/product.json"
