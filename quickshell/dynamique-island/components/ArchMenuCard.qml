@@ -43,9 +43,11 @@ CardFrame {
         scale: atm.pressed ? 0.97 : 1
         Behavior on scale { NumberAnimation { duration: Motion.ms(120); easing.type: Easing.OutBack } }
 
-        // Couche d'état M3 (survol 8 %, appui 12 %)
+        // Couche d'état M3 (survol 8 %, appui 12 %), arrondie comme la tuile : sans rayon, ses coins carrés dépassaient
+        // de l'arrondi (clip ne suit pas le rayon) et dessinaient une ombre carrée au survol (26/12/2026).
         Rectangle {
             anchors.fill: parent
+            radius: at.radius
             color: Qt.alpha(Theme.cream, atm.pressed ? Ui.stPress : (atm.containsMouse ? Ui.stHover : 0))
             Behavior on color { ColorAnimation { duration: Motion.fast } }
         }
@@ -106,20 +108,23 @@ CardFrame {
                 font.family: Theme.font; font.pixelSize: Ui.fs.labelS * am.s
             }
         }
-        // Indicateur linéaire indéterminé pendant l'exécution
+        // Indicateur linéaire indéterminé pendant l'exécution : pilule en retrait dans la tuile. Collé au bord bas sur toute
+        // la largeur, ses bouts carrés dépassaient des coins arrondis (26/12/2026).
         Item {
+            id: barre
             visible: at.busy
             anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
+            anchors.leftMargin: 12 * am.s; anchors.rightMargin: 12 * am.s; anchors.bottomMargin: 5 * am.s
             height: 3 * am.s
             clip: true
-            Rectangle { anchors.fill: parent; color: Qt.alpha(Theme.vermLit, 0.22) }
+            Rectangle { anchors.fill: parent; radius: height / 2; color: Qt.alpha(Theme.vermLit, 0.22) }
             Rectangle {
                 id: seg
-                width: parent.width * 0.35; height: parent.height; radius: height / 2
+                width: barre.width * 0.35; height: barre.height; radius: height / 2
                 color: Theme.vermLit
                 SequentialAnimation on x {
                     running: at.busy; loops: Animation.Infinite
-                    NumberAnimation { from: -seg.width; to: at.width; duration: 1100; easing.type: Easing.InOutCubic }
+                    NumberAnimation { from: -seg.width; to: barre.width; duration: 1100; easing.type: Easing.InOutCubic }
                 }
             }
         }
@@ -197,12 +202,14 @@ CardFrame {
             spacing: 8 * am.s
             ArchTile {
                 glyph: "github"; title: "dotfiles-hyprland"
+                // Son propre dernier résultat (git-sync-prive.json) : une publication MatxIOS ne s'affiche plus ici.
+                readonly property var etat: GitSync.lastPrive
                 busy: GitSync.running && GitSync.repo !== GitSync.pubLabel
                 stale: ArchMenu.gitStale
-                bad: !GitSync.running && GitSync.ts > 0 && !GitSync.ok && GitSync.msg.indexOf(GitSync.pubLabel) < 0
-                good: !GitSync.running && GitSync.ts > 0 && GitSync.ok
-                sub: GitSync.running ? (GitSync.repo === GitSync.pubLabel ? "MatxIOS en cours…" : (GitSync.step || "Synchronisation…"))
-                    : GitSync.ts > 0 ? (GitSync.ok ? "" : "Échec · ") + ArchMenu.ago(GitSync.ts * 1000)
+                bad: !busy && etat.ts > 0 && !etat.ok
+                good: !busy && etat.ts > 0 && etat.ok
+                sub: busy ? (GitSync.step || "Synchronisation…")
+                    : etat.ts > 0 ? (etat.ok ? "" : "Échec · ") + ArchMenu.ago(etat.ts * 1000)
                     : "Perso, Cours, Dotfiles"
                 onClicked: if (!GitSync.running) GitSync.sync([])
             }
@@ -210,10 +217,12 @@ CardFrame {
             // Export anonymisé + scan des dotfiles publics, puis un commit par fichier et l'envoi vers MatxIOS-Hyprland.
             ArchTile {
                 glyph: "github"; title: "MatxIOS"
+                // Son propre dernier résultat (git-sync-public.json).
+                readonly property var etat: GitSync.lastPublic
                 busy: GitSync.running && GitSync.repo === GitSync.pubLabel
-                bad: !GitSync.running && GitSync.ts > 0 && !GitSync.ok && GitSync.msg.indexOf(GitSync.pubLabel) >= 0
+                bad: !busy && etat.ts > 0 && !etat.ok
                 sub: busy ? (GitSync.step || "Publication…")
-                    : bad ? "Échec · " + ArchMenu.ago(GitSync.ts * 1000)
+                    : bad ? "Échec · " + ArchMenu.ago(etat.ts * 1000)
                     : pubInfo && pubInfo.commits && pubInfo.commits.length > 0 ? "Publié " + pubInfo.commits[0].d : "Dépôt public"
                 readonly property var pubInfo: { var r = GitSync.repos; for (var k = 0; k < r.length; k++) if (r[k].key === "public") return r[k]; return null; }
                 Component.onCompleted: GitSync.refresh()
