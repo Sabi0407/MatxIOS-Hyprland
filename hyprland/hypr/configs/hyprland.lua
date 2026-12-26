@@ -10,8 +10,11 @@ local index = require("configs.index-raccourcis")
 -- Ces valeurs doivent rester alignées avec :
 --   - configs/monitors.lua                (mode_etendu)
 --   - Scripts/hypr/gestion-capot-ecrans.sh (POSITION_PORTABLE_OUVERT / _EXTERNE_OUVERT_Y)
-hl.monitor({ output = "eDP-1",    mode = "preferred", position = "0x140",    scale = 1 })
-hl.monitor({ output = "HDMI-A-1", mode = "highres", position = "1920x140", scale = 1 })
+-- supports_hdr = -1 : pas de métadonnées HDR (inutilisables, gestion des couleurs coupée dans look.lua). Sinon Hyprland en envoie
+-- au premier affichage et le noyau fait un changement de mode complet (dalle OLED coupée ~1,9 s). hl.monitor repart de la
+-- règle existante de la sortie : cette clé reste valable pour les règles suivantes (monitors.lua, capot, île).
+hl.monitor({ output = "eDP-1",    mode = "preferred", position = "0x140",    scale = 1, supports_hdr = -1 })
+hl.monitor({ output = "HDMI-A-1", mode = "highres", position = "1920x140", scale = 1, supports_hdr = -1 })
 require("configs.monitors")
 -- Règles d'écrans appliquées pendant la session (écrites par capot-wallpaper-common.sh, règles complètes mirror/disabled
 -- comprises) : un rechargement garde donc la disposition. Fichier de session (XDG_RUNTIME_DIR, tmpfs), jamais relu au
