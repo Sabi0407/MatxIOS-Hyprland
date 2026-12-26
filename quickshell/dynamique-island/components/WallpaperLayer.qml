@@ -23,6 +23,8 @@ Scope {
     readonly property string showFile: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state"))
         + "/dynamique-island/wallpaper-show.json"
     property var show: ({ fit: "crop", outs: ({}) })
+    /** Vrai dès qu'un écran affiche son image : shell.qml attend ce moment pour charger le reste de l'île (le fond d'abord). */
+    property bool pret: false
 
     FileView {
         path: root.showFile
@@ -190,7 +192,11 @@ Scope {
             Timer { id: settleTimer; interval: 2500; onTriggered: win.finishSettle() }
             Connections {
                 target: basePic
-                function onReadyChanged() { win.settleIfReady(); }
+                function onReadyChanged() {
+                    win.settleIfReady();
+                    if (basePic.ready)
+                        root.pret = true;
+                }
             }
 
             // La transition ne démarre qu'une fois la nouvelle image décodée (au plus 4 s d'attente).
