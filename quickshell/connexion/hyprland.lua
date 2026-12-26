@@ -39,7 +39,23 @@ hl.config({
         mouse_move_enables_dpms = true,
     },
     ecosystem = { no_update_news = true, no_donation_nag = true },
+    -- Pas d'appli X11 ici : Xwayland ne faisait que ralentir le démarrage et la fermeture
+    xwayland = { enabled = false },
+    -- Heure exacte sur chaque ligne du journal de Hyprland : lancer.sh le recopie dans journalctl -t connexion-debug
+    debug = { disable_time = false },
+    -- Gestion des couleurs coupée, comme dans la session (look.lua)
+    render = { cm_enabled = false },
 })
+
+-- Écrans : mêmes réglages que la session (configs/hyprland.lua), pour qu'elle n'ait rien à changer à l'ouverture. Tout
+-- changement de la propriété « max bpc » de l'écran force le noyau à faire un changement de mode complet (dalle OLED coupée
+-- et rallumée, ~1,6 s ; journal i915 du 26/12/2026). Elle vaut 12 au démarrage et Hyprland impose toujours 8 ou 10 : un
+-- changement de mode ici est inévitable, mais avec 8 comme la session, la session n'en refait pas un (10 → 8) à l'ouverture.
+--   - bitdepth = 8 (défaut de Hyprland, comme la session) ;
+--   - supports_hdr = -1 : écran annoncé HDR, Hyprland envoyait au premier affichage des métadonnées HDR « SDR », le noyau
+--     ajoutait un infoframe et refaisait un changement de mode complet. Même réglage dans la session.
+-- output = "" : règle par défaut, pour tout écran ; le reste comme sans règle (mode, position et échelle automatiques).
+hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto", bitdepth = 8, supports_hdr = -1 })
 
 -- Luminosité de l'écran (touches Fn) : brightnessctl passe par logind, la session active de l'écran y a droit sans root
 hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd("brightnessctl -q set 5%+"), { locked = true, repeating = true })
@@ -47,6 +63,6 @@ hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl -q set 5%-"), { 
 
 hl.on("hyprland.start", function()
     -- L'écran Quickshell ; quand il quitte (session lancée, ou plantage : greetd relance alors l'écran), Hyprland se ferme.
-    -- Son code de sortie est noté pour lancer.sh (0 = session lancée ; sinon plantage, compté pour l'écran de secours).
-    hl.exec_cmd("sh -c 'qs -p \"" .. ici .. "\"; echo $? > \"$XDG_RUNTIME_DIR/connexion-qs.rc\"; hyprctl dispatch \"hl.dsp.exit()\"'")
+    -- ecran.sh note son code de sortie pour lancer.sh et arrête net ce Hyprland après une connexion réussie (voir ce fichier).
+    hl.exec_cmd(ici .. "/ecran.sh")
 end)
