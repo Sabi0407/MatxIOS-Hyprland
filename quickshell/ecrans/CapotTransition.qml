@@ -19,7 +19,7 @@ ShellRoot {
     Loader {
         id: walLoader
         active: true
-        source: "file:///home/your-user/.config/wal/cache/colors.qml"
+        source: "file://" + Quickshell.env("HOME") + "/.config/wal/cache/colors.qml"
     }
 
     function pickWalColor(keys, fallback) {
