@@ -5,8 +5,9 @@ import "."
 
 /**
  * Docks du bas : taille commune, et docks dont le masquage automatique est coupé (Réglages › Dock). Un dock affiché en
- * permanence reste sur un écran fixe (l'externe s'il est branché, sinon le portable) pour que les fenêtres ne bougent pas
- * quand le focus change d'écran ; DockReserve leur réserve sa place.
+ * permanence reste sur un écran fixe (Réglages › Dock › Écran des docks permanents : le portable ou l'externe ; le seul
+ * écran allumé si celui-là est éteint) pour que les fenêtres ne bougent pas quand le focus change d'écran ; DockReserve
+ * leur réserve sa place.
  */
 Singleton {
     id: root
@@ -26,7 +27,12 @@ Singleton {
     function glass(solid) { var c = Ui.dockGlassTop; return solid ? Qt.rgba(c.r, c.g, c.b, 1) : c; }
     /** Décalage des petites formes de dock masqué (et des capsules) par rapport aux bords : même marge que les docks ouverts, 0 quand ils sont collés. */
     function lift(sc) { return root.floating && sc ? 8 * Flags.gapFor(sc.name) * (sc.height / 1080) * Flags.scaleFor(sc.name) : 0; }
-    readonly property var screen: Quickshell.screens.find(function (sc) { return !/^eDP/.test(sc.name); }) || Quickshell.screens[0]
+    readonly property var screen: {
+        var interne = Flags.dockPinScreen === "interne";
+        return Quickshell.screens.find(function (sc) {
+            return interne ? /^eDP/.test(sc.name) : !/^eDP/.test(sc.name) && sc.name.indexOf("HEADLESS") !== 0;
+        }) || Quickshell.screens[0];
+    }
     readonly property bool dock: Flags.dockPinned && Flags.bottomDock
     readonly property bool sound: Flags.soundPinned && Flags.bottomDock
     readonly property bool capture: Flags.capturePinned && Flags.captureCorner
