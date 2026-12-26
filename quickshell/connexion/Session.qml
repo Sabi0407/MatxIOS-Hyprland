@@ -11,7 +11,7 @@ import "Singletons"
 //  - Échap pendant l'attente de la clé : la session greetd est annulée, on peut retaper un mot de passe.
 // Les messages d'information de PAM (pam_u2f « cue ») sont acquittés par Quickshell lui-même ; seules les questions attendent une
 // réponse. Après un refus, Quickshell annule la session greetd : la saisie suivante en recrée une.
-// CONNEXION_ESSAI=1 (outils/essai.sh) : Échap sur un champ vide quitte, Veille / Redémarrer / Éteindre ne sont que simulés.
+// CONNEXION_ESSAI=1 (outils/essai.sh) : Échap sur un champ vide quitte, Redémarrer / Éteindre ne sont que simulés.
 // CONNEXION_LANCER (vrai greetd sur tty3, systeme/essai.toml) : vraie connexion, mais boutons simulés aussi.
 Scope {
     id: root
@@ -25,7 +25,7 @@ Scope {
     property bool caps: false
     property string keyState: "idle"           // idle | touch (PAM attend le toucher de la clé)
     property bool keyPresent: false            // une YubiKey est branchée (vendeur USB 1050)
-    property string info: ""                   // message à afficher sous la pilule (clé, confirmation…)
+    property string info: ""                   // message à afficher sous la capsule (question de PAM, essai…)
     property string erreur: ""                 // problème de greetd (pas un mauvais mot de passe)
     property bool done: false
     property bool unlocking: false             // succès : l'écran s'efface, puis la session démarre
@@ -41,7 +41,7 @@ Scope {
         : ({ fichier: "hyprland.desktop", nom: "Hyprland", exec: "start-hyprland", bureau: "Hyprland" })
     function sessionSuivante() { if (sessions.length > 1) sessionIndex = (sessionIndex + 1) % sessions.length; }
 
-    function poke() { if (confirmation !== "") { confirmation = ""; info = ""; } }
+    function poke() { confirmation = ""; }
     function checkCaps() { if (!capsProc.running) capsProc.running = true; }
 
     function submit() {
@@ -156,23 +156,22 @@ Scope {
             ["XDG_SESSION_TYPE=wayland", "XDG_SESSION_DESKTOP=" + bureau, "XDG_CURRENT_DESKTOP=" + bureau], true);
     }
 
-    // ── Veille / Redémarrer / Éteindre : un second clic dans les 3 s confirme (un clic par erreur n'éteint rien) ──
+    // ── Redémarrer / Éteindre : un second clic dans les 3 s confirme (un clic par erreur n'éteint rien) ──
     property string confirmation: ""
-    readonly property var verbes: ({ veille: "mettre en veille", redemarrer: "redémarrer", eteindre: "éteindre" })
+    readonly property var verbes: ({ redemarrer: "redémarrer", eteindre: "éteindre" })
+    readonly property var commandes: ({ redemarrer: "reboot", eteindre: "poweroff" })
     function agir(action) {
-        if (done) return;
+        if (done || !commandes[action]) return;
         if (confirmation !== action) {
             confirmation = action;
-            info = "Clique encore pour " + verbes[action];
             confirmTimer.restart();
             return;
         }
         confirmation = "";
-        info = "";
         if (boutonsSimules) { info = "Essai : « " + verbes[action] + " » simulé"; return; }
-        Quickshell.execDetached(["systemctl", action === "eteindre" ? "poweroff" : (action === "redemarrer" ? "reboot" : "suspend")]);
+        Quickshell.execDetached(["systemctl", commandes[action]]);
     }
-    Timer { id: confirmTimer; interval: 3000; onTriggered: { if (root.confirmation !== "") { root.confirmation = ""; root.info = ""; } } }
+    Timer { id: confirmTimer; interval: 3000; onTriggered: root.confirmation = "" }
 
     Process {
         id: sessionsProc
