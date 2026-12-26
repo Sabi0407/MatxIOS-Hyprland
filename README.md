@@ -2,6 +2,13 @@
 
 Config Hyprland pour Arch Linux, construite autour d'une Dynamic Island faite avec Quickshell. Le fond d'écran donne ses couleurs à tout le bureau, en Material ou en verre liquide.
 
+| Material | Verre liquide |
+| :---: | :---: |
+| ![Accueil en Material](screenshots/material/accueil.webp) | ![Accueil en verre liquide](screenshots/liquide/accueil.webp) |
+| ![Centre de contrôle en Material](screenshots/material/centre-controle.webp) | ![Centre de contrôle en verre liquide](screenshots/liquide/centre-controle.webp) |
+| ![Réglages en Material](screenshots/material/reglages.webp) | ![Réglages en verre liquide](screenshots/liquide/reglages.webp) |
+| ![Verrouillage en Material](screenshots/material/verrouillage-complet.webp) | ![Verrouillage en verre liquide](screenshots/liquide/verrouillage-complet.webp) |
+
 ## Ce qu'il y a dedans
 
 - **Dynamic Island** : l'heure au repos, la date et la lecture en cours au survol, le centre de contrôle au clic. Trois faces : Complet, Bubble et Barre.
@@ -10,10 +17,6 @@ Config Hyprland pour Arch Linux, construite autour d'une Dynamic Island faite av
 - **Lanceur** : `#` presse-papiers, `@` fenêtres, `/` fichiers, `>` actions et calculs, `!` recherche web.
 - **Réglages** : une seule fenêtre pour l'apparence, l'île, le dock, les écrans, le son et le réseau.
 - **Verrouillage et connexion** assortis, faits eux aussi avec Quickshell.
-
-## Arborescence
-
-![Arborescence du dépôt](docs/arborescence.svg)
 
 ## Installation
 
@@ -43,9 +46,16 @@ yay -S --needed python-pywal16 python-haishoku papirus-folders-git python-segno
 
 Material utilise **Roboto Flex** ([Google Fonts](https://fonts.google.com/specimen/Roboto+Flex)), le verre liquide **Inter Display** ([rsms.me/inter](https://rsms.me/inter/)). Place les fichiers dans `~/.local/share/fonts`, puis lance `fc-cache -f`.
 
-### 3. Copier la config
+### 3. Sauvegarder ta config actuelle
 
-Sauvegarde d'abord ta config actuelle.
+```bash
+cp -r ~/.config/hypr ~/.config/hypr.avant
+cp -r ~/.config/quickshell ~/.config/quickshell.avant
+```
+
+La deuxième ligne ne sert que si tu as déjà un dossier `~/.config/quickshell`.
+
+### 4. Copier la config
 
 ```bash
 git clone https://github.com/Sabi0407/MatxIOS-Hyprland.git
@@ -54,12 +64,21 @@ mkdir -p ~/.config/Scripts ~/Pictures/Wallpapers
 cp -r hyprland/hypr quickshell ~/.config/
 cp -r scripts/. ~/.config/Scripts/
 cp wallpapers/* ~/Pictures/Wallpapers/
-grep -rlZF /home/your-user ~/.config/hypr ~/.config/quickshell ~/.config/Scripts | xargs -0 -r sed -i "s|/home/your-user|$HOME|g"
 ```
 
-### 4. Lancer
+### 5. Lancer
 
 Ouvre une session Hyprland : l'île démarre toute seule. Choisis un fond avec `Super + W`, les couleurs suivent. Un autre dossier de fonds se choisit dans Réglages › Apparence › Fond d'écran.
+
+### Revenir à ta config
+
+```bash
+rm -rf ~/.config/hypr ~/.config/quickshell
+mv ~/.config/hypr.avant ~/.config/hypr
+mv ~/.config/quickshell.avant ~/.config/quickshell
+```
+
+La dernière ligne ne sert que si tu avais sauvegardé `quickshell`.
 
 ### Facultatif
 
@@ -100,3 +119,77 @@ Clavier AZERTY. La liste complète s'ouvre dans l'île avec `Super + Alt + X`.
 | `Alt + Espace` | Vue d'ensemble | `Super + L` | Verrouiller |
 | `Super + X` | Fermer la fenêtre | `Super + Échap` | Menu d'alimentation |
 | `Super + F` | Plein écran | `Super + V` | Fenêtre flottante |
+
+## Captures
+
+Les captures du haut montrent l'île en face Complet, celle par défaut. Les trois faces se choisissent dans Réglages › Dynamic Island.
+
+#### Face Complet
+
+| | Material | Verre liquide |
+| --- | :---: | :---: |
+| **Au repos** | ![Face Complet, au repos en Material](screenshots/material/face-complet.webp) | ![Face Complet, au repos en verre liquide](screenshots/liquide/face-complet.webp) |
+| **Pochette au repos (lecture)** | ![Face Complet, pochette au repos (lecture) en Material](screenshots/material/media-complet-repos.webp) | ![Face Complet, pochette au repos (lecture) en verre liquide](screenshots/liquide/media-complet-repos.webp) |
+| **Survol sans lecture** | ![Face Complet, survol sans lecture en Material](screenshots/material/face-complet-heure.webp) | ![Face Complet, survol sans lecture en verre liquide](screenshots/liquide/face-complet-heure.webp) |
+| **Survol avec lecture** | ![Face Complet, survol avec lecture en Material](screenshots/material/face-complet-media.webp) | ![Face Complet, survol avec lecture en verre liquide](screenshots/liquide/face-complet-media.webp) |
+| **Carte média** | ![Face Complet, carte média en Material](screenshots/material/media-carte.webp) | ![Face Complet, carte média en verre liquide](screenshots/liquide/media-carte.webp) |
+
+#### Face Bubble
+
+| | Material | Verre liquide |
+| --- | :---: | :---: |
+| **Au repos** | ![Face Bubble, au repos en Material](screenshots/material/face-bubble.webp) | ![Face Bubble, au repos en verre liquide](screenshots/liquide/face-bubble.webp) |
+| **Centre de contrôle** | ![Face Bubble, centre de contrôle en Material](screenshots/material/centre-controle-bubble.webp) | ![Face Bubble, centre de contrôle en verre liquide](screenshots/liquide/centre-controle-bubble.webp) |
+| **Capsule média et anneau** | ![Face Bubble, capsule média et anneau en Material](screenshots/material/media-bubble.webp) | ![Face Bubble, capsule média et anneau en verre liquide](screenshots/liquide/media-bubble.webp) |
+| **Carte média** | *Capture à venir*<br><sub>material/media-bubble-carte.png</sub> | *Capture à venir*<br><sub>liquide/media-bubble-carte.png</sub> |
+
+#### Face Barre
+
+| | Material | Verre liquide |
+| --- | :---: | :---: |
+| **Au repos** | ![Face Barre, au repos en Material](screenshots/material/face-barre.webp) | ![Face Barre, au repos en verre liquide](screenshots/liquide/face-barre.webp) |
+| **Carte Wi-Fi** | ![Face Barre, carte Wi-Fi en Material](screenshots/material/barre-wifi.webp) | ![Face Barre, carte Wi-Fi en verre liquide](screenshots/liquide/barre-wifi.webp) |
+| **Notifications** | ![Face Barre, notifications en Material](screenshots/material/barre-notifications.webp) | ![Face Barre, notifications en verre liquide](screenshots/liquide/barre-notifications.webp) |
+| **Calendrier** | ![Face Barre, calendrier en Material](screenshots/material/barre-calendrier.webp) | ![Face Barre, calendrier en verre liquide](screenshots/liquide/barre-calendrier.webp) |
+| **Batterie** | ![Face Barre, batterie en Material](screenshots/material/barre-batterie.webp) | ![Face Barre, batterie en verre liquide](screenshots/liquide/barre-batterie.webp) |
+| **Lecture dans la bande** | ![Face Barre, lecture dans la bande en Material](screenshots/material/media-barre.webp) | ![Face Barre, lecture dans la bande en verre liquide](screenshots/liquide/media-barre.webp) |
+
+#### Docks
+
+| | Material | Verre liquide |
+| --- | :---: | :---: |
+| **Dock central au survol** | ![Dock central au survol en Material](screenshots/material/dock-survol.webp) | ![Dock central au survol en verre liquide](screenshots/liquide/dock-survol.webp) |
+| **Menu « … » du dock** | *Capture à venir*<br><sub>material/dock-plus.png</sub> | *Capture à venir*<br><sub>liquide/dock-plus.png</sub> |
+| **Coin son : volume** | ![Coin son : volume en Material](screenshots/material/dock-son.webp) | ![Coin son : volume en verre liquide](screenshots/liquide/dock-son.webp) |
+| **Coin capture** | ![Coin capture en Material](screenshots/material/dock-capture.webp) | ![Coin capture en verre liquide](screenshots/liquide/dock-capture.webp) |
+
+#### Verrouillage et connexion
+
+| | Material | Verre liquide |
+| --- | :---: | :---: |
+| **Verrouillage Complet** | ![Verrouillage Complet en Material](screenshots/material/verrouillage-complet.webp) | ![Verrouillage Complet en verre liquide](screenshots/liquide/verrouillage-complet.webp) |
+| **Verrouillage Encoche** | ![Verrouillage Encoche en Material](screenshots/material/verrouillage-encoche.webp) | ![Verrouillage Encoche en verre liquide](screenshots/liquide/verrouillage-encoche.webp) |
+| **Écran de connexion** | ![Écran de connexion en Material](screenshots/material/connexion.webp) | ![Écran de connexion en verre liquide](screenshots/liquide/connexion.webp) |
+
+#### Outils
+
+| | Material | Verre liquide |
+| --- | :---: | :---: |
+| **Lanceur** | ![Lanceur en Material](screenshots/material/lanceur.webp) | ![Lanceur en verre liquide](screenshots/liquide/lanceur.webp) |
+| **Vue d'ensemble** | ![Vue d'ensemble en Material](screenshots/material/vue-ensemble.webp) | ![Vue d'ensemble en verre liquide](screenshots/liquide/vue-ensemble.webp) |
+| **Sélecteur de fonds** | ![Sélecteur de fonds en Material](screenshots/material/selecteur-fond.webp) | ![Sélecteur de fonds en verre liquide](screenshots/liquide/selecteur-fond.webp) |
+| **Réglages de l'île** | ![Réglages de l'île en Material](screenshots/material/reglages-ile.webp) | ![Réglages de l'île en verre liquide](screenshots/liquide/reglages-ile.webp) |
+
+#### Applications
+
+| | Material | Verre liquide |
+| --- | :---: | :---: |
+| **Thunar** | ![Thunar en Material](screenshots/material/thunar.webp) | ![Thunar en verre liquide](screenshots/liquide/thunar.webp) |
+| **Spotify** | ![Spotify en Material](screenshots/material/spotify.webp) | ![Spotify en verre liquide](screenshots/liquide/spotify.webp) |
+| **Firefox** | ![Firefox en Material](screenshots/material/firefox.webp) | ![Firefox en verre liquide](screenshots/liquide/firefox.webp) |
+| **Terminal kitty** | ![Terminal kitty en Material](screenshots/material/kitty.webp) | ![Terminal kitty en verre liquide](screenshots/liquide/kitty.webp) |
+| **VSCodium** | ![VSCodium en Material](screenshots/material/vscodium.webp) | ![VSCodium en verre liquide](screenshots/liquide/vscodium.webp) |
+
+## Arborescence
+
+![Arborescence du dépôt](docs/arborescence.svg)
