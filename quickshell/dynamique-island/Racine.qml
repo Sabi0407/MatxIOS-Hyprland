@@ -907,8 +907,7 @@ Scope {
 
     /** Panneau Homepage : grande carte qui sort du milieu du bord droit au passage de la souris. */
     HomepagePanel {}
-    // Fond d'écran (publié par scripts/wallpaper.sh, voir WallpaperLayer.qml).
-    WallpaperLayer {}
+    // Fond d'écran : chargé à part par shell.qml, avant tout le reste (voir WallpaperLayer.qml).
     // Barre fine : dock du bas (voir BottomDock.qml).
     BottomDock {}
     // Barre fine : capture d'écran et enregistrement vidéo en bas à gauche (voir CaptureCorner.qml).
