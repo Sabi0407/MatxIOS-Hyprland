@@ -163,6 +163,13 @@ Les captures du haut montrent l'île en face Complet, celle par défaut. Les tro
 | **Coin son : volume** | ![Coin son : volume en Material](screenshots/material/dock-son.webp) | ![Coin son : volume en verre liquide](screenshots/liquide/dock-son.webp) |
 | **Coin capture** | ![Coin capture en Material](screenshots/material/dock-capture.webp) | ![Coin capture en verre liquide](screenshots/liquide/dock-capture.webp) |
 
+#### Volume
+
+| | Material | Verre liquide |
+| --- | :---: | :---: |
+| **Dans l'île** | ![Volume dans l'île en Material](screenshots/material/osd-ile.webp) | ![Volume dans l'île en verre liquide](screenshots/liquide/osd-ile.webp) |
+| **Sur le côté** | ![Volume sur le côté en Material](screenshots/material/osd-cote.webp) | ![Volume sur le côté en verre liquide](screenshots/liquide/osd-cote.webp) |
+
 #### Verrouillage et connexion
 
 | | Material | Verre liquide |
