@@ -32,8 +32,7 @@ Scope {
         return f.length ? "file://" + dossier + "/" + f : "";
     }
 
-    // ── Style de l'île (même calcul que LockStyle : la pilule se pose là où l'île apparaîtra après la connexion) ──
-    readonly property var ile: t.ile || {}
+    // ── Style (Material ou verre liquide, celui de l'île) et secondes de l'horloge (réglage du verrou) ──
     readonly property string uiStyle: {
         var f = Quickshell.env("CONNEXION_STYLE");
         if (f === "glass") return "classic";
@@ -42,27 +41,8 @@ Scope {
     }
     readonly property bool material: uiStyle !== "classic"
     readonly property bool glass: !material
-    readonly property real uiScale: ile.echelle > 0 ? ile.echelle : 1
-    readonly property real topGap: ile.marge >= 0 ? ile.marge : 1
-    readonly property string islandEdge: ile.bord || "top"
-    readonly property bool autoHide: ile.repli === true
-    readonly property string mainDisplay: ile.face || "dynamicv2"
-    readonly property bool strip: mainDisplay === "stripmin"
-    readonly property bool clockSeconds: ile.secondesIle === true
-    readonly property real extUiScale: ile.echelleExterne > 0 ? ile.echelleExterne : 0
-    readonly property real extTopGap: ile.margeExterne >= 0 ? ile.margeExterne : -1
     readonly property bool showSeconds: (t.verrou || {}).secondes === true
-    function isExternal(name) { return !!name && name !== "eDP-1" && name.indexOf("HEADLESS") !== 0; }
-    function scaleFor(name) { return (isExternal(name) && extUiScale > 0) ? extUiScale : uiScale; }
-    function gapFor(name) { return (isExternal(name) && extTopGap >= 0) ? extTopGap : topGap; }
-    function clockSecondsFor(name) { return clockSeconds; }
     function showSecondsFor(name) { return showSeconds; }
-    function restCenterY(h, name) {
-        var isl = Math.max(0.5, h / 1080 * scaleFor(name || "")), ih = 38 * isl, gap = strip ? 0 : 8 * gapFor(name || "") * isl;
-        var bottom = islandEdge === "bottom";
-        if (autoHide) return bottom ? h - 6 * isl + ih / 4 : 6 * isl - ih / 4;
-        return bottom ? h - gap - ih / 2 : gap + ih / 2;
-    }
 
     // ── Polices : copiées dans le dossier de données (celles de ton dossier personnel sont invisibles pour « greeter ») ──
     property int policesPretes: 0
