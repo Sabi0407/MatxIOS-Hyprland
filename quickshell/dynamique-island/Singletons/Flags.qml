@@ -201,6 +201,8 @@ Singleton {
     property alias dockPinned: adapter.dockPinned
     property alias soundPinned: adapter.soundPinned
     property alias capturePinned: adapter.capturePinned
+    /** Écran des docks permanents : "interne" (le portable) ou "externe" ; si cet écran est éteint, le seul écran allumé. */
+    property alias dockPinScreen: adapter.dockPinScreen
     /** Captures (plus de page Réglages : valeurs modifiables dans flags.json) : habillage « beau » des fenêtres, curseur, durée de l'aperçu, outil de départ de l'annotation. */
     property alias shotBeautify: adapter.shotBeautify
     property alias shotCursor: adapter.shotCursor
@@ -499,6 +501,8 @@ Singleton {
             property bool dockPinned: false
             property bool soundPinned: false
             property bool capturePinned: false
+            /** Écran où restent les docks permanents : "externe" (s'il est branché) ou "interne" (le portable). */
+            property string dockPinScreen: "externe"
             /** Capture de fenêtre : coins arrondis transparents + ombre douce (island-shot.sh post). */
             property bool shotBeautify: true
             /** Inclure le curseur dans les captures. */
