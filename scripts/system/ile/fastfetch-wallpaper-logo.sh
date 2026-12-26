@@ -38,7 +38,7 @@ python3 - <<PY
 import re
 from pathlib import Path
 
-cfg = Path(r"/home/your-user/.config/fastfetch/config.jsonc")
+cfg = Path.home() / ".config/fastfetch/config.jsonc"
 new_logo = Path(r"""$new_logo""")
 text = cfg.read_text()
 # Replace first occurrence of "source" under "logo" block
