@@ -19,13 +19,13 @@ hl.env("QT_STYLE_OVERRIDE",    "kvantum")
 -- gtk-3.0/gtk-4.0 (adw-gtk3-dark + couleurs matugen de l'île), icônes comprises.
 
 -- Pywal
-hl.env("PYWAL_CACHE_DIR",         "/home/your-user/.config/wal/cache")
+hl.env("PYWAL_CACHE_DIR",         os.getenv("HOME") .. "/.config/wal/cache")
 hl.env("WAL_DEFAULT_BACKEND",     "haishoku")
 hl.env("WAL_FAST_BACKEND",        "haishoku")
 hl.env("MPV_WALL_PYWAL_BACKEND",  "haishoku")
 
 -- XDG
-hl.env("XDG_DATA_DIRS", "/home/your-user/.local/share:/home/your-user/.local/share/flatpak/exports/share:/var/lib/flatpak/exports/share:/usr/local/share:/usr/share")
+hl.env("XDG_DATA_DIRS", os.getenv("HOME") .. "/.local/share:" .. os.getenv("HOME") .. "/.local/share/flatpak/exports/share:/var/lib/flatpak/exports/share:/usr/local/share:/usr/share")
 
 -- Curseurs
 -- Le thème suit le style d'interface : écrit par Scripts/system/appareils/apply-current-cursor.sh.
@@ -42,13 +42,13 @@ hl.env("XCURSOR_THEME",    curseur)
 hl.env("XCURSOR_SIZE",     taille)
 
 -- Fond d'écran vidéo
-hl.env("MPV_WALL_VIDEO",            "/home/your-user/Images/anime-walls")
+hl.env("MPV_WALL_VIDEO",            os.getenv("HOME") .. "/Images/anime-walls")
 hl.env("MPV_WALL_VIDEO_SELECTION",  "last-used")
 hl.env("MPV_WALL_VIDEO_EXTENSIONS", "mp4,mkv,webm,avi,mov")
 hl.env("MPV_WALL_VIDEO_RECURSIVE",  "true")
 hl.env("MPV_WALL_OPTIONS",          "--loop --no-audio --profile=fast --vo=gpu-next --hwdec=auto-safe --load-scripts=no")
 -- Thunar : plugins choisis (sans archive-plugin, doublon d'« Archiver… », ni wallpaper-plugin)
-hl.env("THUNARX_DIRS",              "/home/your-user/.local/lib/thunarx-3")
+hl.env("THUNARX_DIRS",              os.getenv("HOME") .. "/.local/lib/thunarx-3")
 hl.env("MPV_WALL_AUTOMATION_FLAGS", "--auto-pause")
 
 -- Firefox
@@ -59,7 +59,7 @@ hl.env("MOZ_ENABLE_WAYLAND", "1")
 do
     local path = os.getenv("PATH") or ""
     if not path:find("/.local/bin", 1, true) then
-        hl.env("PATH", "/home/your-user/.local/bin:" .. path)
+        hl.env("PATH", os.getenv("HOME") .. "/.local/bin:" .. path)
     end
 end
 
