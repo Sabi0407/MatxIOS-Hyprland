@@ -13,15 +13,15 @@
 hl.curve("over_shoot",     { type = "bezier", points = { {0.05, 0.9},  {0.1,  1.08} } })
 -- smooth_in et ease_out_quint = courbes « emphasized accelerate / decelerate » de Material 3 (Android) depuis le 22/12/2026
 -- (avant : 0.55,0,1,1 et 0.23,1,0.32,1). Noms gardés : Réglages › Animations s'y réfère.
-hl.curve("smooth_in",      { type = "bezier", points = { {0.3,  0.0},  {0.8,  0.15} } })
+hl.curve("smooth_in",      { type = "bezier", points = { {0.55, 0.0},  {1.0,  1.0}  } })
 hl.curve("smooth_out",     { type = "bezier", points = { {0.0,  0.0},  {0.35, 1.0}  } })
 hl.curve("smooth_step",    { type = "bezier", points = { {0.20, 0.9},  {0.25, 1.0}  } })
-hl.curve("ease_out_quint", { type = "bezier", points = { {0.05, 0.7},  {0.1,  1.0}  } })
+hl.curve("ease_out_quint", { type = "bezier", points = { {0.23, 1.0},  {0.32, 1.0}  } })
 
 -- Ressort (Hyprland ≥ 0.55) : arrivée naturelle avec un très léger dépassement. Réglages › Fenêtres › Animations › « Ressort ».
 -- Amortissement 0,9 (ressort « spatial » de Material 3 Expressive, Android) : à peine un dépassement. Avant le 22/12/2026 :
 -- damping 24.21 (≈ 0,78, rebond visible). damping = 0,9 × 2 × √(stiffness × mass).
-hl.curve("ressort", { type = "spring", mass = 1, stiffness = 238.12, damping = 27.78 })
+hl.curve("ressort", { type = "spring", mass = 1, stiffness = 238.12, damping = 24.69 })
 
 hl.config({ animations = { enabled = true } })
 
@@ -66,15 +66,15 @@ hl.animation({ leaf = "zoomFactor",       enabled = true, speed = 3,   spring = 
 hl.config({
     decoration = {
         rounding              = 16,
-        rounding_power        = 2.0,
+        rounding_power        = 2.5,
         border_part_of_window = true,
 
         active_opacity   = 1.0,
         inactive_opacity = 1.0,
-        dim_inactive     = true,
+        dim_inactive     = false,
         dim_strength     = 0.06,   -- doux : un changement de focus rapide ne fait plus « clignoter » l'écran
         dim_special      = 0.35,   -- bureau assombri derrière un scratchpad
-        dim_around       = 0.32,   -- derrière les dialogues (règle dim_around de windowrules.lua)
+        dim_around       = 0.45,   -- derrière les dialogues (règle dim_around de windowrules.lua)
 
         -- Fenêtres élastiques (effet « squish ») pendant les déplacements et redimensionnements, dans les deux styles
         -- (Material et verre liquide), et flou de mouvement (intégrés à Hyprland ≥ 0.57). Intensité 0.5 (0.2 se voyait à peine).
