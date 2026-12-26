@@ -1,0 +1,69 @@
+[Plymouth Theme]
+Name=hyprland-rapide
+Description=hyprland-mac-style sans animation de fin au démarrage (Plymouth rend la main tout de suite).
+ModuleName=two-step
+
+[two-step]
+Font=Cantarell 12
+TitleFont=Cantarell Light 30
+ImageDir=/usr/share/plymouth/themes/hyprland-mac-style/images
+DialogHorizontalAlignment=.5
+DialogVerticalAlignment=.5
+TitleHorizontalAlignment=.5
+TitleVerticalAlignment=.4
+HorizontalAlignment=.5
+VerticalAlignment=.5
+WatermarkHorizontalAlignment=.5
+WatermarkVerticalAlignment=.98
+Transition=none
+TransitionDuration=0.0
+BackgroundStartColor=0x000000
+BackgroundEndColor=0x000000
+ProgressBarHorizontalAlignment=.5
+ProgressBarVerticalAlignment=.6
+ProgressBarWidth=350
+ProgressBarHeight=5
+ProgressBarBackgroundColor=0x333333
+ProgressBarForegroundColor=0x02adee
+DialogClearsFirmwareBackground=true
+MessageBelowAnimation=true
+# Sans animation de fin, two-step continue la barre en multipliant l'avancement par 1/ShowAnimationPercent (0,9 par défaut)
+# sans plafond : au-delà de 90 % il demande une image après la dernière et plymouthd s'arrête net (SIGABRT, 26/12/2026),
+# la console apparaît alors. À 1, l'avancement reste plafonné à 100 % par Plymouth.
+ShowAnimationPercent=1
+
+[boot-up]
+UseEndAnimation=false
+UseFirmwareBackground=false
+
+[shutdown]
+UseEndAnimation=true
+UseFirmwareBackground=false
+
+[reboot]
+UseEndAnimation=true
+UseFirmwareBackground=false
+
+[updates]
+UseFirmwareBackground=false
+SuppressMessages=true
+ProgressBarShowPercentComplete=true
+UseProgressBar=true
+Title=Install Updates...
+SubTitle=Please do not turn off your computer.
+
+[system-upgrade]
+UseFirmwareBackground=false
+SuppressMessages=true
+ProgressBarShowPercentComplete=true
+UseProgressBar=true
+Title=Install Upgrades...
+SubTitle=Please do not turn off your computer.
+
+[firmware-upgrade]
+UseFirmwareBackground=false
+SuppressMessages=true
+ProgressBarShowPercentComplete=true
+UseProgressBar=true
+Title=Install Firmware-Updates...
+SubTitle=Please do not turn off your computer.
