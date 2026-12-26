@@ -23,7 +23,7 @@ Singleton {
     /** Une sauvegarde plus vieille que ça est signalée par une pastille rouge sur sa tuile. */
     readonly property real staleDays: 7
     property real nowMs: Date.now()
-    readonly property bool gitStale: GitSync.ts > 0 && (nowMs - GitSync.ts * 1000) > staleDays * 86400000
+    readonly property bool gitStale: GitSync.lastPrive.ts > 0 && (nowMs - GitSync.lastPrive.ts * 1000) > staleDays * 86400000
     readonly property bool usbStale: BackupUsb.ageDays >= BackupUsb.staleDays
 
     function show(m) { root.mon = m || ""; root.view = "menu"; root.hint = ""; root.nowMs = Date.now(); root.open = true; Updates.checkIfStale(10); if (!Homelab.locked) Homelab.checkIfStale(Homelab.staleMinutes); idle.interval = 9000; idle.restart(); }
