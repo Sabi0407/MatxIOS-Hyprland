@@ -34,7 +34,7 @@ hl.bind(mainMod .. " + E",            hl.dsp.exec_cmd("~/.config/Scripts/hypr/th
 -- Nouveau Thunar placé à côté du précédent (les deux côte à côte, centrés)
 hl.bind(mainMod .. " + ALT + E",      hl.dsp.exec_cmd("~/.config/Scripts/hypr/thunar-ici.sh --cote"))
 -- Nouvelle fenêtre Thunar (même si une autre est déjà ouverte)
-hl.bind(mainMod .. " + SHIFT + E",    hl.dsp.exec_cmd("thunar /home/your-user/Téléchargements"))
+hl.bind(mainMod .. " + SHIFT + E",    hl.dsp.exec_cmd("thunar ~/Téléchargements"))
 hl.bind(mainMod .. " + TAB",          hl.dsp.exec_cmd("qs -p ~/.config/quickshell/dynamique-island ipc call dynamique-island launcher \"\""))
 -- Mode d'usage suivant (Normal, Travail, Film, Nuit) : un appui, un mode de plus, annoncé dans l'île.
 hl.bind(mainMod .. " + ALT + N",       hl.dsp.exec_cmd("qs -p ~/.config/quickshell/dynamique-island ipc call dynamique-island modeNext"))
@@ -50,8 +50,8 @@ hl.bind(mainMod .. " + CTRL + T",     hl.dsp.exec_cmd("~/.config/Scripts/hypr/fo
 hl.bind(mainMod .. " + B",            hl.dsp.exec_cmd("~/.config/Scripts/system/ile/multi-tap.sh superb"))
 -- Super+Alt+B : Firefox privé ; deux appuis : Brave Tor
 hl.bind(mainMod .. " + ALT + B",      hl.dsp.exec_cmd("~/.config/Scripts/system/ile/multi-tap.sh superaltb"))
-hl.bind(mainMod .. " + O",            hl.dsp.exec_cmd("obsidian /home/your-user/Documents/Cours/"))
-hl.bind(mainMod .. " + ALT + O",      hl.dsp.exec_cmd("obsidian /home/your-user/Documents/Perso/"))
+hl.bind(mainMod .. " + O",            hl.dsp.exec_cmd("obsidian ~/Documents/Cours/"))
+hl.bind(mainMod .. " + ALT + O",      hl.dsp.exec_cmd("obsidian ~/Documents/Perso/"))
 -- Presse-papiers : dynamic island (remplace CopyQ).
 hl.bind(mainMod .. " + C",            hl.dsp.exec_cmd("qs -p ~/.config/quickshell/dynamique-island ipc call dynamique-island clipboard \"\""))
 -- Écrans : les fonctions viennent de configs/monitors.lua (appel direct de l'API Lua, aucun process lancé).
