@@ -1,24 +1,28 @@
 import QtQuick
 import QtQuick.Effects
+import QtQuick.Shapes
 import Quickshell
 import "Singletons"
 
-// Écran de connexion, une surface par écran. Même allure que la face « pilule » du verrou (code repris de
-// lock/LockSurfacePill.qml) : grosse horloge translucide sur le fond net assombri, pilule de l'île en haut (cadenas ; YubiKey
-// quand elle est branchée, qui respire quand PAM attend son toucher ; un point par caractère tapé ; tremble en rouge au refus).
-// Minimaliste depuis le 25/12/2026 : ni photo ni nom ; la date en petit sous l'heure ; une ligne d'état sous la pilule seulement
-// pour ce qui compte (compte bloqué, question de PAM, greetd injoignable, Verr. Maj) ; une seule icône ⏻ en bas à droite, qui
-// n'apparaît que quand la souris bouge et déplie Veille / Redémarrer / Éteindre (second clic pour confirmer) ; la session
-// seulement s'il y en a plusieurs ; sur un second écran, le fond seul. Entrée : le mot de passe part tout de suite ; Entrée sur
-// un champ vide passe à la YubiKey. Échap : vide la saisie, ou annule la vérification en cours ; en essai, sur un champ vide,
-// quitte. Succès : l'horloge s'envole dans la pilule, puis la session démarre.
+// Écran de connexion, une surface par écran : une CARTE Material au centre (heure fine dont les chiffres roulent, date en petites
+// capitales, champ du mot de passe en pilule scindée, ligne d'indication), au halo de la couleur d'accent, sur le fond d'écran
+// de ta session à peine assombri (plus sombre seulement autour de la carte), sans flou. Volontairement différent du verrou (grosse horloge et
+// pilule en haut) : on voit tout de suite que c'est l'écran de connexion (26/12/2026).
+// Champ : cadenas ; un point par caractère tapé ; la YubiKey quand elle est branchée (elle respire quand PAM attend son
+// toucher) ; ⇪ quand Verr. Maj est actif ; bouton ➜ dans la couleur d'accent (même effet qu'Entrée), anneau qui tourne pendant la
+// vérification. Refus : la carte tremble et le champ rougit. Ligne d'indication sous le champ, vide le plus souvent : erreur,
+// question de PAM, « Touche ta YubiKey », avertissement après 2 refus, ou l'astuce « Entrée sur un champ vide : YubiKey »
+// quelques secondes à l'arrivée et quand on branche la clé.
+// En bas à droite, ⏻ toujours visible : un clic déplie Redémarrer / Éteindre (second clic pour confirmer). La session seulement
+// s'il y en a plusieurs ; sur un second écran, le fond seul. Entrée : le mot de passe part tout de suite ; Entrée sur un champ
+// vide passe à la YubiKey. Échap : annule la vérification en cours, replie le menu ⏻ ou vide la saisie ; en essai, sur un champ
+// vide, quitte. Succès : la carte rapetisse et s'efface avec le fond, puis la session démarre.
 Rectangle {
     id: root
     required property var session
     required property var donnees
     property string screenName: ""
     property bool principal: true
-    // mêmes noms que dans le verrou (le code de LockSurfacePill.qml est repris tel quel autant que possible)
     readonly property var ctx: session
     readonly property var pal: donnees
     readonly property var sty: donnees
@@ -26,44 +30,27 @@ Rectangle {
     readonly property url wallSource: donnees.fondPour(screenName)
     // échelle d'interface (1 = écran 1080p)
     readonly property real u: Math.max(0.5, Math.min(1.5, Math.min(width / 1920, height / 1080)))
-    readonly property string hhmm: Qt.formatDateTime(clock.date, "HH:mm")
-    readonly property string ss: Qt.formatDateTime(clock.date, "ss")
-    // Date en toutes lettres, sous l'heure
+    readonly property string heure: Qt.formatDateTime(clock.date, sty.showSecondsFor(screenName) ? "HH:mm:ss" : "HH:mm")
     readonly property string dateLongue: clock.date.toLocaleDateString(Qt.locale("fr_FR"), "dddd d MMMM")
-    readonly property color cCream: Qt.hsla(pal.text.hslHue, Math.min(pal.text.hslSaturation, 0.30), 0.84, 1)
     readonly property bool typing: ctx.buffer.length > 0
     readonly property bool showTyping: typing && !ctx.unlocking
-    // La pilule se pose là où l'île apparaîtra après la connexion (même échelle, même marge, même bord que dans ta session).
-    readonly property real isl: Math.max(0.5, height / 1080 * sty.scaleFor(screenName))
-    readonly property real islH: 38 * isl
-    readonly property real islW: (sty.strip || sty.clockSecondsFor(screenName) ? 160 : 88) * isl
-    readonly property real islGap: sty.strip ? 0 : 8 * sty.gapFor(screenName) * isl
-    readonly property real topExtra: (sty.strip && !islBottom) ? islH * 0.5 : 0
-    readonly property bool islBottom: sty.islandEdge === "bottom"
-    readonly property real restScale: sty.autoHide ? 0.5 : 1
-    readonly property real islCenterY: sty.restCenterY(height, screenName)
-    readonly property real lockCenterY: islBottom ? height - islGap - islH / 2 : islGap + islH / 2
-    // Arrivée directe : la pilule est tout de suite à sa place ; elle ne bouge qu'au succès (elle remonte vers l'île).
-    property bool dropGo: true
-    property real dropK: (dropGo && !ctx.unlocking) ? 1 : 0
-    Behavior on dropK {
-        NumberAnimation {
-            duration: Mouvement.ms(root.ctx.unlocking ? 400 : 560)
-            easing.type: root.ctx.unlocking ? Easing.InOutCubic : Easing.OutBack
-            easing.overshoot: 0.8
-        }
-    }
     readonly property bool glass: sty.glass
+    readonly property string textFont: sty.uiFont
 
-    // ── Horloge adaptée au fond (luminosité et « charge » de la zone centrale, échantillon 32×18) : crème sur fond sombre,
-    //    voile et encre sombre sur fond clair ou chargé ──
+    // ── Couleurs Material, tirées de la palette du fond (celle de l'île) ──
+    readonly property color encre: pal.text                                                  // texte principal
+    readonly property color encreDouce: pal.subtle                                           // texte secondaire
+    readonly property color carteFond: Qt.tint(pal.surface, Qt.rgba(pal.accent.r, pal.accent.g, pal.accent.b, 0.08))
+    readonly property color champFond: Qt.tint(pal.surface, Qt.rgba(pal.text.r, pal.text.g, pal.text.b, 0.09))
+    readonly property color accent: pal.accent
+    // Encre sur l'accent : sombre sur un accent clair, claire sur un accent sombre
+    readonly property color surAccent: (0.2126 * accent.r + 0.7152 * accent.g + 0.0722 * accent.b) > 0.5 ? Qt.rgba(0.07, 0.08, 0.10, 1) : "white"
+    function teinte(c, a) { return Qt.rgba(c.r, c.g, c.b, a); }
+
+    // ── Fond plus ou moins assombri selon sa clarté (échantillon 32×18 de la zone centrale) ──
     property real lum: 0.3
     property real busy: 0.05
-    readonly property real lumK: Math.max(0, Math.min(1, (lum - 0.62) / 0.15))
-    readonly property real leg: Math.max(Math.max(0, Math.min(1, (lum - 0.25) / 0.30)), 0.85 * Math.max(0, Math.min(1, (busy - 0.08) / 0.12))) * (1 - lumK)
-    readonly property color ink: Qt.rgba(0.07, 0.09, 0.13, 1)
-    readonly property color tone: Qt.tint(cClock, Qt.rgba(ink.r, ink.g, ink.b, lumK))
-    readonly property color cClock: Qt.hsla(pal.accent.hslHue >= 0 ? pal.accent.hslHue : 0, Math.min(0.75, pal.accent.hslSaturation), 0.84, 1)
+    readonly property real leg: Math.max(Math.max(0, Math.min(1, (lum - 0.25) / 0.30)), 0.85 * Math.max(0, Math.min(1, (busy - 0.08) / 0.12)))
     Canvas {
         id: lumCv
         width: 32; height: 18
@@ -88,11 +75,10 @@ Rectangle {
         }
     }
 
-    // ── Inactivité : après 12 s sans toucher, l'horloge rapetisse et le reste s'estompe ; la moindre activité les rend ──
+    // ── Inactivité : après 12 s sans toucher, la carte s'estompe un peu ; la moindre activité la rend ──
     property bool idle: false
-    readonly property real idleK: idleAnim
-    property real idleAnim: idle ? 1 : 0
-    Behavior on idleAnim { NumberAnimation { duration: Mouvement.ms(root.idle ? 1100 : 260); easing.type: Easing.OutCubic } }
+    property real idleK: idle ? 1 : 0
+    Behavior on idleK { NumberAnimation { duration: Mouvement.ms(root.idle ? 1100 : 260); easing.type: Easing.OutCubic } }
     Timer {
         id: idleTimer
         interval: 12000
@@ -101,40 +87,29 @@ Rectangle {
     }
     function wake() { root.idle = false; idleTimer.restart(); }
 
-    readonly property string clockFont: sty.clockFont
-    readonly property bool sfFont: clockFont.indexOf("SF ") === 0
-    readonly property string textFont: sty.uiFont
-
     color: pal.bg
 
     SystemClock { id: clock; precision: root.sty.showSecondsFor(root.screenName) ? SystemClock.Seconds : SystemClock.Minutes }
 
     // ── Arrivée et sortie ──
-    property real shown: 0          // 0 → 1 à l'arrivée (fondu court du fond), 1 → 0 au succès
-    readonly property real arrive: 1 // arrivée directe : horloge et pilule tout de suite en place (plus de glissé ni d'agrandissement)
-    property real fly: 0            // 0 → 1 au succès : l'horloge s'envole vers la pilule
+    property real shown: 0          // 0 → 1 à l'arrivée (fondu court), 1 → 0 au succès
     NumberAnimation on shown { from: 0; to: 1; duration: Mouvement.ms(400); easing.type: Easing.OutCubic }
     Connections {
         target: root.ctx
         function onUnlockingChanged() {
-            if (root.ctx.unlocking) { outAnim.start(); flyAnim.start(); gulp.start(); finalFade.start(); }
+            if (root.ctx.unlocking) { outAnim.start(); finalFade.start(); }
         }
         function onFailsChanged() { root.flashRed(); root.wake(); }
         function onBufferChanged() { root.wake(); }
     }
     NumberAnimation { id: outAnim; target: root; property: "shown"; to: 0; duration: Mouvement.ms(560); easing.type: Easing.InOutCubic }
     SequentialAnimation {
-        id: flyAnim
-        PauseAnimation { duration: Mouvement.ms(60) }
-        NumberAnimation { target: root; property: "fly"; to: 1; duration: Mouvement.ms(440); easing.type: Easing.InOutQuart }
-    }
-    SequentialAnimation {
         id: finalFade
         PauseAnimation { duration: Mouvement.ms(600) }
         NumberAnimation { target: root; property: "opacity"; to: 0; duration: Mouvement.ms(160); easing.type: Easing.InQuad }
     }
 
-    // ── Fond : le fond d'écran de ta session (copié), net, assombri et désaturé comme au verrouillage ──
+    // ── Fond : le fond d'écran de ta session (copié), net, assombri et désaturé ──
     Item {
         id: bgRaw
         anchors.fill: parent
@@ -156,31 +131,39 @@ Rectangle {
         source: bgRaw
         visible: wall.status === Image.Ready
         autoPaddingEnabled: false
-        brightness: (-0.10 - 0.12 * root.leg) * root.shown
-        saturation: -0.32 * root.shown
-        contrast: 0.06 * root.shown
+        brightness: (-0.04 - 0.08 * root.leg) * root.shown
+        saturation: -0.12 * root.shown
+        contrast: 0.04 * root.shown
         opacity: root.shown
     }
     Rectangle {
         anchors.fill: parent
         opacity: root.shown
         gradient: Gradient {
-            GradientStop { position: 0.0; color: "#52080604" }
-            GradientStop { position: 0.45; color: "#24080604" }
-            GradientStop { position: 1.0; color: "#66080604" }
+            GradientStop { position: 0.0; color: "#2a080604" }
+            GradientStop { position: 0.45; color: "#0c080604" }
+            GradientStop { position: 1.0; color: "#38080604" }
         }
     }
-    // Voile de lisibilité derrière l'horloge, d'autant plus marqué que le fond est clair ou chargé.
-    Rectangle {
+    // Assombrissement seulement autour de la carte : le fond reste visible ailleurs, la carte reste lisible
+    Shape {
+        anchors.fill: parent
         visible: root.principal
-        width: parent.width
-        height: Math.round(clockText.implicitHeight * 1.9)
-        y: Math.round(root.height / 2 - 8 * root.u - height / 2)
-        opacity: root.shown * root.leg * (1 - root.fly)
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: "#00060610" }
-            GradientStop { position: 0.5; color: "#8C060610" }
-            GradientStop { position: 1.0; color: "#00060610" }
+        opacity: root.shown
+        ShapePath {
+            strokeColor: "transparent"
+            fillGradient: RadialGradient {
+                centerX: root.width / 2
+                centerY: carte.y + carte.height / 2
+                centerRadius: Math.round(560 * root.u)
+                focalX: centerX
+                focalY: centerY
+                GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.42 + 0.14 * root.leg) }
+                GradientStop { position: 0.35; color: Qt.rgba(0, 0, 0, 0.30 + 0.10 * root.leg) }
+                GradientStop { position: 0.7; color: Qt.rgba(0, 0, 0, 0.12 + 0.05 * root.leg) }
+                GradientStop { position: 1.0; color: "transparent" }
+            }
+            PathRectangle { x: 0; y: 0; width: root.width; height: root.height }
         }
     }
 
@@ -207,6 +190,7 @@ Rectangle {
     function echap() {
         root.wake();
         if (root.ctx.busy) { root.ctx.annuler(); return; }
+        if (root.menuAlim) { root.replierAlim(); return; }
         if (root.ctx.buffer.length) { root.ctx.buffer = ""; return; }
         if (root.ctx.essai) Qt.quit();
     }
@@ -215,149 +199,15 @@ Rectangle {
         target: root.ctx
         function onBusyChanged() { if (!root.ctx.busy && root.principal) input.forceActiveFocus(); }
     }
-    // Le premier événement (pointeur déjà sur l'écran quand il apparaît) ne compte pas comme un mouvement : l'icône ⏻ n'apparaît
-    // qu'après un vrai déplacement de la souris.
-    property point dernierPoint: Qt.point(-1, -1)
     MouseArea {
         anchors.fill: parent
         z: -1
         hoverEnabled: true
-        onPositionChanged: mouse => {
-            root.wake();
-            if (root.dernierPoint.x >= 0 && (Math.abs(mouse.x - root.dernierPoint.x) > 2 || Math.abs(mouse.y - root.dernierPoint.y) > 2))
-                root.souris();
-            root.dernierPoint = Qt.point(mouse.x, mouse.y);
-        }
+        onPositionChanged: root.wake()
         onPressed: if (root.principal) input.forceActiveFocus()
     }
 
-    // ═════════ Horloge translucide (comme le verrou) ═════════
-    Text {
-        id: clockText
-        visible: false
-        textFormat: root.sty.showSecondsFor(root.screenName) ? Text.RichText : Text.PlainText
-        text: root.sty.showSecondsFor(root.screenName) ? root.hhmm + "<span style=\"font-size:" + Math.round(110 * root.u) + "px\">:" + root.ss + "</span>" : root.hhmm
-        font.family: root.clockFont
-        font.weight: root.sfFont ? Font.Black : Font.ExtraBold
-        font.pixelSize: Math.round(300 * root.u)
-        font.letterSpacing: -Math.round(300 * root.u * 0.025)
-        font.hintingPreference: Font.PreferNoHinting
-    }
-    component ClockGlyphs: Text {
-        textFormat: clockText.textFormat
-        text: clockText.text
-        font: clockText.font
-        renderType: Text.CurveRendering
-        antialiasing: true
-        smooth: true
-    }
-    Item {
-        id: clockGroup
-        visible: root.principal
-        readonly property real k: Math.max(0, Math.min(1, (root.arrive - 0.15) / 0.7))
-        property real minuteBump: 1
-        anchors.fill: parent
-        opacity: k * (1 - Math.max(0, (root.fly - 0.55) / 0.45)) * (1 - 0.22 * root.idleK)
-        scale: (0.92 + 0.08 * k) * minuteBump * (1 - 0.9 * root.fly) * (1 - 0.16 * root.idleK) * 0.9999
-        transformOrigin: Item.Center
-        transform: Translate { y: -(1 - clockGroup.k) * 90 * root.u + Math.min(1, root.fly) * (root.islCenterY - root.height / 2) }
-
-        Item {
-            id: shadowSrc
-            visible: false
-            layer.enabled: true
-            width: clockText.implicitWidth; height: clockText.implicitHeight
-            ClockGlyphs { color: "black" }
-        }
-        MultiEffect {
-            source: shadowSrc
-            width: shadowSrc.width; height: shadowSrc.height
-            x: Math.round((clockGroup.width - width) / 2)
-            y: Math.round((clockGroup.height - height) / 2 - 8 * root.u + 7 * root.u)
-            blurEnabled: true
-            blur: 0.6
-            blurMax: 40
-            opacity: (0.22 + 0.28 * root.leg) * clockGroup.k * (1 - root.fly)
-        }
-        Item {
-            id: face
-            layer.enabled: true
-            layer.smooth: true
-            width: clockText.implicitWidth; height: clockText.implicitHeight
-            x: Math.round((clockGroup.width - width) / 2)
-            y: Math.round((clockGroup.height - height) / 2 - 8 * root.u)
-            Repeater {
-                model: root.sty.showSecondsFor(root.screenName) ? 40 : 0
-                Item {
-                    id: slice
-                    required property int index
-                    y: Math.round(index * face.height / 40)
-                    width: face.width
-                    height: Math.round((index + 1) * face.height / 40) - y
-                    clip: true
-                    ClockGlyphs {
-                        y: -slice.y
-                        color: Qt.rgba(root.tone.r, root.tone.g, root.tone.b, (0.52 + 0.33 * root.leg) - (0.28 + 0.05 * root.leg) * slice.index / 39)
-                    }
-                }
-            }
-            Repeater {
-                model: root.sty.showSecondsFor(root.screenName) ? 0 : root.hhmm.length
-                Item {
-                    id: dg
-                    required property int index
-                    TextMetrics { id: tmA; font: clockText.font; text: root.hhmm.substring(0, dg.index) }
-                    TextMetrics { id: tmB; font: clockText.font; text: root.hhmm.substring(0, dg.index + 1) }
-                    readonly property real x0: Math.round(tmA.advanceWidth)
-                    readonly property real x1: Math.round(tmB.advanceWidth)
-                    readonly property real dk: Math.max(0, Math.min(1, (root.arrive - 0.10 - index * 0.11) / 0.45))
-                    x: x0
-                    width: Math.max(1, x1 - x0)
-                    height: face.height
-                    clip: true
-                    opacity: dk
-                    transform: Translate { y: (1 - dg.dk) * 56 * root.u }
-                    Repeater {
-                        model: 40
-                        Item {
-                            id: dslice
-                            required property int index
-                            y: Math.round(index * face.height / 40)
-                            width: dg.width
-                            height: Math.round((index + 1) * face.height / 40) - y
-                            clip: true
-                            ClockGlyphs {
-                                x: -dg.x0
-                                y: -dslice.y
-                                color: Qt.rgba(root.tone.r, root.tone.g, root.tone.b, (0.52 + 0.33 * root.leg) - (0.28 + 0.05 * root.leg) * dslice.index / 39)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        // Date en toutes lettres, petite et grise, juste sous les chiffres (ligne de base de l'horloge) ; elle s'efface dès que
-        // l'horloge s'envole vers l'île.
-        FontMetrics { id: fmClock; font: clockText.font }
-        Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: Math.round(face.y + fmClock.ascent + 22 * root.u)
-            text: root.dateLongue.charAt(0).toUpperCase() + root.dateLongue.slice(1)
-            font.family: root.textFont
-            font.weight: Font.Medium
-            font.pixelSize: Math.round(22 * root.u)
-            color: Qt.rgba(root.tone.r, root.tone.g, root.tone.b, 0.62)
-            opacity: 1 - Math.min(1, root.fly * 3)
-        }
-        Connections { target: root; function onHhmmChanged() { bump.restart(); } }
-        SequentialAnimation {
-            id: bump
-            NumberAnimation { target: clockGroup; property: "minuteBump"; to: 0.975; duration: Mouvement.ms(140); easing.type: Easing.OutQuad }
-            NumberAnimation { target: clockGroup; property: "minuteBump"; to: 1; duration: Mouvement.ms(520); easing.type: Easing.OutBack }
-        }
-    }
-
-    // ═════════ La pilule de l'île (haut, centre) ═════════
+    // ── Refus et YubiKey ──
     property bool red: false
     function flashRed() { red = true; redTimer.restart(); shake.restart(); }
     Timer { id: redTimer; interval: 900; onTriggered: root.red = false }
@@ -365,6 +215,12 @@ Rectangle {
     readonly property bool keyWaiting: ctx.keyState === "touch"
     readonly property bool keyVisible: ctx.keyPresent || keyWaiting
     property real keyPulse: 1
+    // Astuce « Entrée sur un champ vide : YubiKey » : 5 s à l'arrivée et quand on branche la clé, puis elle s'efface
+    property bool astuce: false
+    function montrerAstuce() { if (root.keyVisible) { root.astuce = true; astuceTimer.restart(); } }
+    Timer { id: astuceTimer; interval: 5000; onTriggered: root.astuce = false }
+    onKeyVisibleChanged: montrerAstuce()
+    Component.onCompleted: montrerAstuce()
     SequentialAnimation on keyPulse {
         running: root.keyWaiting
         loops: Animation.Infinite
@@ -373,156 +229,307 @@ Rectangle {
         onRunningChanged: if (!running) root.keyPulse = 1
     }
 
-    GlassCard {
-        id: pill
+    // ═════════ La carte ═════════
+    readonly property real pad: Math.round(32 * u)
+    readonly property real champH: Math.round(56 * u)
+    readonly property real coinInterieur: Math.round(8 * u)     // coins intérieurs de la pilule scindée (Material 3)
+    // L'heure : Roboto Flex fine, chiffres de même largeur (tnum) ; plus petite avec les secondes, pour tenir dans la carte
+    readonly property int tailleHeure: Math.round((sty.showSecondsFor(screenName) ? 64 : 96) * u)
+    TextMetrics { id: tmZero; text: "0"; font.family: root.textFont; font.pixelSize: root.tailleHeure; font.weight: Font.Light; font.features: { "tnum": 1 } }
+    TextMetrics { id: tmDeuxPoints; text: ":"; font.family: root.textFont; font.pixelSize: root.tailleHeure; font.weight: Font.Light; font.features: { "tnum": 1 } }
+    FontMetrics { id: fmHeure; font.family: root.textFont; font.pixelSize: root.tailleHeure; font.weight: Font.Light }
+    // Un caractère de l'heure ; un chiffre qui change roule : l'ancien monte et s'efface, le nouveau arrive d'en bas
+    component Chiffre: Item {
+        id: ch
+        property string caractere: "0"
+        property string montre: caractere
+        readonly property bool fixe: caractere === ":"
+        width: Math.round(fixe ? tmDeuxPoints.advanceWidth : tmZero.advanceWidth)
+        height: Math.ceil(fmHeure.height)
+        clip: true
+        onCaractereChanged: {
+            if (caractere === montre) return;
+            ancien.text = montre;
+            montre = caractere;
+            if (!fixe) roule.restart();
+        }
+        Text {
+            id: actuel
+            width: parent.width
+            horizontalAlignment: Text.AlignHCenter
+            text: ch.montre
+            color: root.encre
+            font.family: root.textFont; font.pixelSize: root.tailleHeure; font.weight: Font.Light; font.features: { "tnum": 1 }
+        }
+        Text {
+            id: ancien
+            width: parent.width
+            horizontalAlignment: Text.AlignHCenter
+            opacity: 0
+            color: root.encre
+            font: actuel.font
+        }
+        ParallelAnimation {
+            id: roule
+            NumberAnimation { target: actuel; property: "y"; from: ch.height * 0.5; to: 0; duration: Mouvement.ms(560); easing.type: Easing.OutCubic }
+            NumberAnimation { target: actuel; property: "opacity"; from: 0; to: 1; duration: Mouvement.ms(420) }
+            NumberAnimation { target: ancien; property: "y"; from: 0; to: -ch.height * 0.5; duration: Mouvement.ms(420); easing.type: Easing.InCubic }
+            NumberAnimation { target: ancien; property: "opacity"; from: 1; to: 0; duration: Mouvement.ms(300) }
+        }
+    }
+    // Halo de la couleur d'accent autour de la carte : 14 couches arrondies de plus en plus larges et transparentes (un vrai
+    // dégradé ; 5 couches seulement se voyaient en marches)
+    Item {
         visible: root.principal
-        property real shakeX: 0
-        property real busyScale: 1
-        property real gulpScale: 1
-        property real tick: 1
-        readonly property int count: Math.min(root.ctx.buffer.length, 18)
-        readonly property real dot: 8 * root.isl
-        readonly property real gap: 14 * root.isl
-        width: root.showTyping ? Math.max(224 * root.isl, count * gap + 96 * root.isl) : root.islW
-        height: (root.showTyping ? root.islH * 1.18 : root.islH) + root.topExtra
-        radius: root.showTyping ? (height - root.topExtra) / 2 : Math.min(18 * root.isl, (height - root.topExtra) / 2)
-        Behavior on width { NumberAnimation { duration: Mouvement.ms(root.showTyping ? 300 : 260); easing.type: root.showTyping ? Easing.OutBack : Easing.OutCubic; easing.overshoot: 1.3 } }
-        Behavior on height { NumberAnimation { duration: Mouvement.ms(root.showTyping ? 300 : 260); easing.type: root.showTyping ? Easing.OutBack : Easing.OutCubic; easing.overshoot: 1.3 } }
-        glass: root.glass
-        backdrop: bgRaw
-        flatColor: "#000000"
-        glassTint: Qt.rgba(0, 0, 0, 0.42)
-        shadowStrength: root.showTyping ? 0.22 : 0.12
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: root.islCenterY + (root.lockCenterY - root.islCenterY) * root.dropK - root.islH / 2 - root.topExtra - (root.islBottom ? height - root.islH : 0)
-        opacity: Math.min(1, root.arrive * 5) * (1 - 0.3 * root.idleK)
-        transform: [
-            Scale {
-                origin.x: pill.width / 2
-                origin.y: root.topExtra + (pill.height - root.topExtra) / 2
-                xScale: pill.busyScale * pill.gulpScale * pill.tick * (root.restScale + (1 - root.restScale) * root.dropK) * (1 - 0.28 * root.idleK)
-                yScale: xScale
-            },
-            Translate { x: pill.shakeX }
-        ]
-
-        Connections {
-            target: root.ctx
-            function onBufferChanged() { if (root.ctx.buffer.length > 0) tickAnim.restart(); }
-        }
-        SequentialAnimation {
-            id: tickAnim
-            NumberAnimation { target: pill; property: "tick"; to: 1.07; duration: Mouvement.ms(70); easing.type: Easing.OutQuad }
-            NumberAnimation { target: pill; property: "tick"; to: 1.0; duration: Mouvement.ms(220); easing.type: Easing.OutBack; easing.overshoot: 2 }
-        }
-        SequentialAnimation {
-            running: root.ctx.busy && !root.keyWaiting
-            loops: Animation.Infinite
-            NumberAnimation { target: pill; property: "busyScale"; to: 1.06; duration: Mouvement.loop(420); easing.type: Easing.InOutSine }
-            NumberAnimation { target: pill; property: "busyScale"; to: 1.0; duration: Mouvement.loop(420); easing.type: Easing.InOutSine }
-            onRunningChanged: if (!running) pill.busyScale = 1
-        }
-        SequentialAnimation {
-            id: shake
-            NumberAnimation { target: pill; property: "shakeX"; to: -10 * root.isl; duration: 55 }
-            NumberAnimation { target: pill; property: "shakeX"; to: 9 * root.isl; duration: 70 }
-            NumberAnimation { target: pill; property: "shakeX"; to: -6 * root.isl; duration: 70 }
-            NumberAnimation { target: pill; property: "shakeX"; to: 3 * root.isl; duration: 60 }
-            NumberAnimation { target: pill; property: "shakeX"; to: 0; duration: 60 }
-        }
-        SequentialAnimation {
-            id: gulp
-            PauseAnimation { duration: Mouvement.ms(440) }
-            NumberAnimation { target: pill; property: "gulpScale"; to: 1.14; duration: Mouvement.ms(120); easing.type: Easing.OutQuad }
-            NumberAnimation { target: pill; property: "gulpScale"; to: 1.0; duration: Mouvement.ms(220); easing.type: Easing.OutBack; easing.overshoot: 1.6 }
-        }
-
-        Item {
-            id: body
-            x: 0; y: root.topExtra
-            width: pill.width; height: pill.height - root.topExtra
-            // Repos : cadenas (rouge au refus) et, à côté, la YubiKey quand elle est branchée.
-            Row {
-                anchors.centerIn: parent
-                spacing: 11 * root.isl
-                opacity: root.showTyping ? 0 : 1
-                Behavior on opacity { NumberAnimation { duration: Mouvement.ms(160) } }
-                MatIcon {
-                    name: "lock"
-                    width: 15 * root.isl; height: width
-                    anchors.verticalCenter: parent.verticalCenter
-                    color: root.red ? root.pal.danger : root.cCream
-                    opacity: root.ctx.busy ? 1 : 0.72
-                    Behavior on color { ColorAnimation { duration: Mouvement.ms(200) } }
-                }
-                MatIcon {
-                    name: "usb"
-                    visible: opacity > 0.01
-                    width: root.keyVisible ? 13 * root.isl : 0
-                    height: 13 * root.isl
-                    anchors.verticalCenter: parent.verticalCenter
-                    color: root.cCream
-                    opacity: root.keyVisible ? (root.keyWaiting ? root.keyPulse : 0.5) : 0
-                    Behavior on width { NumberAnimation { duration: Mouvement.ms(260); easing.type: Easing.OutCubic } }
-                }
-            }
-            // Saisie : cadenas · un point par caractère · YubiKey (discrète)
-            Item {
-                anchors.fill: parent
-                opacity: root.showTyping ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: Mouvement.ms(180) } }
-                MatIcon {
-                    name: "lock"
-                    width: 16 * root.isl; height: width
-                    anchors.verticalCenter: parent.verticalCenter
-                    x: 20 * root.isl
-                    color: root.red ? root.pal.danger : Qt.rgba(root.cCream.r, root.cCream.g, root.cCream.b, 0.75)
-                }
-                Row {
-                    anchors.centerIn: parent
-                    spacing: pill.gap - pill.dot
-                    Repeater {
-                        model: pill.count
-                        Rectangle {
-                            width: pill.dot; height: width; radius: width / 2
-                            color: root.red ? root.pal.danger : root.cCream
-                            Component.onCompleted: pop.start()
-                            NumberAnimation on scale { id: pop; from: 0; to: 1; duration: Mouvement.ms(260); easing.type: Easing.OutBack; easing.overshoot: 2.2; running: false }
-                        }
-                    }
-                }
-                MatIcon {
-                    name: "usb"
-                    width: 15 * root.isl; height: width
-                    anchors.verticalCenter: parent.verticalCenter
-                    x: parent.width - width - 20 * root.isl
-                    color: root.cCream
-                    opacity: root.keyVisible ? 0.55 : 0
-                    Behavior on opacity { NumberAnimation { duration: Mouvement.ms(300) } }
-                }
+        x: carte.x; y: carte.y
+        width: carte.width; height: carte.height
+        opacity: carte.opacity
+        Repeater {
+            model: 14
+            Rectangle {
+                required property int index
+                readonly property real g: (index + 1) * Math.round(3 * root.u)
+                x: -g
+                y: -g + Math.round(6 * root.u)
+                width: parent.width + 2 * g
+                height: parent.height + 2 * g
+                radius: carte.radius + g
+                color: root.teinte(root.accent, 0.026 * Math.pow(1 - index / 14, 1.6))
             }
         }
     }
-
-    // Ligne d'état sous la pilule, seulement pour ce qui compte : erreurs (compte bloqué, greetd injoignable…), questions de PAM
-    // (mot de passe expiré…), confirmation d'alimentation, Verr. Maj. Un refus n'a pas de phrase (la pilule tremble en rouge) ;
-    // « Touche ta YubiKey » non plus (l'icône de la clé respire déjà dans la pilule).
-    Text {
-        id: note
+    GlassCard {
+        id: carte
         visible: root.principal
-        readonly property bool bad: root.ctx.erreur !== ""
-        readonly property string msg: root.ctx.unlocking ? "" : (root.ctx.erreur !== "" ? root.ctx.erreur
-            : (root.ctx.info !== "" && !root.keyWaiting ? root.ctx.info
-            : (root.ctx.caps ? "Verr. Maj activé" : "")))
+        property real shakeX: 0
+        width: Math.round(384 * root.u)
+        height: contenu.implicitHeight + Math.round(34 * root.u) + Math.round(26 * root.u)
+        radius: Math.round(32 * root.u)
         anchors.horizontalCenter: parent.horizontalCenter
-        y: root.islBottom ? pill.y - height - 14 * root.u : pill.y + pill.height + 14 * root.u
-        text: msg
-        font.family: root.clockFont
-        font.weight: Font.DemiBold
-        font.pixelSize: Math.round(17 * root.u)
-        color: bad ? root.pal.danger : Qt.rgba(root.tone.r, root.tone.g, root.tone.b, 0.78 + 0.2 * root.leg)
-        opacity: msg.length > 0 ? root.shown : 0
-        Behavior on opacity { NumberAnimation { duration: Mouvement.ms(220) } }
+        y: Math.round((root.height - height) / 2 - 24 * root.u + (1 - root.shown) * 16 * root.u)
+        glass: root.glass
+        backdrop: bgRaw
+        flatColor: root.teinte(root.carteFond, 0.94)
+        glassTint: Qt.rgba(0, 0, 0, 0.30)
+        shadowStrength: 0.6
+        opacity: root.shown * (1 - 0.18 * root.idleK)
+        transform: [
+            Scale {
+                origin.x: carte.width / 2
+                origin.y: carte.height / 2
+                xScale: 1 - 0.04 * (1 - root.shown) * (root.ctx.unlocking ? 1 : 0)
+                yScale: xScale
+            },
+            Translate { x: carte.shakeX }
+        ]
+        SequentialAnimation {
+            id: shake
+            NumberAnimation { target: carte; property: "shakeX"; to: -10 * root.u; duration: 55 }
+            NumberAnimation { target: carte; property: "shakeX"; to: 9 * root.u; duration: 70 }
+            NumberAnimation { target: carte; property: "shakeX"; to: -6 * root.u; duration: 70 }
+            NumberAnimation { target: carte; property: "shakeX"; to: 3 * root.u; duration: 60 }
+            NumberAnimation { target: carte; property: "shakeX"; to: 0; duration: 60 }
+        }
+
+        Column {
+            id: contenu
+            x: root.pad
+            y: Math.round(34 * root.u)
+            width: carte.width - 2 * root.pad
+            spacing: 0
+
+            Row {
+                anchors.horizontalCenter: parent.horizontalCenter
+                Repeater {
+                    model: root.heure.length
+                    Chiffre {
+                        required property int index
+                        caractere: root.heure.charAt(index)
+                    }
+                }
+            }
+            Item { width: 1; height: Math.round(4 * root.u) }
+            // La date en petites capitales espacées
+            Text {
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                text: root.dateLongue.toUpperCase()
+                font.family: root.textFont
+                font.weight: Font.Medium
+                font.pixelSize: Math.round(13 * root.u)
+                font.letterSpacing: Math.round(2.4 * root.u)
+                color: root.encreDouce
+            }
+            Item { width: 1; height: Math.round(30 * root.u) }
+
+            // Le champ : pilule scindée (Material 3) ; à gauche la saisie, à droite le bouton ➜, séparés par un fin espace
+            Row {
+                width: parent.width
+                height: root.champH
+                spacing: Math.round(3 * root.u)
+            Rectangle {
+                id: champ
+                width: parent.width - bouton.width - parent.spacing
+                height: parent.height
+                topLeftRadius: height / 2
+                bottomLeftRadius: height / 2
+                topRightRadius: root.coinInterieur
+                bottomRightRadius: root.coinInterieur
+                color: root.champFond
+                border.width: Math.round(2 * root.u)
+                border.color: root.red ? root.pal.danger : root.teinte(root.accent, root.showTyping || root.ctx.busy ? 0.85 : 0)
+                Behavior on border.color { ColorAnimation { duration: Mouvement.ms(180) } }
+                MatIcon {
+                    id: cadenas
+                    name: "lock"
+                    width: Math.round(20 * root.u); height: width
+                    x: Math.round(20 * root.u)
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: root.red ? root.pal.danger : root.encreDouce
+                    Behavior on color { ColorAnimation { duration: Mouvement.ms(200) } }
+                }
+                // Vide : « Mot de passe » ; sinon un point par caractère (au plus ce que le champ peut montrer)
+                Text {
+                    anchors.left: cadenas.right
+                    anchors.leftMargin: Math.round(14 * root.u)
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Mot de passe"
+                    font.family: root.textFont
+                    font.pixelSize: Math.round(16 * root.u)
+                    color: root.encreDouce
+                    opacity: root.showTyping ? 0 : 0.8
+                    Behavior on opacity { NumberAnimation { duration: Mouvement.ms(140) } }
+                }
+                // Zone des points : du cadenas jusqu'à la première icône visible à droite (⇪, clé ou bouton)
+                Item {
+                    id: zonePoints
+                    anchors.left: cadenas.right
+                    anchors.leftMargin: Math.round(16 * root.u)
+                    anchors.verticalCenter: parent.verticalCenter
+                    readonly property real limite: root.ctx.caps ? capsIcone.x : (root.keyVisible ? cleIcone.x : champ.width - Math.round(8 * root.u))
+                    width: Math.max(0, limite - x - Math.round(10 * root.u))
+                    height: Math.round(9 * root.u)
+                    readonly property int maxi: Math.max(1, Math.floor((width + Math.round(7 * root.u)) / Math.round(16 * root.u)))
+                Row {
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: Math.round(7 * root.u)
+                    Repeater {
+                        model: Math.min(root.ctx.buffer.length, zonePoints.maxi)
+                        Rectangle {
+                            width: Math.round(9 * root.u); height: width; radius: width / 2
+                            color: root.red ? root.pal.danger : root.encre
+                            Component.onCompleted: pop.start()
+                            NumberAnimation on scale { id: pop; from: 0; to: 1; duration: Mouvement.ms(220); easing.type: Easing.OutBack; easing.overshoot: 2; running: false }
+                        }
+                    }
+                }
+                }
+                MatIcon {
+                    id: capsIcone
+                    name: "capslock"
+                    width: root.ctx.caps ? Math.round(18 * root.u) : 0
+                    height: Math.round(18 * root.u)
+                    anchors.right: cleIcone.left
+                    anchors.rightMargin: root.ctx.caps ? Math.round(10 * root.u) : 0
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: root.encre
+                    opacity: root.ctx.caps ? 0.9 : 0
+                    Behavior on opacity { NumberAnimation { duration: Mouvement.ms(200) } }
+                }
+                MatIcon {
+                    id: cleIcone
+                    name: "usb"
+                    width: Math.round(18 * root.u); height: width
+                    anchors.right: parent.right
+                    anchors.rightMargin: Math.round(18 * root.u)
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: root.keyWaiting ? root.accent : root.encreDouce
+                    opacity: root.keyVisible ? (root.keyWaiting ? root.keyPulse : 0.6) : 0
+                    Behavior on opacity { NumberAnimation { duration: Mouvement.ms(260) } }
+                }
+            }
+                // Bouton ➜ (même effet qu'Entrée) : tonal au repos, plein dans l'accent pendant la saisie ; anneau qui tourne pendant
+                // la vérification
+                Rectangle {
+                    id: bouton
+                    readonly property bool actif: root.showTyping || root.ctx.busy
+                    width: Math.round(64 * root.u)
+                    height: parent.height
+                    topLeftRadius: root.coinInterieur
+                    bottomLeftRadius: root.coinInterieur
+                    topRightRadius: height / 2
+                    bottomRightRadius: height / 2
+                    color: actif ? (boutonArea.containsMouse ? Qt.lighter(root.accent, 1.08) : root.accent)
+                        : Qt.tint(root.champFond, root.teinte(root.accent, boutonArea.containsMouse ? 0.40 : 0.26))
+                    Behavior on color { ColorAnimation { duration: Mouvement.ms(180) } }
+                    MatIcon {
+                        anchors.centerIn: parent
+                        anchors.horizontalCenterOffset: -Math.round(2 * root.u)
+                        width: Math.round(22 * root.u); height: width
+                        name: "arrow"
+                        color: bouton.actif ? root.surAccent : root.encre
+                        visible: !root.ctx.busy
+                    }
+                    Shape {
+                        anchors.centerIn: parent
+                        anchors.horizontalCenterOffset: -Math.round(2 * root.u)
+                        width: Math.round(20 * root.u); height: width
+                        visible: root.ctx.busy
+                        preferredRendererType: Shape.CurveRenderer
+                        ShapePath {
+                            strokeColor: root.surAccent
+                            strokeWidth: Math.max(2, Math.round(2.5 * root.u))
+                            fillColor: "transparent"
+                            capStyle: ShapePath.RoundCap
+                            PathAngleArc {
+                                centerX: Math.round(10 * root.u); centerY: centerX
+                                radiusX: Math.round(8 * root.u); radiusY: radiusX
+                                startAngle: 0; sweepAngle: 270
+                            }
+                        }
+                        RotationAnimation on rotation { from: 0; to: 360; duration: Mouvement.loop(900); loops: Animation.Infinite; running: root.ctx.busy }
+                    }
+                    MouseArea {
+                        id: boutonArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        enabled: !root.ctx.busy && !root.ctx.unlocking
+                        onClicked: { root.wake(); root.ctx.submit(); if (root.principal) input.forceActiveFocus(); }
+                    }
+                }
+            }
+
+            // Ligne d'indication : toujours là (la carte ne change pas de taille), vide quand rien ne compte
+            Item { width: 1; height: Math.round(12 * root.u) }
+            // Le dernier message reste écrit pendant qu'il s'efface (fondu), la ligne garde sa hauteur
+            Text {
+                id: note
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                // Avertissement : faillock bloque le compte 10 min au 3e échec (sudo compris) ; l'écran ne voit que ses refus à lui
+                readonly property bool alerte: root.ctx.fails >= 2
+                readonly property string msg: root.ctx.unlocking ? ""
+                    : (root.ctx.erreur !== "" ? root.ctx.erreur
+                    : (root.ctx.info !== "" && !root.keyWaiting ? root.ctx.info
+                    : (root.keyWaiting ? "Touche ta YubiKey"
+                    : (alerte ? "Au 3e échec, compte bloqué 10 min"
+                    : (root.astuce && !root.typing ? "Entrée sur un champ vide : YubiKey" : "")))))
+                readonly property color teinteMsg: root.ctx.erreur !== "" ? root.pal.danger : (alerte && !root.keyWaiting ? root.pal.warn : root.encreDouce)
+                property string affiche: " "
+                property color couleur: root.encreDouce
+                onMsgChanged: if (msg !== "") { affiche = msg; couleur = teinteMsg; }
+                onTeinteMsgChanged: if (msg !== "") couleur = teinteMsg
+                text: affiche
+                font.family: root.textFont
+                font.weight: root.ctx.erreur !== "" ? Font.DemiBold : Font.Normal
+                font.pixelSize: Math.round(14 * root.u)
+                color: couleur
+                opacity: msg !== "" ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: Mouvement.ms(note.msg !== "" ? 160 : 600) } }
+                elide: Text.ElideRight
+            }
+        }
     }
 
     // ═════════ En bas : la session, seulement s'il y en a plusieurs (clic : la suivante) ═════════
@@ -540,13 +547,13 @@ Rectangle {
                 text: root.ctx.session.nom
                 font.family: root.textFont
                 font.pixelSize: Math.round(14 * root.u)
-                color: Qt.rgba(root.cCream.r, root.cCream.g, root.cCream.b, sessArea.containsMouse ? 0.95 : 0.6)
+                color: root.teinte(root.encre, sessArea.containsMouse ? 0.95 : 0.6)
             }
             MatIcon {
                 name: "chevron"
                 width: Math.round(14 * root.u); height: width
                 anchors.verticalCenter: parent.verticalCenter
-                color: Qt.rgba(root.cCream.r, root.cCream.g, root.cCream.b, sessArea.containsMouse ? 0.95 : 0.6)
+                color: root.teinte(root.encre, sessArea.containsMouse ? 0.95 : 0.6)
             }
         }
         MouseArea {
@@ -559,24 +566,18 @@ Rectangle {
         }
     }
 
-    // ═════════ En bas à droite : une seule icône ⏻, qui n'apparaît que quand la souris bouge (4 s, comme le curseur) ; un clic
-    //           déplie Veille / Redémarrer / Éteindre (second clic pour confirmer, comme avant), › les replie ═════════
-    property bool sourisVue: false
+    // ═════════ En bas à droite : l'icône ⏻, toujours visible ; un clic déplie Redémarrer / Éteindre (second clic pour confirmer :
+    //           le bouton rougit et « Clique encore » s'affiche au-dessus), › les replie ; sans survol, le menu se replie seul
+    //           au bout de 5 s ═════════
     property bool menuAlim: false
-    readonly property bool alimVisible: sourisVue || ctx.confirmation !== ""
-    function souris() { root.sourisVue = true; sourisTimer.restart(); }
     function replierAlim() {
         root.menuAlim = false;
-        if (root.ctx.confirmation !== "") { root.ctx.confirmation = ""; root.ctx.info = ""; }
+        root.ctx.confirmation = "";
     }
     Timer {
-        id: sourisTimer
-        interval: 4000
-        onTriggered: {
-            if (alimHover.hovered || root.ctx.confirmation !== "") { restart(); return; }
-            root.sourisVue = false;
-            root.replierAlim();
-        }
+        interval: 5000
+        running: root.menuAlim && !alimHover.hovered && root.ctx.confirmation === ""
+        onTriggered: root.replierAlim()
     }
     Row {
         id: alimRow
@@ -584,13 +585,11 @@ Rectangle {
         anchors.bottom: parent.bottom
         anchors.margins: Math.round(32 * root.u)
         spacing: Math.round(12 * root.u)
-        visible: root.principal && opacity > 0.01
-        opacity: root.shown * (root.alimVisible ? 1 : 0)
-        Behavior on opacity { NumberAnimation { duration: Mouvement.ms(root.alimVisible ? 160 : 420); easing.type: Easing.OutCubic } }
+        visible: root.principal
+        opacity: root.shown * (1 - 0.35 * root.idleK)
         HoverHandler { id: alimHover }
         Repeater {
             model: [
-                { icone: "moon", action: "veille", nom: "Veille" },
                 { icone: "restart", action: "redemarrer", nom: "Redémarrer" },
                 { icone: "power", action: "eteindre", nom: "Éteindre" }
             ]
@@ -609,15 +608,15 @@ Rectangle {
                     radius: height / 2
                     glass: root.glass
                     backdrop: bgRaw
-                    flatColor: btn.armed ? Qt.rgba(root.pal.danger.r, root.pal.danger.g, root.pal.danger.b, 0.85) : Qt.rgba(0, 0, 0, btnArea.containsMouse ? 0.62 : 0.42)
-                    glassTint: btn.armed ? Qt.rgba(root.pal.danger.r, root.pal.danger.g, root.pal.danger.b, 0.45) : Qt.rgba(0, 0, 0, btnArea.containsMouse ? 0.38 : 0.22)
-                    shadowStrength: 0.12
+                    flatColor: btn.armed ? root.teinte(root.pal.danger, 0.85) : root.teinte(root.carteFond, btnArea.containsMouse ? 1 : 0.9)
+                    glassTint: btn.armed ? root.teinte(root.pal.danger, 0.45) : Qt.rgba(0, 0, 0, btnArea.containsMouse ? 0.38 : 0.22)
+                    shadowStrength: 0.3
                 }
                 MatIcon {
                     anchors.centerIn: parent
                     width: Math.round(20 * root.u); height: width
                     name: btn.modelData.icone
-                    color: root.cCream
+                    color: root.encre
                     opacity: btnArea.containsMouse || btn.armed ? 1 : 0.78
                 }
                 MouseArea {
@@ -625,17 +624,17 @@ Rectangle {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: { root.wake(); root.souris(); root.ctx.agir(btn.modelData.action); if (root.principal) input.forceActiveFocus(); }
+                    onClicked: { root.wake(); root.ctx.agir(btn.modelData.action); if (root.principal) input.forceActiveFocus(); }
                 }
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.bottom: parent.top
                     anchors.bottomMargin: Math.round(8 * root.u)
-                    text: btn.modelData.nom
+                    text: btn.armed ? "Clique encore" : btn.modelData.nom
                     font.family: root.textFont
                     font.pixelSize: Math.round(13 * root.u)
-                    color: root.cCream
-                    opacity: btnArea.containsMouse ? 0.9 : 0
+                    color: root.encre
+                    opacity: btnArea.containsMouse || btn.armed ? 0.9 : 0
                     Behavior on opacity { NumberAnimation { duration: Mouvement.ms(140) } }
                 }
             }
@@ -648,16 +647,16 @@ Rectangle {
                 radius: width / 2
                 glass: root.glass
                 backdrop: bgRaw
-                flatColor: Qt.rgba(0, 0, 0, alimArea.containsMouse ? 0.62 : 0.42)
+                flatColor: root.teinte(root.carteFond, alimArea.containsMouse ? 1 : 0.9)
                 glassTint: Qt.rgba(0, 0, 0, alimArea.containsMouse ? 0.38 : 0.22)
-                shadowStrength: 0.12
+                shadowStrength: 0.3
             }
             MatIcon {
                 anchors.centerIn: parent
                 width: Math.round(20 * root.u); height: width
                 name: root.menuAlim ? "chevron" : "power"
-                color: root.cCream
-                opacity: alimArea.containsMouse || root.menuAlim ? 1 : 0.78
+                color: root.encre
+                opacity: alimArea.containsMouse || root.menuAlim ? 1 : 0.72
             }
             MouseArea {
                 id: alimArea
@@ -666,7 +665,6 @@ Rectangle {
                 cursorShape: Qt.PointingHandCursor
                 onClicked: {
                     root.wake();
-                    root.souris();
                     if (root.menuAlim) root.replierAlim(); else root.menuAlim = true;
                     if (root.principal) input.forceActiveFocus();
                 }
@@ -690,7 +688,7 @@ Rectangle {
                 : "Essai greetd · vrai mot de passe ou YubiKey · l'écran revient après la connexion · boutons simulés"
             font.family: root.textFont
             font.pixelSize: Math.round(13 * root.u)
-            color: root.cCream
+            color: root.encre
         }
     }
 }
