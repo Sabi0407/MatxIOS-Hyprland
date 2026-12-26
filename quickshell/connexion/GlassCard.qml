@@ -13,6 +13,8 @@ Item {
     property color flatColor: "#222"
     property color glassTint: Qt.rgba(1, 1, 1, 0.075)
     property real shadowStrength: 1
+    /** Fin liseré en Material (transparent = aucun) : dessine le contour quand le fond est aussi sombre que la carte. */
+    property color outline: "transparent"
     /** Sans carte : aucun matériau (ni aplat, ni verre, ni ombre, ni liseré) ; seul le contenu reste, posé sur le fond. */
     property bool bare: false
     default property alias content: inner.data
@@ -66,6 +68,11 @@ Item {
         }
     }
     Rim { anchors.fill: parent; radius: card.radius; visible: card.glass && !card.bare }
+    Rectangle {
+        anchors.fill: parent; radius: card.radius; color: "transparent"
+        border.width: 1; border.color: card.outline
+        visible: !card.glass && !card.bare && card.outline.a > 0
+    }
 
     Item { id: inner; anchors.fill: parent }
 }
