@@ -83,7 +83,7 @@ FreezeScreen {
           mkdir -p "$outdir";
           outputPath="$outdir/capture-${timestamp}.png"
         `;
-        const copyCommand = 'if [ "${HYPRQUICKSHOT_COPY:-1}" = "1" ] && command -v wl-copy >/dev/null 2>&1; then /home/your-user/.config/quickshell/dynamique-island/scripts/shot-copy.sh --type image/png < "$outputPath" || true; wl-copy --primary --type image/png < "$outputPath" || true; fi';
+        const copyCommand = 'if [ "${HYPRQUICKSHOT_COPY:-1}" = "1" ] && command -v wl-copy >/dev/null 2>&1; then "$HOME/.config/quickshell/dynamique-island/scripts/shot-copy.sh" --type image/png < "$outputPath" || true; wl-copy --primary --type image/png < "$outputPath" || true; fi';
         // L'historique du presse-papiers est géré par CopyQ, qui surveille le
         // presse-papiers : le wl-copy de copyCommand ci-dessus suffit à y faire
         // entrer la capture. Les anciens scripts maison ont été supprimés.
