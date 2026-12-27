@@ -80,23 +80,10 @@ Column {
     function isDefault(id) { return page.cfg[id] === undefined; }
 
     ReglagesGroupe {
-        title: "Réglages communs"
+        title: "Extinction"
 
         SettingsRow {
-            info: "Temps maximal entre deux appuis pour qu'ils comptent comme un double ou triple appui."
-            flag: "multiTapWindow"
-            name: "Rapidité des appuis"
-            icon: "stopwatch"
-            SettingsSeg {
-                plain: true
-                options: [{ label: "Rapide", value: 330 }, { label: "Normal", value: 450 }, { label: "Lent", value: 650 }]
-                value: Flags.multiTapWindow
-                onPicked: (v) => Flags.multiTapWindow = v
-            }
-        }
-        SettingsRow {
             info: "Durée du compte à rebours avant l'extinction."
-            flag: "powerOffDelay"
             name: "Délai avant l'extinction"
             icon: "clock"
             last: true
@@ -121,7 +108,7 @@ Column {
     }
 
     ReglagesGroupe {
-        visible: page.adding
+        shown: page.adding
         title: "Nouveau raccourci"
 
         SettingsRow {
