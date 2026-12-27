@@ -25,7 +25,7 @@ Column {
 
     // ═══ ENREGISTREUR ══════════════════════════════════════════════════
     ReglagesGroupe {
-        visible: page.tab === "enregistreur"
+        shown: page.tab === "enregistreur"
         title: "Enregistreur d'écran"
 
         SettingsRow {
@@ -42,8 +42,7 @@ Column {
             info: "Fluidité de la vidéo."
             name: "Images par seconde"
             icon: "gauge"
-            SettingsSeg {
-plain: true
+            ReglagesSelect {
                 options: [{ label: "30", value: 30 }, { label: "60", value: 60 }]
                 value: ScreenRec.fps
                 onPicked: (v) => ScreenRec.fps = v
@@ -51,7 +50,6 @@ plain: true
         }
         SettingsRow {
             info: "Délai avant le début de l'enregistrement."
-            flag: "recordCountdown"
             name: "Compte à rebours"
             icon: "stopwatch"
             ReglagesSelect{
@@ -62,7 +60,6 @@ plain: true
         }
         SettingsRow {
             info: "Le curseur apparaît dans la vidéo."
-            flag: "recordCursor"
             name: "Curseur visible"
             icon: "cursor"
             LinkToggle {
@@ -72,7 +69,6 @@ plain: true
         }
         SettingsRow {
             info: "Enregistre aussi ta voix."
-            flag: "recordMic"
             name: "Micro"
             icon: "mic"
             LinkToggle {
@@ -82,7 +78,6 @@ plain: true
         }
         SettingsRow {
             info: "Enregistre le son des applis."
-            flag: "recordDesktop"
             name: "Son du bureau"
             icon: "speaker"
             LinkToggle {
@@ -105,7 +100,7 @@ plain: true
 
     // ═══ PRESSE-PAPIERS ════════════════════════════════════════════════
     ReglagesGroupe {
-        visible: page.tab === "presse"
+        shown: page.tab === "presse"
         title: "Presse-papiers"
 
         SettingsRow {
