@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import "../Singletons"
 
+/** Champ de recherche de l'île (lanceur, presse-papiers, raccourcis, fonds d'écran) : une case, comme celles de Super+Y. Ce qu'on met dedans se range à droite. */
 Item {
     id: root
 
@@ -18,8 +19,6 @@ Item {
      * stalls mid-query.
      */
     property bool horizontalNav: false
-    /** Capsule pleine, sans contour (lanceur). */
-    property bool filled: false
     readonly property alias input: field
     property alias text: field.text
     default property alias rightContent: rightSlot.data
@@ -30,42 +29,23 @@ Item {
     signal keyPressed(var event)
     signal keyReleased(var event)
 
-    // The root hugs the field's content height so the glyph, text, placeholder
-    // and cursor all share one baseline, instead of each anchoring to a taller
-    // box that drags them low. Heighting from the font metric keeps every
-    // verticalCenter consistent with the typed text.
-    readonly property real fieldLine: field.implicitHeight
-    // Material : barre de recherche M3 (pilule pleine), donc plus haute que le champ nu.
-    height: fieldLine + 2 + (Ui.material ? 16 * s : 0)
+    height: 38 * s
 
-    // Barre de recherche Material : conteneur plein arrondi, contour d'accent au focus (la loupe a été retirée à la demande).
     Rectangle {
-        visible: Ui.material
         anchors.fill: parent
-        radius: height / 2
-        color: root.filled ? Qt.alpha(Theme.cream, 0.11) : Ui.field
-        border.width: field.activeFocus && !root.filled ? 2 : 0
-        border.color: Theme.vermLit
-        Behavior on border.width { NumberAnimation { duration: Motion.short2 } }
-    }
-    Item {
-        id: lead
-        anchors.verticalCenter: parent.verticalCenter
-        anchors.left: parent.left
-        anchors.leftMargin: Ui.material ? 16 * root.s : 0
-        // Plus de loupe : `lead` ne sert plus que de marge à gauche du texte.
-        width: 0
-        height: 15 * root.s
+        radius: Math.min(14 * root.s, height / 2)
+        color: Ui.tileOff
+        border.width: Ui.flat ? 0 : 1
+        border.color: Ui.tileEdge
     }
 
     TextField {
         id: field
-        anchors.left: lead.right
-        anchors.leftMargin: Ui.material ? 2 * root.s : 0
+        anchors.left: parent.left
+        anchors.leftMargin: 14 * root.s
         anchors.right: counter.left
         anchors.rightMargin: 10 * root.s
         anchors.verticalCenter: parent.verticalCenter
-        height: fieldLine
         background: null
         padding: 0
         verticalAlignment: TextInput.AlignVCenter
@@ -74,7 +54,7 @@ Item {
         font.pixelSize: 12.5 * root.s
         // Pas de texte indicatif dans le champ (retiré à la demande) ; `root.placeholder` reste accepté par les appelants.
         placeholderText: root.showPlaceholder ? root.placeholder : ""
-        placeholderTextColor: Theme.faint
+        placeholderTextColor: Theme.subtle
         selectByMouse: true
         selectionColor: Theme.verm
         cursorDelegate: Item {
@@ -121,9 +101,10 @@ Item {
         anchors.right: rightSlot.left
         anchors.rightMargin: rightSlot.width > 0 ? 10 * root.s : 0
         text: root.counterText
-        color: Theme.faint
+        color: Theme.subtle
         font.family: Theme.font
         font.pixelSize: 10.5 * root.s
+        font.weight: Font.Medium
         font.features: { "tnum": 1 }
     }
 
@@ -131,7 +112,7 @@ Item {
         id: rightSlot
         anchors.verticalCenter: parent.verticalCenter
         anchors.right: parent.right
-        anchors.rightMargin: Ui.material ? 14 * root.s : 0
+        anchors.rightMargin: 12 * root.s
         width: childrenRect.width
         height: parent.height
     }
