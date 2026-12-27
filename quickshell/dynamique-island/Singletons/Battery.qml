@@ -48,20 +48,19 @@ Singleton {
     readonly property string timeStr: !dev ? ""
         : (charging ? fmt(dev.timeToFull) : (discharging ? fmt(dev.timeToEmpty) : ""))
 
-    readonly property string stateLabel: charging ? "Charging"
-        : (full ? "On AC · Full"
-        : (discharging ? "Discharging" : "On AC"))
+    readonly property string stateLabel: charging ? "En charge"
+        : (full ? "Pleine"
+        : (discharging ? "Sur batterie" : "Branchée"))
 
     property string batteryDir: ""
     property real _energyFullDesign: -1
 
+    /** Durée lisible : « 34 min », « 1 h 05 ». */
     function fmt(sec) {
-        var s = Math.max(0, Math.round(sec));
-        var h = Math.floor(s / 3600);
-        var m = Math.floor((s % 3600) / 60);
-        if (h > 0)
-            return h + "h " + m + "m";
-        return m + "m";
+        var t = Math.max(0, Math.round(sec / 60));
+        var h = Math.floor(t / 60);
+        var m = t % 60;
+        return h > 0 ? h + " h " + (m < 10 ? "0" : "") + m : m + " min";
     }
 
     Component.onCompleted: findProc.running = true
