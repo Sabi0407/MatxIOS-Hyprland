@@ -25,42 +25,17 @@ Flow {
     Repeater {
         model: root.acts
 
-        Rectangle {
-            id: actPill
+        NotifChip {
             required property var modelData
             required property int index
-
-            height: Ui.chipH * root.s
-            width: actText.implicitWidth + 20 * root.s
-            radius: 999
-            color: Ui.material ? (actPillArea.containsMouse ? Qt.alpha(Theme.vermLit, 0.30) : Qt.alpha(Theme.vermLit, actPill.index === 0 ? 0.20 : 0.10))
-                : Ui.slab(1)
-            border.width: Ui.material ? 0 : 1
-            border.color: Ui.flat ? ("transparent") : (Theme.border)
-            Behavior on color { ColorAnimation { duration: Motion.fast } }
-
-            Text {
-                id: actText
-                anchors.centerIn: parent
-                text: actPill.modelData.text
-                color: actPill.index === 0 ? Theme.vermLit : Theme.dim
-                font.family: Theme.font
-                font.pixelSize: 10 * root.s
-                font.weight: Font.DemiBold
-            }
-
-            transform: PressScale { item: actPill; pressed: actPillArea.pressed }
-            MouseArea {
-                id: actPillArea
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    actPill.modelData.invoke();
-                    if (actPill.modelData.identifier === "default")
-                        Notifs.raiseWindow(root.notif);
-                    root.done();
-                }
+            s: root.s
+            label: modelData.text
+            main: index === 0
+            onClicked: {
+                modelData.invoke();
+                if (modelData.identifier === "default")
+                    Notifs.raiseWindow(root.notif);
+                root.done();
             }
         }
     }
