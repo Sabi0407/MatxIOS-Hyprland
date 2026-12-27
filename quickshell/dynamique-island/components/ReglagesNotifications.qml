@@ -28,6 +28,8 @@ Column {
         for (var k in m) seen[k] = true;
         return Object.keys(seen).sort(function (a, b) { return a.toLowerCase().localeCompare(b.toLowerCase()); });
     }
+    /** Conversations coupées en ce moment (clés « appli<US>conversation »). */
+    readonly property var convs: Object.keys(Notifs.mutedConvs).filter(function (k) { return Notifs.isConvMuted(k); }).sort()
     /** Heures proposées pour la plage de Ne pas déranger : toutes les 30 minutes. */
     readonly property var times: {
         var o = [];
@@ -40,10 +42,10 @@ Column {
     }
 
     ReglagesGroupe {
+        shown: page.tab === "" || page.tab === "general"
         title: "Affichage"
         SettingsRow {
             info: "Temps pendant lequel une notification reste affichée."
-            flag: "notifSec"
             name: "Durée d'affichage"
             status: Flags.notifSec + " secondes"
             icon: "clock"
@@ -54,7 +56,6 @@ Column {
             }
         }
         SettingsRow {
-            flag: "notifPrivate"
             name: "Masquer le contenu"
             info: "Les toasts n'affichent plus le texte des messages (seulement l'appli). Aussi actif automatiquement pendant un partage d'écran."
             icon: "eye-slash"
@@ -64,10 +65,10 @@ Column {
     }
 
     ReglagesGroupe {
+        shown: page.tab === "tri"
         title: "Tri automatique"
         note: "Ces réglages ne suppriment rien."
         SettingsRow {
-            flag: "notifAutoRead"
             name: "Lecture à l'ouverture"
             info: "Ouvrir une appli efface ses notifications du centre (sa fenêtre doit rester au premier plan ~1 s). Les alertes critiques restent jusqu'à fermeture."
             icon: "eye"
@@ -75,20 +76,17 @@ Column {
         }
         SettingsRow {
             info: "Range les notifications par importance."
-            flag: "notifSmart"
             name: "Priorité automatique"
             icon: "sparkles"
             LinkToggle { on: Flags.notifSmart; onToggled: Flags.notifSmart = !Flags.notifSmart }
         }
         SettingsRow {
-            flag: "notifFoldGroups"
             name: "Applis repliées"
             info: "Une ligne par appli : nom, nombre de notifications et dernier message. Un clic sur la ligne déplie la liste."
             icon: "layers"
             LinkToggle { on: Flags.notifFoldGroups; onToggled: Flags.notifFoldGroups = !Flags.notifFoldGroups }
         }
         SettingsRow {
-            flag: "notifDedup"
             name: "Fusion des doublons"
             info: "Un même incident signalé par Uptime Kuma, Gotify et Proxmox ne laisse qu'une notification, avec un compteur."
             icon: "layers"
@@ -98,6 +96,7 @@ Column {
     }
 
     ReglagesGroupe {
+        shown: page.tab === "" || page.tab === "general"
         title: "Ne pas déranger"
         note: "Pendant Ne pas déranger, les notifications n'apparaissent pas sous l'île ; elles restent dans le centre."
         SettingsRow {
@@ -108,14 +107,12 @@ Column {
         }
         SettingsRow {
             info: "En Ne pas déranger, les sons de notification sont coupés aussi."
-            flag: "dndMute"
             name: "Couper aussi le son"
             icon: "speaker"
             LinkToggle { on: Flags.dndMute; onToggled: Flags.dndMute = !Flags.dndMute }
         }
         SettingsRow {
             info: "Active Ne pas déranger tout seul entre les heures choisies."
-            flag: "dndSched"
             name: "Programmer"
             status: Flags.dndSched ? ("Chaque jour de " + Flags.dndFrom + " à " + Flags.dndTo) : "Aucune programmation"
             icon: "calendar"
@@ -123,7 +120,6 @@ Column {
         }
         SettingsRow {
             info: "Heure de début."
-            flag: "dndFrom"
             visible: Flags.dndSched
             name: "De"
             icon: "moon"
@@ -131,14 +127,12 @@ Column {
         }
         SettingsRow {
             info: "Heure de fin."
-            flag: "dndTo"
             visible: Flags.dndSched
             name: "À"
             icon: "sun"
             ReglagesSelect { options: page.times; value: Flags.dndTo; onPicked: (v) => Flags.dndTo = v }
         }
         SettingsRow {
-            flag: "notifCritical"
             name: "Laisser passer les urgentes"
             info: "Une notification marquée « critique » par l'appli (batterie très faible, alerte système…) s'affiche même pendant Ne pas déranger."
             icon: "alert"
@@ -148,6 +142,7 @@ Column {
     }
 
     ReglagesGroupe {
+        shown: page.tab === "applis"
         title: "Applications"
         note: page.apps.length > 0
             ? "Une règle par appli : prioritaire (en haut du centre), sans aperçu du contenu, ou muet (pas de toast, tout reste dans le centre)."
@@ -171,18 +166,20 @@ Column {
     }
 
     ReglagesGroupe {
-        adv: true
-        title: "Essai"
-        SettingsRow {
-            info: "Affiche une notification d'essai pour voir le rendu."
-            name: "Envoyer une notification de test"
-            icon: "bell"
-            last: true
-            ReglagesBouton {
-                label: "Tester"
-                icon: "bell"
-                onClicked: Quickshell.execDetached(["notify-send", "-a", "Réglages", "Test des notifications",
-                    "Durée d'affichage : " + Flags.notifSec + " s."])
+        shown: page.tab === "applis" && page.convs.length > 0
+        title: "Conversations coupées"
+        note: "Ni bulle ni son ; les messages restent dans le centre. Un appel entrant s'affiche toujours."
+        Repeater {
+            model: page.convs
+            delegate: SettingsRow {
+                id: convRow
+                required property string modelData
+                required property int index
+                name: Notifs.hideContent ? "Conversation" : modelData.split("\u001f")[1]
+                status: modelData.split("\u001f")[0] + ", " + Notifs.muteLabel(modelData)
+                icon: "speaker-off"
+                last: index === page.convs.length - 1
+                ReglagesBouton { label: "Rétablir"; onClicked: Notifs.setConvMute(convRow.modelData, -1) }
             }
         }
     }
