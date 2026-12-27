@@ -7,19 +7,18 @@ import "../Singletons"
 import "../components"
 
 /**
- * 歯 BLUETOOTH surface: kanji header, scan with 25s auto-stop, adapter toggle,
- * live device list. Known devices use the Quickshell connect/disconnect calls;
- * unpaired devices run a bluetoothctl pair-trust-connect flow with an inline
- * ember while running and a transient failure line. Standalone root surface, so
- * Escape and the backdrop dismiss it like every other surface.
+ * Page Bluetooth, au dessin de Super+Y : une case par appareil, celles des appareils connectés en couleur. Un appareil connu ouvre ses
+ * actions dans sa case ; un nouveau se jumelle au clic (bluetoothctl : jumeler, faire confiance, connecter). La recherche démarre à
+ * l'ouverture et s'arrête seule au bout de 25 s.
  */
 PillSurface {
     id: root
 
-    mTop: 13
-    mLeft: 16
-    mRight: 16
+    mTop: 15
+    mLeft: 17
+    mRight: 17
     mBottom: 13
+    titled: true
 
     readonly property var adapter: (typeof Bluetooth !== "undefined" && Bluetooth) ? Bluetooth.defaultAdapter : null
     readonly property var devices: (typeof Bluetooth !== "undefined" && Bluetooth && Bluetooth.devices) ? Bluetooth.devices.values : []
@@ -41,18 +40,26 @@ PillSurface {
         return String((a && a.name) || "").localeCompare(String((b && b.name) || ""));
     })
     readonly property bool discovering: adapter ? adapter.discovering === true : false
+    readonly property bool enabledNow: adapter ? adapter.enabled === true : false
 
     property string pairingAddress: ""
     property string failedAddress: ""
 
     /**
-     * Address of the known device whose inline confirm row (disconnect or
-     * connect, plus forget) is open, mirroring the wifi surface's expanded
-     * SSID.
+     * Address of the known device whose case is open on its two actions
+     * (disconnect or connect, plus forget).
      */
     property string expandedAddress: ""
 
     implicitHeight: listFrame.y + listFrame.height
+
+    /** Une case vient de s'agrandir : la faire défiler en entier dans la liste. */
+    function reveal(item) {
+        Qt.callLater(function() {
+            const over = item.y + item.height - devFlick.contentY - devFlick.height;
+            if (over > 0) devFlick.contentY += over;
+        });
+    }
 
     /**
      * Maps the BlueZ device-class icon name onto a baked glyph: audio gear reads
@@ -70,17 +77,13 @@ PillSurface {
         return "bluetooth";
     }
 
-    function metaFor(d) {
-        if (!d) return "";
-        var parts = [];
-        if (d.connected) parts.push("connected");
-        else if (d.paired) parts.push("paired");
-        if (d.state !== undefined && typeof BluetoothDeviceState !== "undefined") {
-            var st = BluetoothDeviceState.toString(d.state);
-            if (st && st.length > 0 && parts.indexOf(st.toLowerCase()) === -1) parts.push(st.toLowerCase());
+    /** État en clair, sous le nom de l'appareil. */
+    function stateText(d) {
+        if (d && typeof BluetoothDeviceState !== "undefined") {
+            if (d.state === BluetoothDeviceState.Connecting) return "Connexion…";
+            if (d.state === BluetoothDeviceState.Disconnecting) return "Déconnexion…";
         }
-        if (d.address && d.address.length) parts.push(d.address);
-        return parts.join(" · ");
+        return d && d.connected ? "Connecté" : d && d.paired ? "Jumelé" : "À proximité";
     }
 
     function batteryLevel(d) {
@@ -213,99 +216,48 @@ PillSurface {
         }
     }
 
-    Item {
-        id: header
+    PageHead {
+        id: head
         anchors.top: parent.top
-        anchors.left: parent.left
-        anchors.right: parent.right
-        height: 24 * root.s
+        s: root.s
+        height: 26 * root.s
+        title: "BLUETOOTH"
+        back: root.inCard
+        onBacked: root.requestBack()
+        info: root.enabledNow ? "" : "Désactivé"
 
-        Row {
-            anchors.left: parent.left
+        PageRefresh {
+            s: root.s
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 8 * root.s
-
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: "BLUETOOTH"
-                color: Theme.subtle
-                font.family: Theme.font
-                font.pixelSize: 10 * root.s
-                font.weight: Font.DemiBold
-                font.capitalization: Font.AllUppercase
-                font.letterSpacing: 1.6 * root.s
+            visible: root.enabledNow
+            busy: root.discovering
+            onClicked: {
+                root.adapter.discovering = !root.adapter.discovering;
+                if (root.adapter.discovering)
+                    scanTimer.restart();
+                else
+                    scanTimer.stop();
             }
         }
-
-        Row {
-            anchors.right: parent.right
+        LinkToggle {
+            s: root.s
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 10 * root.s
-
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                visible: root.adapter ? root.adapter.enabled === true : false
-                text: root.discovering ? "Recherche…" : "Rechercher"
-                color: root.discovering ? Theme.vermLit : Theme.dim
-                font.family: Theme.font
-                font.pixelSize: 10 * root.s
-                font.weight: Font.DemiBold
-
-                MouseArea {
-                    anchors.fill: parent
-                    anchors.margins: -6 * root.s
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        if (!root.adapter)
-                            return;
-                        root.adapter.discovering = !root.adapter.discovering;
-                        if (root.adapter.discovering)
-                            scanTimer.restart();
-                        else
-                            scanTimer.stop();
-                    }
-                }
-            }
-
-            LinkToggle {
-                s: root.s
-                anchors.verticalCenter: parent.verticalCenter
-                on: root.adapter ? root.adapter.enabled === true : false
-                onToggled: root.toggleAdapter()
-            }
+            on: root.enabledNow
+            onToggled: root.toggleAdapter()
         }
-    }
-
-    Rectangle {
-        id: divider
-        anchors.top: header.bottom
-        anchors.topMargin: 9 * root.s
-        anchors.left: parent.left
-        anchors.right: parent.right
-        height: 1
-        color: Ui.flat ? "transparent" : Theme.hair
     }
 
     Item {
         id: listFrame
-        anchors.top: divider.bottom
-        anchors.topMargin: 8 * root.s
+        visible: height > 0
+        anchors.top: head.bottom
+        anchors.topMargin: root.enabledNow ? 8 * root.s : 0
         anchors.left: parent.left
         anchors.right: parent.right
-        height: root.devices.length > 0 ? Math.min(devCol.implicitHeight, 200 * root.s) : 24 * root.s
-
-        Text {
-            visible: root.devices.length === 0
-            anchors.centerIn: parent
-            text: root.discovering ? "Recherche…" : "Aucun appareil trouvé"
-            color: Theme.faint
-            font.family: Theme.font
-            font.pixelSize: 10.5 * root.s
-        }
+        height: root.enabledNow ? Math.min(devCol.implicitHeight, 304 * root.s) : 0
 
         Flickable {
             id: devFlick
-            visible: root.devices.length > 0
             anchors.fill: parent
             contentHeight: devCol.implicitHeight
             clip: true
@@ -314,16 +266,36 @@ PillSurface {
             Column {
                 id: devCol
                 width: devFlick.width
-                spacing: 2 * root.s
+                spacing: 6 * root.s
+
+                Case {
+                    visible: root.enabledNow && root.devices.length === 0
+                    s: root.s
+                    width: parent.width
+                    height: 40 * root.s
+                    radius: 14 * root.s
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: root.discovering ? "Recherche…" : "Aucun appareil trouvé"
+                        color: Theme.subtle
+                        font.family: Theme.font
+                        font.pixelSize: 11 * root.s
+                        font.weight: Font.Medium
+                    }
+                }
 
                 Repeater {
                     model: root.devicesSorted
 
-                    Column {
+                    /** Un appareil. Connecté : case d'accent. Connu : un clic agrandit la case et montre ses deux actions. Nouveau : un clic
+                     *  le jumelle. */
+                    Case {
                         id: devItem
                         required property var modelData
                         readonly property bool isConnected: modelData ? modelData.connected === true : false
                         readonly property bool isPaired: modelData ? modelData.paired === true : false
+                        readonly property bool isNew: !isConnected && !isPaired
                         readonly property string addr: (modelData && modelData.address) ? modelData.address : ""
                         readonly property bool pairing: addr.length > 0 && root.pairingAddress === addr
                         readonly property bool failed: addr.length > 0 && root.failedAddress === addr
@@ -333,246 +305,134 @@ PillSurface {
                             : false
                         readonly property bool confirming: addr.length > 0 && root.expandedAddress === addr
                         readonly property int battery: root.batteryLevel(modelData)
+
+                        s: root.s
                         width: devCol.width
-                        spacing: 2 * root.s
+                        height: devBody.implicitHeight
+                        radius: 14 * root.s
+                        lit: devItem.isConnected
+                        clickable: !devItem.confirming
+                        onClicked: root.activateDevice(devItem.modelData)
+                        onHeightChanged: if (confirming) root.reveal(devItem)
 
-                        Rectangle {
+                        Column {
+                            id: devBody
                             width: parent.width
-                            height: 38 * root.s
-                            radius: 8 * root.s
-                            color: rowHover.hovered ? Theme.frameBg : "transparent"
 
-                            HoverHandler { id: rowHover }
+                            Item {
+                                width: parent.width
+                                height: 48 * root.s
 
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.activateDevice(devItem.modelData)
-                            }
-
-                            Rectangle {
-                                id: devTile
-                                anchors.left: parent.left
-                                anchors.leftMargin: 6 * root.s
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: 26 * root.s
-                                height: 26 * root.s
-                                radius: 8 * root.s
-                                color: Theme.tileBg
-                                border.width: 1
-                                border.color: Ui.flat ? ("transparent") : (Theme.border)
-
+                                MouseArea {
+                                    anchors.fill: parent
+                                    enabled: devItem.confirming
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.activateDevice(devItem.modelData)
+                                }
                                 GlyphIcon {
-                                    anchors.centerIn: parent
-                                    width: 15 * root.s
-                                    height: 15 * root.s
+                                    id: devIcon
+                                    anchors.left: parent.left
+                                    anchors.leftMargin: 14 * root.s
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 18 * root.s
+                                    height: 18 * root.s
                                     name: root.iconFor(devItem.modelData)
-                                    color: devItem.isConnected ? Theme.vermLit : Theme.iconDim
+                                    color: devItem.isNew ? Theme.subtle : Theme.cream
                                     stroke: 1.7
                                 }
-                            }
-
-                            Column {
-                                anchors.left: devTile.right
-                                anchors.leftMargin: 10 * root.s
-                                anchors.right: devRight.left
-                                anchors.rightMargin: 8 * root.s
-                                anchors.verticalCenter: parent.verticalCenter
-                                spacing: 1 * root.s
-
-                                Text {
-                                    width: parent.width
-                                    text: devItem.modelData ? (devItem.modelData.deviceName || devItem.modelData.name || "Inconnu") : "Inconnu"
-                                    color: devItem.isConnected ? Theme.cream : Theme.subtle
-                                    font.family: Theme.font
-                                    font.pixelSize: 11.5 * root.s
-                                    font.weight: devItem.isConnected ? Font.DemiBold : Font.Medium
-                                    elide: Text.ElideRight
-                                }
-
-                                Text {
-                                    width: parent.width
-                                    visible: text.length > 0
-                                    text: root.metaFor(devItem.modelData)
-                                    color: Theme.faint
-                                    font.family: Theme.font
-                                    font.pixelSize: 10 * root.s
-                                    font.weight: Font.Medium
-                                    elide: Text.ElideRight
-                                }
-                            }
-
-                            Row {
-                                id: devRight
-                                anchors.right: parent.right
-                                anchors.rightMargin: 8 * root.s
-                                anchors.verticalCenter: parent.verticalCenter
-                                spacing: 8 * root.s
-
-                                Rectangle {
+                                Column {
+                                    anchors.left: devIcon.right
+                                    anchors.leftMargin: 12 * root.s
+                                    anchors.right: devRight.left
+                                    anchors.rightMargin: 8 * root.s
                                     anchors.verticalCenter: parent.verticalCenter
-                                    visible: devItem.pairing || devItem.busy
-                                    width: 4 * root.s
-                                    height: 4 * root.s
-                                    radius: width / 2
-                                    color: Theme.flameGlow
-
-                                    SequentialAnimation on opacity {
-                                        running: devItem.pairing || devItem.busy
-                                        loops: Animation.Infinite
-                                        NumberAnimation { from: 0.35; to: 1; duration: Motion.pulse; easing.type: Easing.InOutSine }
-                                        NumberAnimation { from: 1; to: 0.35; duration: Motion.pulse; easing.type: Easing.InOutSine }
-                                    }
-                                }
-
-                                Filament {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    visible: devItem.isConnected && devItem.battery >= 0
-                                    s: root.s
-                                    level: Math.max(0, devItem.battery) / 100
-                                }
-
-                                Text {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    visible: devItem.isConnected && devItem.battery >= 0
-                                    text: devItem.battery + "%"
-                                    color: Theme.faint
-                                    font.family: Theme.font
-                                    font.pixelSize: 10 * root.s
-                                    font.weight: Font.Medium
-                                    font.features: { "tnum": 1 }
-                                }
-
-                                Rectangle {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    visible: !devItem.isPaired && !devItem.pairing
-                                    radius: 999
-                                    color: Ui.liquid ? (pairArea.containsMouse ? Ui.tileOffHover : Ui.tileOff) : (pairArea.containsMouse ? Theme.frameBg : Theme.tileBg)
-                                    border.width: 1
-                                    border.color: pairArea.containsMouse ? Theme.vermDim : Theme.border
-                                    height: 18 * root.s
-                                    width: pairText.implicitWidth + 16 * root.s
-                                    Behavior on color { ColorAnimation { duration: Motion.fast } }
-                                    Behavior on border.color { ColorAnimation { duration: Motion.fast } }
+                                    spacing: 2 * root.s
 
                                     Text {
-                                        id: pairText
-                                        anchors.centerIn: parent
-                                        text: "Jumeler"
-                                        color: pairArea.containsMouse ? Theme.cream : Theme.dim
-                                        font.family: Theme.font
-                                        font.pixelSize: 10 * root.s
-                                        font.weight: Font.DemiBold
-                                    }
-
-                                    MouseArea {
-                                        id: pairArea
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: root.activateDevice(devItem.modelData)
-                                    }
-                                }
-                            }
-                        }
-
-                        Item {
-                            visible: devItem.confirming
-                            width: parent.width
-                            height: 30 * root.s
-
-                            Text {
-                                anchors.left: parent.left
-                                anchors.leftMargin: 10 * root.s
-                                anchors.right: confirmBtns.left
-                                anchors.rightMargin: 8 * root.s
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: devItem.isConnected ? "Connecté" : "Jumelé"
-                                color: Theme.faint
-                                font.family: Theme.font
-                                font.pixelSize: 10 * root.s
-                                font.weight: Font.Medium
-                                elide: Text.ElideRight
-                            }
-
-                            Row {
-                                id: confirmBtns
-                                anchors.right: parent.right
-                                anchors.rightMargin: 10 * root.s
-                                anchors.verticalCenter: parent.verticalCenter
-                                spacing: 6 * root.s
-
-                                Rectangle {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: primaryLabel.implicitWidth + 20 * root.s
-                                    height: 22 * root.s
-                                    radius: 8 * root.s
-                                    color: primaryArea.containsMouse ? Ui.slab(1) : "transparent"
-                                    border.width: 1
-                                    border.color: primaryArea.containsMouse ? Theme.vermDim : Theme.border
-
-                                    Text {
-                                        id: primaryLabel
-                                        anchors.centerIn: parent
-                                        text: devItem.isConnected ? "Déconnecter" : "Connecter"
+                                        width: parent.width
+                                        text: devItem.modelData ? (devItem.modelData.deviceName || devItem.modelData.name || "Inconnu") : "Inconnu"
                                         color: Theme.cream
                                         font.family: Theme.font
-                                        font.pixelSize: 10 * root.s
+                                        font.pixelSize: 11.5 * root.s
                                         font.weight: Font.DemiBold
-                                        font.letterSpacing: 0.3 * root.s
+                                        elide: Text.ElideRight
                                     }
-
-                                    MouseArea {
-                                        id: primaryArea
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: devItem.isConnected
-                                            ? root.disconnectDevice(devItem.modelData)
-                                            : root.connectDevice(devItem.modelData)
-                                    }
-                                }
-
-                                Rectangle {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: forgetLabel.implicitWidth + 20 * root.s
-                                    height: 22 * root.s
-                                    radius: 8 * root.s
-                                    color: forgetArea.containsMouse
-                                        ? Qt.rgba(Theme.verm.r, Theme.verm.g, Theme.verm.b, 0.2)
-                                        : Qt.rgba(Theme.verm.r, Theme.verm.g, Theme.verm.b, 0.12)
-                                    border.width: 1
-                                    border.color: Qt.rgba(Theme.vermLit.r, Theme.vermLit.g, Theme.vermLit.b, 0.45)
-
                                     Text {
-                                        id: forgetLabel
-                                        anchors.centerIn: parent
-                                        text: "Oublier"
-                                        color: Theme.vermLit
+                                        width: parent.width
+                                        text: devItem.failed ? "Échec du jumelage"
+                                            : devItem.pairing ? "Jumelage…"
+                                            : root.stateText(devItem.modelData)
+                                        color: devItem.failed ? Theme.stateBad : devItem.lit ? Qt.alpha(Theme.cream, 0.85) : Theme.subtle
                                         font.family: Theme.font
                                         font.pixelSize: 10 * root.s
-                                        font.weight: Font.DemiBold
-                                        font.letterSpacing: 0.3 * root.s
+                                        font.weight: Font.Medium
+                                        elide: Text.ElideRight
                                     }
+                                }
+                                Row {
+                                    id: devRight
+                                    anchors.right: parent.right
+                                    anchors.rightMargin: 14 * root.s
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    spacing: 8 * root.s
 
-                                    MouseArea {
-                                        id: forgetArea
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: root.forgetDevice(devItem.modelData)
+                                    Pulse {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        s: root.s
+                                        running: devItem.pairing || devItem.busy
+                                    }
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        visible: devItem.isConnected && devItem.battery >= 0
+                                        text: devItem.battery + " %"
+                                        color: devItem.battery <= 20 ? Theme.stateBad : Theme.cream
+                                        font.family: Theme.font
+                                        font.pixelSize: 11.5 * root.s
+                                        font.weight: Font.DemiBold
+                                        font.features: { "tnum": 1 }
+                                    }
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        visible: devItem.isNew && !devItem.pairing
+                                        text: "Jumeler"
+                                        color: devItem.hot ? Theme.cream : Theme.vermLit
+                                        font.family: Theme.font
+                                        font.pixelSize: 10.5 * root.s
+                                        font.weight: Font.DemiBold
+                                    }
+                                    GlyphIcon {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        visible: !devItem.isNew
+                                        width: 12 * root.s
+                                        height: 12 * root.s
+                                        name: "chevron-down"
+                                        color: devItem.lit || devItem.hot ? Theme.cream : Theme.subtle
+                                        stroke: 1.9
+                                        rotation: devItem.confirming ? 180 : 0
+                                        Behavior on rotation { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
                                     }
                                 }
                             }
-                        }
 
-                        Text {
-                            visible: devItem.failed
-                            text: "Échec du jumelage"
-                            color: Theme.vermLit
-                            font.family: Theme.font
-                            font.pixelSize: 10 * root.s
-                            leftPadding: 42 * root.s
+                            Row {
+                                visible: devItem.confirming
+                                x: 8 * root.s
+                                spacing: 6 * root.s
+                                bottomPadding: 8 * root.s
+
+                                CaseBouton {
+                                    s: root.s
+                                    width: (devItem.width - 22 * root.s) / 2
+                                    label: devItem.isConnected ? "Déconnecter" : "Connecter"
+                                    onClicked: devItem.isConnected ? root.disconnectDevice(devItem.modelData) : root.connectDevice(devItem.modelData)
+                                }
+                                CaseBouton {
+                                    s: root.s
+                                    width: (devItem.width - 22 * root.s) / 2
+                                    label: "Oublier"
+                                    onClicked: root.forgetDevice(devItem.modelData)
+                                }
+                            }
                         }
                     }
                 }
