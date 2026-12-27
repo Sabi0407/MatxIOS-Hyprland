@@ -26,38 +26,38 @@
 	--dangercolor: 237,66,69;
 
 	/* Text Colors */
-	--textbrightest: 241,222,220;
-	--textbrighter: 241,222,220;
-	--textbright: 241,222,220;
-	--textdark: 241,222,220;
-	--textdarker: 241,222,220;
+	--textbrightest: 240,223,215;
+	--textbrighter: 240,223,215;
+	--textbright: 240,223,215;
+	--textdark: 240,223,215;
+	--textdarker: 240,223,215;
 	--textdarkest: 248,191,228;
 
 	/* Background Colors */
-	--backgroundaccent: 26,17,16;
-	--backgroundprimary: 26,17,16;
-	--backgroundsecondary: 26,17,16;
-	--backgroundsecondaryalt: 26,17,16;
-	--backgroundtertiary: 26,17,16;
-	--backgroundfloating: 26,17,16;
+	--backgroundaccent: 26,18,13;
+	--backgroundprimary: 26,18,13;
+	--backgroundsecondary: 26,18,13;
+	--backgroundsecondaryalt: 26,18,13;
+	--backgroundtertiary: 26,18,13;
+	--backgroundfloating: 26,18,13;
 }
 
 .theme-light {
 	/* Accent Colors */
-	--accentcolor: 160,140,138;
-	--accentcolor2: 160,140,138;
+	--accentcolor: 159,141,132;
+	--accentcolor2: 159,141,132;
 	--linkcolor: 248,191,228;
-	--mentioncolor: 26,17,16;
+	--mentioncolor: 26,18,13;
 	--successcolor: 59,165,92;
 	--warningcolor: 250,166,26;
 	--dangercolor: 237,66,69;
 
 	/* Text Colors */
-	--textbrightest: 241,222,220;
-	--textbrighter: 241,222,220;
-	--textbright: 241,222,220;
-	--textdark: 241,222,220;
-	--textdarker: 241,222,220;
+	--textbrightest: 240,223,215;
+	--textbrighter: 240,223,215;
+	--textbright: 240,223,215;
+	--textdark: 240,223,215;
+	--textdarker: 240,223,215;
 	--textdarkest: 248,191,228;
 
 	/* Background Colors */
@@ -65,8 +65,8 @@
 	--backgroundprimary: 174,209,141;
 	--backgroundsecondary: 174,209,141;
 	--backgroundsecondaryalt: 174,209,141;
-	--backgroundtertiary: 26,17,16;
-	--backgroundfloating: 26,17,16;
+	--backgroundtertiary: 26,18,13;
+	--backgroundfloating: 26,18,13;
 }
 
 
@@ -77,13 +77,13 @@
     --accentcolor2: 197,192,255;
     --linkcolor: 189,217,162;
     --mentioncolor: 189,217,162;
-    --textbrightest: 241,222,220;
-    --textbrighter: 241,222,220;
-    --backgroundprimary: 26,17,16;
-    --backgroundsecondary: 26,17,16;
-    --backgroundsecondaryalt: 26,17,16;
-    --backgroundtertiary: 26,17,16;
-    --backgroundfloating: 26,17,16;
+    --textbrightest: 240,223,215;
+    --textbrighter: 240,223,215;
+    --backgroundprimary: 26,18,13;
+    --backgroundsecondary: 26,18,13;
+    --backgroundsecondaryalt: 26,18,13;
+    --backgroundtertiary: 26,18,13;
+    --backgroundfloating: 26,18,13;
     --brand-500: rgb(189,217,162);
     --brand-560: rgb(197,192,255);
     --button-filled-brand-background: linear-gradient(
@@ -115,7 +115,7 @@
         rgba(189,217,162, 0.92),
         rgba(197,192,255, 0.88)
     ) !important;
-    color: rgb(26,17,16) !important;
+    color: rgb(26,18,13) !important;
 }
 
 /* <<< PYWAL-GRADIENT-END <<< */
