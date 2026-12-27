@@ -5,40 +5,39 @@ import "../Singletons"
 import "../components"
 
 /**
- * 蓄 BATTERY surface: a typographic read-out for the laptop battery. The
- * percentage is the hero, set over a time-to-empty/full subline, with a thin
- * charge meter and an adaptive stat list (Rate / Health / Capacity) beneath a
- * hairline, then the charge limit picker (ChargeLimit : 80–100 %). Health drops when UPower can't report it and the time line drops
- * when no estimate exists; on AC-full the subline reads "Plugged in". Charging
- * warms the percentage, subline and meter to the flame tones. Exposes
- * `implicitHeight` from its content and docks Ame as a seam at the charge head.
+ * Page Batterie, au dessin de Super+Y : niveau et durée dans une grande case (CaseBatterie), puis les mesures (UPower) et la limite de
+ * charge (ChargeLimit, 80 à 100 %) dans de petites. La largeur vient de l'hôte : l'île ou la carte du centre de contrôle.
  */
 PillSurface {
     id: root
 
-    mTop: 16
-    mLeft: 19
-    mRight: 19
-    mBottom: 16
+    mTop: 15
+    mLeft: 17
+    mRight: 17
+    mBottom: 13
+    titled: true
 
     implicitHeight: content.implicitHeight
 
     onActiveChanged: if (active) ChargeLimit.refresh()
 
-    /**
-     * Where the seam docks: the head of the charge meter, mirroring the
-     * seek-stroke head on the media card. Sits clear of the hero number and
-     * tracks the charge level. mapToItem isn't reactive, so the void reads
-     * force re-eval across the morph and on charge changes.
-     */
+    readonly property real gap: 8 * s
+    readonly property bool hasRate: Math.abs(Battery.rateW) >= 0.05
+    readonly property bool hasCapacity: Battery.capacityWh >= 1
+    readonly property bool hasHealth: hasCapacity && Battery.designSupported
+    readonly property real measureW: {
+        const n = (hasRate ? 1 : 0) + (hasCapacity ? 1 : 0) + (hasHealth ? 1 : 0);
+        return (content.width - (n - 1) * gap) / Math.max(1, n);
+    }
+
+    /** La lueur de l'île se pose au bout de la partie remplie de la barre. mapToItem n'étant pas réactif, les `void` relancent le calcul. */
     readonly property point chargeHead: {
         void root.width;
         void root.height;
         void Battery.frac;
-        void meter.width;
-        return meter.mapToItem(root, meter.width * Battery.frac, meter.height / 2);
+        void level.meter.width;
+        return level.meter.mapToItem(root, level.meter.width * Battery.frac, level.meter.height / 2);
     }
-
     ameForm: "seam"
     amePoint: chargeHead
 
@@ -47,188 +46,95 @@ PillSurface {
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
-        spacing: 0
+        spacing: root.gap
 
-        Item {
-            width: parent.width
-            height: 22 * root.s
+        PageHead {
+            s: root.s
+            title: "BATTERIE"
+            back: root.inCard
+            onBacked: root.requestBack()
+            info: Battery.stateLabel
+        }
 
-            Row {
-                anchors.left: parent.left
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 8 * root.s
+        CaseBatterie { id: level; s: root.s; width: parent.width }
 
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "BATTERIE"
-                    color: Theme.subtle
-                    font.family: Theme.font
-                    font.pixelSize: 10 * root.s
-                    font.weight: Font.DemiBold
-                    font.capitalization: Font.AllUppercase
-                    font.letterSpacing: 1.6 * root.s
-                }
+        Row {
+            visible: root.hasRate || root.hasCapacity
+            spacing: root.gap
+
+            CaseMesure {
+                visible: root.hasRate
+                s: root.s
+                width: root.measureW
+                value: Math.abs(Battery.rateW).toFixed(1).replace(".", ",") + " W"
+                label: Battery.charging ? "Recharge" : "Consommation"
             }
-
-            Text {
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                text: Battery.stateLabel
-                color: Battery.charging ? Theme.flameGlow : Theme.dim
-                font.family: Theme.font
-                font.pixelSize: 10 * root.s
-                font.weight: Font.Bold
-                font.capitalization: Font.AllUppercase
-                font.letterSpacing: 1.1 * root.s
+            CaseMesure {
+                visible: root.hasCapacity
+                s: root.s
+                width: root.measureW
+                value: Math.round(Battery.capacityWh) + (Battery.designSupported ? "/" + Math.round(Battery.energyFullDesign) : "") + " Wh"
+                label: "Capacité"
+            }
+            CaseMesure {
+                visible: root.hasHealth
+                s: root.s
+                width: root.measureW
+                value: Math.round(100 * Battery.capacityWh / Math.max(1, Battery.energyFullDesign)) + " %"
+                label: "Santé"
             }
         }
 
         Column {
-            width: parent.width
-            topPadding: 16 * root.s
-            bottomPadding: 14 * root.s
-            spacing: 9 * root.s
-
-            Text {
-                id: pctText
-                text: Battery.pct + "%"
-                color: Battery.critical ? Theme.vermLit
-                    : Battery.low ? Theme.onGlow
-                    : (Battery.charging ? Theme.flameGlow : Theme.cream)
-                font.family: Theme.font
-                font.pixelSize: 46 * root.s
-                font.weight: Font.Bold
-                font.letterSpacing: -1 * root.s
-                font.features: { "tnum": 1 }
-            }
-
-            Text {
-                readonly property string body: Battery.full
-                    ? "Branche"
-                    : (Battery.hasTime
-                        ? Battery.timeStr + (Battery.charging ? " jusqu'a pleine charge" : " restant")
-                        : "")
-                visible: body.length > 0
-                text: body
-                color: Battery.charging ? Theme.flameCore : Theme.subtle
-                font.family: Theme.font
-                font.pixelSize: 11 * root.s
-                font.weight: Font.DemiBold
-            }
-        }
-
-        Rectangle {
-            id: meter
-            width: parent.width
-            height: 3 * root.s
-            radius: 1.5 * root.s
-            color: Theme.threadBg
-
-            Rectangle {
-                anchors.left: parent.left
-                anchors.top: parent.top
-                anchors.bottom: parent.bottom
-                width: parent.width * Battery.frac
-                radius: parent.radius
-                gradient: Gradient {
-                    orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: Ui.flat ? (Theme.vermLit) : (Battery.charging ? Theme.vermLit : Theme.vermDeep) }
-                    GradientStop { position: 1.0; color: Ui.flat ? (Theme.vermLit) : (Battery.charging ? Theme.flameGlow : Theme.vermLit) }
-                }
-            }
-        }
-
-        Column {
-            width: parent.width
-            topPadding: 16 * root.s
-            spacing: 10 * root.s
-
-            component StatRow: Item {
-                id: stat
-                width: parent ? parent.width : 0
-                height: vText.implicitHeight
-                property string label: ""
-                property string value: ""
-                property bool warm: false
-
-                Text {
-                    anchors.left: parent.left
-                    anchors.baseline: vText.baseline
-                    text: stat.label
-                    color: Theme.faint
-                    font.family: Theme.font
-                    font.pixelSize: 10 * root.s
-                    font.weight: Font.Medium
-                    font.capitalization: Font.AllUppercase
-                    font.letterSpacing: 0.8 * root.s
-                }
-
-                Text {
-                    id: vText
-                    anchors.right: parent.right
-                    text: stat.value
-                    color: stat.warm ? Theme.flameGlow : Theme.cream
-                    font.family: Theme.font
-                    font.pixelSize: 12.5 * root.s
-                    font.weight: Font.DemiBold
-                    font.features: { "tnum": 1 }
-                }
-            }
-
-            StatRow {
-                visible: Math.abs(Battery.rateW) >= 0.05
-                label: "Debit"
-                value: (Battery.rateW > 0 ? "+" : "−") + Math.abs(Battery.rateW).toFixed(1) + " W"
-                warm: Battery.charging
-            }
-
-            StatRow {
-                visible: Battery.designSupported
-                label: "Conception"
-                value: Battery.energyFullDesign.toFixed(0) + " Wh"
-            }
-
-            StatRow {
-                visible: Battery.capacityWh >= 1
-                label: "Capacite"
-                value: Battery.capacityWh.toFixed(1) + " Wh"
-            }
-        }
-
-        // ── Limite de charge : la batterie s'arrête de charger à cette valeur
-        Column {
+            id: limit
             width: parent.width
             visible: ChargeLimit.supported || ChargeLimit.error.length > 0
-            topPadding: 16 * root.s
-            spacing: 10 * root.s
+            topPadding: 6 * root.s
+            spacing: root.gap
 
-            Rectangle { width: parent.width; height: 1; color: Ui.flat ? "transparent" : Theme.hair }
+            /** Case survolée (0 = aucune) : son explication remplace celle du choix en vigueur, comme dans Super+Y. */
+            property int hovered: 0
+            readonly property int shown: hovered > 0 ? hovered : ChargeLimit.value
 
-            StatRow {
-                label: "Charge max"
-                value: ChargeLimit.supported ? ChargeLimit.value + " %" : "—"
-            }
+            PageHead { s: root.s; title: "LIMITE DE CHARGE" }
 
-            SettingsSeg {
+            Row {
+                id: choices
                 width: parent.width
-                s: root.s
-                enabled: ChargeLimit.supported
-                options: ChargeLimit.choices.map(function (v) { return { label: String(v), value: v }; })
-                value: ChargeLimit.value
-                onPicked: (v) => ChargeLimit.set(v)
+                spacing: 6 * root.s
+
+                Repeater {
+                    model: ChargeLimit.choices
+
+                    delegate: CaseChoix {
+                        id: choice
+                        required property int modelData
+                        s: root.s
+                        width: (choices.width - (ChargeLimit.choices.length - 1) * choices.spacing) / ChargeLimit.choices.length
+                        label: choice.modelData + " %"
+                        lit: ChargeLimit.value === choice.modelData
+                        clickable: ChargeLimit.supported
+                        onClicked: ChargeLimit.set(choice.modelData)
+                        onHotChanged: {
+                            if (choice.hot) limit.hovered = choice.modelData;
+                            else if (limit.hovered === choice.modelData) limit.hovered = 0;
+                        }
+                    }
+                }
             }
 
             Text {
                 width: parent.width
+                horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.Wrap
                 text: ChargeLimit.error.length ? ChargeLimit.error
-                    : ChargeLimit.value <= 80 ? "Meilleur pour la durée de vie si le PC reste souvent branché."
-                    : ChargeLimit.value < 100 ? "Compromis entre autonomie et usure."
-                    : "Autonomie maximale, usure plus rapide."
-                color: ChargeLimit.error.length ? Theme.stateBad : Theme.faint
+                    : limit.shown <= 80 ? "Le mieux pour un PC souvent branché"
+                    : limit.shown < 100 ? "Entre autonomie et usure"
+                    : "Autonomie maximale, usure plus rapide"
+                color: ChargeLimit.error.length ? Theme.stateBad : Theme.subtle
                 font.family: Theme.font
-                font.pixelSize: 10 * root.s
-                lineHeight: 1.15
+                font.pixelSize: 10.5 * root.s
+                font.weight: Font.Medium
             }
         }
     }
