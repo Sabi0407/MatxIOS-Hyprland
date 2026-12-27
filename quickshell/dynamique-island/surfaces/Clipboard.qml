@@ -20,9 +20,8 @@ PillSurface {
     id: root
 
     mTop: 15
-    // Coins concentriques (22/12/2026) : carte de l'île 22, marge 12, lignes 10, vignettes 5.
-    mLeft: 12
-    mRight: 12
+    mLeft: 17
+    mRight: 17
     mBottom: 14
 
     property string query: ""
@@ -279,16 +278,14 @@ PillSurface {
             // vide tout l'historique. (L'ancien appui maintenu ne réagissait
             // pas à un simple clic.)
             property bool armed: false
-            readonly property real hold: armed ? 1 : 0
-            readonly property bool holding: armed
-            readonly property color tone: armed ? Theme.stateBad : (wipeArea.containsMouse ? Theme.cream : Theme.faint)
+            readonly property color tone: armed ? Theme.stateBad : (wipeArea.containsMouse ? Theme.cream : Theme.subtle)
             Timer { id: disarm; interval: 3000; onTriggered: wipeBtn.armed = false }
 
             Tooltip {
                 s: root.s
                 placement: "below"
                 title: wipeBtn.armed ? "Cliquer encore pour tout vider" : "Vider l'historique"
-                show: wipeArea.containsMouse || wipeBtn.holding
+                show: wipeArea.containsMouse || wipeBtn.armed
             }
 
 
@@ -321,30 +318,6 @@ PillSurface {
         }
     }
 
-    Rectangle {
-        id: divider
-        visible: !root.historyEmpty
-        anchors.top: search.bottom
-        anchors.topMargin: 8 * root.s
-        anchors.left: parent.left
-        anchors.right: parent.right
-        height: 1
-        color: Ui.flat ? "transparent" : Theme.hair
-
-        Rectangle {
-            anchors.top: parent.top
-            anchors.bottom: parent.bottom
-            anchors.right: parent.right
-            width: parent.width * wipeBtn.hold
-            visible: wipeBtn.holding
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: Qt.alpha(Theme.vermLit, 0.15) }
-                GradientStop { position: 1.0; color: Theme.vermLit }
-            }
-        }
-    }
-
     // Historique vide : une vraie carte d'accueil au lieu d'une barre de recherche seule.
     EmptyState {
         visible: root.historyEmpty
@@ -370,8 +343,8 @@ PillSurface {
     ChipBar {
         id: filters
         visible: !root.historyEmpty
-        anchors.top: divider.bottom
-        anchors.topMargin: 7 * root.s
+        anchors.top: search.bottom
+        anchors.topMargin: 8 * root.s
         anchors.left: parent.left
         width: root.previewing ? root.listW : parent.width
         activeCountOnly: root.previewing
@@ -394,12 +367,12 @@ PillSurface {
     ListView {
         id: list
         anchors.top: filters.bottom
-        anchors.topMargin: 6 * root.s
+        anchors.topMargin: 8 * root.s
         anchors.left: parent.left
         width: root.previewing ? root.listW : parent.width
         anchors.bottom: footer.top
         anchors.bottomMargin: 4 * root.s
-        spacing: 2 * root.s
+        spacing: 5 * root.s
         clip: true
         visible: !root.historyEmpty
         boundsBehavior: Flickable.StopAtBounds
@@ -416,8 +389,9 @@ PillSurface {
             readonly property var entry: ri >= 0 ? root.results[ri] : undefined
 
             width: list.width
-            height: isHead ? 26 * root.s : leaving ? 0 : (entry && entry.isImage ? 48 : (mainText.lineCount > 1 ? 42 : 30)) * root.s
-            clip: true
+            height: isHead ? 26 * root.s : leaving ? 0 : (entry && entry.isImage ? 52 : (mainText.lineCount > 1 ? 46 : 36)) * root.s
+            // Coupée seulement quand elle se replie ou pendant l'ondulation : sinon le bord du bas disparaît.
+            clip: leaving || ripple.visible
             Behavior on height { NumberAnimation { duration: Motion.fast; easing.type: Easing.InCubic } }
 
             readonly property bool leaving: entry !== undefined && root.removingId !== "" && entry.id === root.removingId
@@ -462,7 +436,7 @@ PillSurface {
                     id: headPin
                     visible: row.isHead && row.slot.pin === true
                     anchors.left: parent.left
-                    anchors.leftMargin: 9 * root.s
+                    anchors.leftMargin: 2 * root.s
                     anchors.bottom: parent.bottom
                     anchors.bottomMargin: 4 * root.s
                     width: 10 * root.s
@@ -473,26 +447,26 @@ PillSurface {
                 }
                 Text {
                     anchors.left: headPin.visible ? headPin.right : parent.left
-                    anchors.leftMargin: headPin.visible ? 5 * root.s : 9 * root.s
+                    anchors.leftMargin: headPin.visible ? 5 * root.s : 2 * root.s
                     anchors.bottom: parent.bottom
                     anchors.bottomMargin: 3 * root.s
-                    text: row.isHead ? (Ui.material ? row.slot.head.toUpperCase() : row.slot.head) : ""
-                    color: Ui.label3
+                    text: row.isHead ? row.slot.head.toUpperCase() : ""
+                    color: Theme.subtle
                     font.family: Theme.font
-                    font.pixelSize: (Ui.material ? 10 : 11) * root.s
+                    font.pixelSize: 10 * root.s
                     font.weight: Font.DemiBold
-                    font.letterSpacing: (Ui.material ? 0.6 : 0.1) * root.s
+                    font.letterSpacing: 1.4 * root.s
                 }
                 Text {
                     anchors.right: parent.right
-                    anchors.rightMargin: 9 * root.s
+                    anchors.rightMargin: 2 * root.s
                     anchors.bottom: parent.bottom
                     anchors.bottomMargin: 3 * root.s
                     text: row.isHead ? row.slot.n : ""
-                    color: Ui.label3
-                    opacity: 0.8
+                    color: Theme.subtle
                     font.family: Theme.font
-                    font.pixelSize: 10 * root.s
+                    font.pixelSize: 10.5 * root.s
+                    font.weight: Font.Medium
                     font.features: { "tnum": 1 }
                 }
             }
@@ -503,21 +477,20 @@ PillSurface {
                 visible: !row.isHead
                 anchors.fill: parent
 
-                // Éclat de la nouvelle copie, qui s'estompe.
-                Rectangle {
-                    anchors.fill: parent
-                    radius: 10 * root.s
-                    color: Qt.alpha(Theme.vermLit, 0.28)
-                    opacity: row.fresh ? 1 - row.enterT * 0.6 : 0
-                    visible: opacity > 0.01
-                    Behavior on opacity { NumberAnimation { duration: Motion.ms(900); easing.type: Easing.OutQuad } }
-                }
                 SelRow {
-                    exactRadius: 10
                     anchors.fill: parent
                     s: root.s
                     selected: row.selected
                     hovered: rowHover.hovered
+                }
+                // Éclat de la nouvelle copie, qui s'estompe.
+                Rectangle {
+                    anchors.fill: parent
+                    radius: 14 * root.s
+                    color: Qt.alpha(Theme.vermLit, 0.28)
+                    opacity: row.fresh ? 1 - row.enterT * 0.6 : 0
+                    visible: opacity > 0.01
+                    Behavior on opacity { NumberAnimation { duration: Motion.ms(900); easing.type: Easing.OutQuad } }
                 }
 
                 // Ondulation Material à la copie (depuis le point cliqué), en verre le dessin de la tuile fait le travail.
@@ -563,8 +536,8 @@ PillSurface {
 
                 Item {
                     anchors.fill: parent
-                    anchors.leftMargin: 8 * root.s
-                    anchors.rightMargin: 8 * root.s
+                    anchors.leftMargin: 10 * root.s
+                    anchors.rightMargin: 10 * root.s
 
                     Rectangle {
                         id: thumbTile
@@ -572,10 +545,8 @@ PillSurface {
                         visible: row.entry !== undefined && row.entry.isImage
                         width: visible ? 64 * root.s : 0
                         height: 38 * root.s
-                        radius: 5 * root.s
-                        color: Ui.material ? Ui.tonal : Qt.rgba(1, 1, 1, 0.10)
-                        border.width: Ui.material ? 0 : 1
-                        border.color: Qt.rgba(1, 1, 1, 0.16)
+                        radius: 8 * root.s
+                        color: Ui.tileOff
                         clip: true
 
                         Image {
@@ -643,7 +614,7 @@ PillSurface {
                                 : (textBox.isUrl ? root.hostOf(row.entry.preview.trim()) : row.entry.preview)
                             color: row.entry !== undefined && row.entry.isImage
                                 ? (row.selected ? Theme.dim : Theme.faint)
-                                : (row.selected ? Theme.cream : Ui.label2)
+                                : Theme.cream
                             font.family: textBox.isCode ? "monospace" : Theme.font
                             font.pixelSize: (textBox.isCode ? 11 : 11.5) * root.s
                             font.weight: row.selected || textBox.isUrl ? Font.DemiBold : Font.Medium
@@ -659,7 +630,7 @@ PillSurface {
                             anchors.leftMargin: 1 * root.s
                             anchors.right: parent.right
                             text: textBox.isUrl ? row.entry.preview.trim().replace(/^[a-z]+:\/\//i, "").slice(root.hostOf(row.entry.preview.trim()).length) : ""
-                            color: Ui.label3
+                            color: row.selected ? Qt.alpha(Theme.cream, 0.85) : Theme.subtle
                             font.family: Theme.font
                             font.pixelSize: 10.5 * root.s
                             elide: Text.ElideRight
@@ -709,6 +680,7 @@ PillSurface {
                                 s: root.s
                                 icon: "pin"
                                 active: pinned
+                                onAccent: row.selected
                                 tip: pinned ? "Désépingler" : "Épingler"
                                 onClicked: Cliphist.togglePin(row.entry)
                             }
@@ -761,13 +733,6 @@ PillSurface {
         readonly property bool filtered: root.results.length !== root.counts.all
         height: filtered ? 16 * root.s : 0
         visible: filtered
-        Rectangle {
-            anchors.top: parent.top
-            anchors.left: parent.left
-            anchors.right: parent.right
-            height: 1
-            color: Ui.flat ? "transparent" : Theme.hair
-        }
         Text {
             id: footCount
             anchors.left: parent.left
@@ -776,7 +741,7 @@ PillSurface {
             anchors.verticalCenterOffset: 1 * root.s
             text: root.results.length === root.counts.all ? root.counts.all + (root.counts.all > 1 ? " éléments" : " élément")
                 : root.results.length + " sur " + root.counts.all
-            color: Theme.faint
+            color: Theme.subtle
             font.family: Theme.font
             font.pixelSize: 10 * root.s
             font.features: { "tnum": 1 }
@@ -819,10 +784,10 @@ PillSurface {
         anchors.left: list.right
         anchors.leftMargin: 12 * root.s
         anchors.right: parent.right
-        radius: Ui.shape(16) * root.s
-        color: root.pvDanger ? Qt.alpha(Theme.stateBad, 0.10) : (Ui.material ? Ui.tonal : Qt.rgba(1, 1, 1, 0.07))
-        border.width: root.pvDanger || !Ui.material ? 1 : 0
-        border.color: root.pvDanger ? Theme.stateBad : Ui.cardRim
+        radius: 16 * root.s
+        color: root.pvDanger ? Qt.alpha(Theme.stateBad, 0.14) : Ui.tileOff
+        border.width: Ui.flat ? 0 : 1
+        border.color: root.pvDanger ? Theme.stateBad : Ui.tileEdge
         clip: true
         opacity: root.previewing ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Motion.fast } }
@@ -855,11 +820,11 @@ PillSurface {
                     width: parent.width
                     elide: Text.ElideRight
                     text: root.pvDanger ? "COMMANDE DANGEREUSE" : (root.pvKinds[root.pvKind] || root.pvKinds.text)[0]
-                    color: root.pvDanger ? Theme.stateBad : Ui.label3
+                    color: root.pvDanger ? Theme.stateBad : Theme.subtle
                     font.family: Theme.font
                     font.pixelSize: 10 * root.s
                     font.weight: Font.DemiBold
-                    font.letterSpacing: 0.6 * root.s
+                    font.letterSpacing: 1.4 * root.s
                 }
                 Text {
                     readonly property int nw: root.pvText.trim().split(/\s+/).filter(function (w) { return w.length; }).length
@@ -905,16 +870,6 @@ PillSurface {
                 }
             }
         }
-        Rectangle {
-            id: pvSep
-            anchors.top: pvHead.bottom
-            anchors.topMargin: 6 * root.s
-            anchors.left: parent.left
-            anchors.right: parent.right
-            height: 1
-            color: Ui.flat ? "transparent" : Theme.hair
-        }
-
         // ── Actions (en bas) : « Copier » en bouton plein, le reste en retrait
         Column {
             id: pvActions
@@ -1027,8 +982,8 @@ PillSurface {
         // ── Contenu
         Item {
             id: pvBody
-            anchors.top: pvSep.bottom
-            anchors.topMargin: 6 * root.s
+            anchors.top: pvHead.bottom
+            anchors.topMargin: 8 * root.s
             anchors.bottom: pvActions.top
             anchors.bottomMargin: 8 * root.s
             anchors.left: parent.left
