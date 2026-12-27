@@ -31,16 +31,16 @@ local CLS = {
 }
 
 -- Opacités récurrentes : "actif inactif"
-local DIM   = "0.78 0.78"   -- apps secondaires : opaques en Material, 0,78 en verre liquide (réécrit par ui-style.sh ; réglable dans Réglages › Fenêtres). 0,78 garde le texte secondaire à ≥ 3,6:1 même devant du blanc
+local DIM   = "1 1"   -- apps secondaires : opaques en Material, 0,78 en verre liquide (réécrit par ui-style.sh ; réglable dans Réglages › Fenêtres). 0,78 garde le texte secondaire à ≥ 3,6:1 même devant du blanc
 -- Seuil d'alpha au-dessus duquel un pixel de l'île est flouté. Material : 0.99 (surfaces opaques) ; sinon le flou du fond d'écran
 -- s'étalait sur les pixels antialiasés du bord et dessinait un liseré orange tout autour de l'île. Verre liquide : 0.3. Réécrit par ui-style.sh.
-local ILE_ALPHA = 0.3
+local ILE_ALPHA = 0.99
 local SOLID = "1.0 1.0"     -- pas de transparence (saisie, captures, VM)
-local TERM  = "0.95 0.95"
-local WEB   = "0.95 0.95"
+local TERM  = "1 1"
+local WEB   = "1 1"
 -- VSCodium, Firefox, Brave, Thunar et Obsidian : la même transparence (16/12/2026 ; Obsidian depuis le 26/12/2026). Ces applis peignent un fond opaque,
 -- Hyprland dilue toute la fenêtre. Opaque en Material et en plein écran (3e valeur). Réécrit par ui-style.sh.
-local CODEREAD = "0.80 0.80 1.0"
+local CODEREAD = "1.0 1.0 1.0"
 -- Verre liquide : kitty et Thunar gèrent eux-mêmes leur transparence (texte net) : opacité Hyprland à 1.
 -- Réécrites par glass-preset.sh (liquid : "1.0 1.0" ; sinon TERM / DIM).
 local TERMOP = "1.0 1.0"
@@ -73,7 +73,7 @@ hl.window_rule({
 -- Cartes flottantes (Réglages, dialogues, scratchpads) : un peu plus arrondies que les fenêtres tuilées, pour les
 -- distinguer d'un coup d'œil. Déclarée avant toutes les règles « floating(...) » ; le plein écran repasse à 0 plus bas.
 -- 28 px en Material (« extra-large » de Material 3, comme les dialogues Android), 20 en verre liquide : réécrit par ui-style.sh.
-hl.window_rule({ name = "float-arrondi", match = { float = true }, rounding = 24 })
+hl.window_rule({ name = "float-arrondi", match = { float = true }, rounding = 28 })
 
 -- ────────────────────────────────────────────────────────────────
 -- 2. Routage workspaces
