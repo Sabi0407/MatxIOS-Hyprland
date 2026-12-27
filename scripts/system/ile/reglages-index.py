@@ -11,6 +11,9 @@ PAGES = {"Notifications": "ile", "Dock": "ile", "Controle": "ile", "Apparence": 
          "Homelab": "homelab", "Meteo": "meteo", "MultiTap": "applications", "Nettoyage": "maintenance", "Outils": "outils",
          "Profils": "profils", "Raccourcis": "applications", "Reseau": "reseau", "Sauvegarde": "maintenance",
          "Scratchpad": "fenetres", "Son": "son", "AudioApps": "son", "Bureau": "ecrans", "Systeme": "maintenance", "Verrouillage": "verrouillage"}
+# Sous-pages du 26/12/2026 : onglet d'origine → sous-page qui le contient maintenant.
+REMAP = {("ecrans", "presentation"): ("ecrans", "externe"), ("fenetres", "disposition"): ("fenetres", "forme"),
+         ("maintenance", "usb"): ("maintenance", "sauvegardes"), ("maintenance", "github"): ("maintenance", "sauvegardes")}
 STR = r'"((?:[^"\\]|\\.)*)"'
 out = []
 for key, page in PAGES.items():
@@ -24,6 +27,10 @@ for key, page in PAGES.items():
     def flush():
         global row
         if row and row.get("name"):
+            # Onglets fusionnés et pages rangées dans Maintenance (26/12/2026).
+            row["page"], row["tab"] = REMAP.get((row["page"], row["tab"]), (row["page"], row["tab"]))
+            if row["page"] in ("homelab", "outils"): row["page"], row["tab"] = "maintenance", row["page"]
+            if row["page"] == "meteo": row["page"], row["tab"] = "ile", "meteo"   # Météo : onglet de Dynamic Island
             out.append(row)
         row = None
     for i, l in enumerate(lines):
@@ -35,11 +42,11 @@ for key, page in PAGES.items():
                 u = lines[j].strip()
                 m = re.match(r"title: " + STR, u)
                 if m: group = m.group(1)
-                if u.startswith("visible:"):
+                if u.startswith(("visible:", "shown:")):   # « shown: » depuis les sous-pages du 26/12/2026
                     m = re.search(r'tab === "(\w+)"', u)
                     if m: tab = m.group(1)
                     if "showAspect" in u: pg, tab = "ile", "ile"
-                    if "showComport" in u: pg, tab = "ile", "ile"
+                    if 'only === "ile"' in u: pg = "ile"   # Activité, Espaces de travail : sous-pages de Dynamic Island
             if key == "Bureau": pg, tab = "ecrans", "externe"
             if key == "MultiTap":
                 pg, tab = "applications", "liste"
@@ -50,10 +57,10 @@ for key, page in PAGES.items():
             if key == "Apparence" and not tab: tab = "theme"
             if key == "Scratchpad": pg, tab = "fenetres", "scratchpad"
             if key == "Fond": pg, tab = "apparence", "fond"
-            if key == "APropos": pg, tab = "maintenance", "machine"
-            if key == "Son": pg, tab = "son", "son"
+            if key == "APropos": pg, tab = "apropos", ""
+            if key == "Son": pg, tab = "son", tab or "son"   # « test » : sous-page Tester le micro
             if key == "AudioApps": pg, tab = "son", "audioapps"
-            if key == "Notifications": pg, tab = "ile", "notifications"
+            if key == "Notifications": pg = "notifications"   # onglet lu : general, tri, applis
             if key == "Dock": pg, tab = "ile", "dock"
             if key == "Controle": pg, tab = "ile", "controle"
             if key == "Raccourcis" and not tab: tab = "liste"
