@@ -96,8 +96,10 @@ if [ "${1:-}" = "--delete" ]; then shift; suppr=("$@"); fi
 mapfile -d '' fichiers < <(cd "$stage" && find . -type f -print0 | sort -z)
 [ "${#fichiers[@]}" -gt 0 ] || [ "${#suppr[@]}" -gt 0 ] || die "rien à déployer"
 
-# 1. Syntaxe : qmllint (lignes « Error » seulement) sur une copie de l'île où les fichiers préparés remplacent les vrais
-#    (les import relatifs « ../Singletons » doivent se résoudre) ; bash -n / py_compile pour les scripts.
+# 1. Syntaxe : qmllint de Qt 6 (messages « [syntax] » seulement) sur une copie de l'île où les fichiers préparés
+#    remplacent les vrais (les import relatifs « ../Singletons » doivent se résoudre) ; bash -n / py_compile pour les scripts.
+#    Pas le qmllint du PATH : c'est celui de Qt 5, qui ne lit pas « pragma ComponentBehavior » ; et sans terminal, Qt
+#    écrit dans le journal : QT_FORCE_STDERR_LOGGING ramène les messages ici (corrigé le 26/12/2026).
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 for d in "$ILE"/*/; do
     n="$(basename "$d")"
@@ -109,7 +111,7 @@ for f in "${fichiers[@]}"; do
     f="${f#./}"
     case "$f" in
         *.qml) mkdir -p "$tmp/$(dirname "$f")"; rm -f "$tmp/$f"; command cp -f "$stage/$f" "$tmp/$f"
-               out="$(qmllint "$tmp/$f" 2>&1 | grep -E '^Error' || true)"
+               out="$(QT_FORCE_STDERR_LOGGING=1 /usr/lib/qt6/bin/qmllint "$tmp/$f" 2>&1 | grep -F '[syntax]' || true)"
                [ -n "$out" ] && { say "✗ $f"; say "$out"; mauvais=1; } ;;
         *.sh)  bash -n "$stage/$f" 2>/dev/null || { say "✗ $f (syntaxe shell)"; mauvais=1; } ;;
         *.py)  python3 -m py_compile "$stage/$f" 2>/dev/null || { say "✗ $f (syntaxe python)"; mauvais=1; } ;;
