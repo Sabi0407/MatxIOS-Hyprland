@@ -4,19 +4,20 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import Quickshell.Wayland
+import Quickshell.Widgets
 import "../Singletons"
 import "../components"
+import "../lib/bureaux.js" as Bureaux
 
 /**
- * Vue d'ensemble des fenêtres ouvertes, groupées par bureau (+ scratchpads
- * en bas), avec une miniature live par fenêtre (ScreencopyView, capture
- * Wayland directe — aucun screenshot sur disque). Centrée comme NetTestCard
- * (même raison : contenu trop riche pour les surfaces morphant ancrées au
- * pill), défilante puisque le nombre de bureaux/fenêtres est variable.
- *
- * Note test : aucun outil de simulation de clic/glisser n'existe dans cet
- * environnement (pas de ydotool/wtype) — le glisser-déposer plus bas a été
- * relu avec soin mais jamais exercé par un vrai geste de souris.
+ * Vue d'ensemble des bureaux (Super+Alt+Espace, surface de l'île : OverviewSurface.qml). Un mini-écran par bureau, dans l'ordre
+ * des numéros, où chaque fenêtre a sa vraie place et sa vraie taille (miniature en direct, ScreencopyView : rien sur disque),
+ * plus une case « + » pour le premier bureau libre. Les scratchpads affichés à l'écran sont en bas, repliés.
+ *   clic : aller à la fenêtre ou au bureau · glisser : changer de bureau · Maj+clic sur deux fenêtres : les réunir
+ *   icône d'un bureau : changer sa disposition sans y aller
+ *   clavier (relayé par IslandOverlay.qml) : 1 à 9 et 0 = aller au bureau, Maj+chiffre = y envoyer la fenêtre choisie,
+ *   flèches, Entrée, Suppr (fermer)
+ * Les calculs (places, voisines, bureau libre) sont dans lib/bureaux.js.
  */
 Item {
     id: root
@@ -24,49 +25,71 @@ Item {
     property real s: 1
     signal requestClose
 
-    /** Hauteur "naturelle" du contenu (en-tête + file d'attente scrollable +
-     *  marges), INDÉPENDANTE de root.height (anchors.fill plus bas) — lue
-     *  par shell.qml pour donner à overviewCard exactement la hauteur dont
-     *  le contenu a besoin, repliée ou pas, plutôt qu'une carte à taille
-     *  fixe qui laissait un grand vide en dessous une fois les scratchpads
-     *  repliés. 50/16 = mêmes marges que le header/Flickable plus bas.
-     */
-    readonly property real naturalHeight: 46 * root.s + col.implicitHeight + 4 * root.s
-    /** Largeur « naturelle » : le plus grand bureau (ou 2 vignettes au minimum), 6 colonnes au plus ; la carte ne s'étale plus pour rien. */
-    readonly property real naturalWidth: {
-        var mx = 2;
-        for (var i = 0; i < root.wsList.length; i++) {
-            var tls = root.wsList[i].toplevels ? root.wsList[i].toplevels.values : [];
-            mx = Math.max(mx, tls.length);
-        }
-        if (root.scratchpadsOpen) mx = Math.max(mx, root.scratchpadList.length);
-        mx = Math.min(6, mx);
-        return Math.max(360 * root.s, mx * (144 + 10) * root.s - 10 * root.s + 40 * root.s);
-    }
+    /** Largeur de contenu disponible au plus (posée par OverviewSurface) : la grille en dépend, pas de la largeur courante, sinon
+     *  tout se replacerait à chaque image pendant que l'île grandit. */
+    property real maxW: 880 * s
 
-    // Remplit son conteneur (le Loader, lui-même ancré sur overviewCard dans
-    // shell.qml) plutôt que deux largeurs/hauteurs fixes à maintenir en
-    // synchro à la main : redimensionner la carte dans shell.qml suffit
-    // désormais, rien à retoucher ici.
+    // ───────────────────────── Grille de mini-écrans ──────────────────────
+    readonly property real gap: 10 * s
+    readonly property int cellCount: root.wsList.length + (root.freeWs > 0 ? 1 : 0)
+    readonly property int cols: Bureaux.colonnes(root.cellCount)
+    readonly property real cellW: Math.floor(Math.min((root.cols <= 2 ? 320 : root.cols === 3 ? 250 : 205) * root.s,
+        (root.maxW - (root.cols - 1) * root.gap) / root.cols))
+    readonly property real gridW: root.cols * root.cellW + (root.cols - 1) * root.gap
+    /** Taille voulue du contenu (sans les marges de la carte), lue par OverviewSurface. */
+    readonly property real naturalWidth: Math.max(360 * root.s, root.gridW,
+        root.scratchpadsOpen ? Math.min(root.maxW, root.scratchpadList.length * 154 * root.s - 10 * root.s) : 0)
+    readonly property real naturalHeight: col.implicitHeight + 36 * root.s
+
     anchors.fill: parent
 
-    /** Forcer un refresh à l'ouverture : juste après un (re)démarrage de
-     *  Quickshell, Hyprland.workspaces/toplevels restent vides tant qu'aucun
-     *  évènement n'est arrivé par ailleurs (même défaut déjà documenté pour
-     *  focusedMonitor/monitors) — sans ça la vue affichait "Aucune fenêtre
-     *  ouverte" alors que des fenêtres existaient bel et bien.
-     */
-    Component.onCompleted: {
-        if (typeof Hyprland !== "undefined" && Hyprland) {
-            Hyprland.refreshWorkspaces();
-            Hyprland.refreshToplevels();
-        }
+    /** À chaque ouverture (la surface reste chargée un moment après sa fermeture) : Hyprland.workspaces / toplevels et leurs
+     *  positions ne se mettent pas à jour seuls, et le bureau actif a pu changer. */
+    function refresh() {
+        root.chosen = "";
+        root.raised = "";
+        root.layoutMenu = 0;
+        root.previewTl = null;
+        root.previewSourceItem = null;
+        root.tileLinkA = null;
+        root.tileLinkAWsId = -1;
         activeWsProc.running = true;
         hiddenProc.running = true;
+        root.sync();
+    }
+    function sync() {
+        Hyprland.refreshWorkspaces();
+        Hyprland.refreshToplevels();
+    }
+    Component.onCompleted: root.refresh()
+
+    // Une fenêtre ouverte, fermée ou déplacée : positions relues une fois Hyprland posé (rien si la vue est fermée).
+    readonly property var layoutEvents: ({
+        openwindow: true, closewindow: true, movewindowv2: true, changefloatingmode: true, fullscreen: true,
+        workspacev2: true, createworkspacev2: true, destroyworkspacev2: true, moveworkspacev2: true, togglegroup: true
+    })
+    Connections {
+        target: Hyprland
+        enabled: root.visible
+        function onRawEvent(event) {
+            if (!root.layoutEvents[event.name]) return;
+            if (event.name === "workspacev2") activeWsProc.running = true;
+            root.settle();
+        }
+    }
+    function settle() { settleTimer.left = 2; settleTimer.restart(); }
+    Timer {
+        id: settleTimer
+        property int left: 0
+        interval: 120
+        onTriggered: {
+            root.sync();
+            if (--left > 0) restart();
+        }
     }
 
     /** Fenêtres masquées : le bureau que Super+D (ou le verrou) a masqué sur un écran (état de toggle_show_desktop.sh) et les
-     *  scratchpads qui ne sont pas affichés à l'écran n'apparaissent pas dans l'aperçu. Instantané pris à l'ouverture. */
+     *  scratchpads qui ne sont pas affichés à l'écran n'apparaissent pas dans l'aperçu. Relu à chaque ouverture. */
     property var hiddenWs: []
     property var visibleSpecials: []
     property bool hiddenReady: false
@@ -89,13 +112,8 @@ Item {
         }
     }
 
-    /** Bureau actif : PAS HyprlandWorkspace.active/focused (Quickshell), qui
-     *  restent faux après un changement de bureau tant qu'un évènement de
-     *  plus n'a pas forcé un resync — [[Workspaces]] (dots du pill) contourne
-     *  déjà ce même défaut en lisant hyprctl -j directement plutôt que ces
-     *  modèles ; même repli ici. Snapshot pris à l'ouverture (vue ponctuelle,
-     *  pas un dock permanent à tenir à jour en live).
-     */
+    /** Bureau actif : PAS HyprlandWorkspace.active/focused (Quickshell), qui restent faux après un changement de bureau tant qu'un
+     *  évènement de plus n'a pas forcé un resync — même repli que Workspaces.qml. */
     property int activeWsId: -1
     Process {
         id: activeWsProc
@@ -109,30 +127,35 @@ Item {
         }
     }
 
-    /** Seulement les bureaux normaux (id > 0) qui ont au moins une fenêtre :
-     *  un bureau vide n'a rien à montrer, et la liste resterait sinon
-     *  encombrée par 10 bureaux la plupart du temps inoccupés. */
-    readonly property var wsList: {
-        var all = (typeof Hyprland !== "undefined" && Hyprland && Hyprland.workspaces) ? Hyprland.workspaces.values : [];
-        var out = [];
-        for (var i = 0; i < all.length; i++) {
-            var w = all[i];
-            if (!w || w.id === undefined || w.id <= 0)
-                continue;
-            if (root.hiddenWs.indexOf(w.id) >= 0)
-                continue;
-            var tls = w.toplevels ? w.toplevels.values : [];
-            if (tls.length === 0)
-                continue;
-            out.push(w);
-        }
-        // Tri par activité récente (voir WindowActivity) plutôt que par
-        // numéro : le bureau le plus récemment visité remonte en haut, pas
-        // besoin de scroller pour retrouver celui qu'on vient de quitter.
-        // Jamais visité depuis le démarrage de Quickshell (rank 0) ->
-        // toujours en fin de liste, pas de tri aléatoire pour ceux-là.
-        out.sort(function (a, b) { return WindowActivity.wsActivityRank(b.id) - WindowActivity.wsActivityRank(a.id); });
-        return out;
+    readonly property var allWs: Hyprland.workspaces ? Hyprland.workspaces.values : []
+    function countOf(ws) { return ws.toplevels ? ws.toplevels.values.length : 0; }
+
+    /** Bureaux affichés : ceux qui ont une fenêtre, et celui où l'on est même vide. Plus de 900 = bureau de Super+D. */
+    readonly property var wsList: root.allWs.filter(function (w) {
+        return w && w.id > 0 && w.id < 900 && root.hiddenWs.indexOf(w.id) < 0 && (root.countOf(w) > 0 || w.id === root.activeWsId);
+    }).sort(function (a, b) { return a.id - b.id; })
+
+    /** Bureau de la case « + » : le premier libre (ceux que Super+D a masqués comptent comme pris) ; 0 = aucun. */
+    readonly property int freeWs: Bureaux.libre(root.allWs.filter(function (w) { return w && root.countOf(w) > 0; })
+        .map(function (w) { return w.id; }).concat(root.hiddenWs), root.activeWsId, Quickshell.screens.length > 1)
+
+    /** Écran d'un bureau, en coordonnées de Hyprland. */
+    function screenOf(ws) {
+        var name = ws.lastIpcObject ? ws.lastIpcObject.monitor : "";
+        var all = Quickshell.screens, sc = all[0];
+        for (var i = 0; i < all.length; i++) if (all[i].name === name) sc = all[i];
+        return sc ? { x: sc.x, y: sc.y, w: sc.width, h: sc.height } : { x: 0, y: 0, w: 1920, h: 1080 };
+    }
+    function layoutOf(ws) { return (ws.lastIpcObject && ws.lastIpcObject.tiledLayout) || ""; }
+
+    /** Fenêtres d'un bureau sous la forme attendue par Bureaux.placer ; pas encore décrite par Hyprland = plein écran un instant. */
+    function windowsOf(ws, screen) {
+        return (ws.toplevels ? ws.toplevels.values : []).map(function (t) {
+            var o = t.lastIpcObject || {};
+            var at = o.at || [screen.x, screen.y], size = o.size || [screen.w, screen.h];
+            return { id: t.address, x: at[0], y: at[1], w: size[0], h: size[1], floating: o.floating === true,
+                     fullscreen: o.fullscreen > 0, focus: o.focusHistoryID === undefined ? -1 : o.focusHistoryID, group: o.grouped || [] };
+        });
     }
 
     /** Scratchpads (special workspaces dédiés, voir scratchpad-comms.sh) qui
@@ -168,35 +191,20 @@ Item {
      *  compacte à l'ouverture, pas besoin de l'info en permanence. */
     property bool scratchpadsOpen: false
 
+    function fullAddr(addr) { return addr.indexOf("0x") === 0 ? addr : "0x" + addr; }   // HyprlandToplevel.address n'a pas le 0x
+
     function focusToplevel(addr) {
-        // Même forme que minimizeWindow/restoreWindow dans shell.qml : passée
-        // telle quelle (pas enrobée dans un hl.dispatch(...) en plus), c'est
-        // la syntaxe qui marche réellement avec Hyprland.dispatch() — l'avoir
-        // enrobée une première fois ici ne faisait rien cliquer nulle part.
-        // HyprlandToplevel.address ne porte PAS le préfixe "0x" (contrairement
-        // à hyprctl -j) : confirmé en vrai via le log ("window not found" sur
-        // une adresse sans 0x) — il faut le rajouter à la main.
-        var full = addr.indexOf("0x") === 0 ? addr : "0x" + addr;
-        if (typeof Hyprland !== "undefined" && Hyprland)
-            Hyprland.dispatch("hl.dsp.focus({ window = 'address:" + full + "' })");
+        Hyprland.dispatch("hl.dsp.focus({ window = 'address:" + root.fullAddr(addr) + "' })");
         root.requestClose();
     }
-
-    /** Cliquer l'en-tête d'un bureau (pas forcément une vignette précise) y
-     *  bascule directement — pratique pour un bureau qu'on veut juste
-     *  retrouver, même sans viser une fenêtre en particulier. */
     function focusWorkspace(id) {
-        if (typeof Hyprland !== "undefined" && Hyprland)
-            Hyprland.dispatch("hl.dsp.focus({ workspace = " + id + " })");
+        Hyprland.dispatch("hl.dsp.focus({ workspace = " + id + " })");
         root.requestClose();
     }
 
-    /** Même bascule que le clavier (Mod+Alt+<touche>) / scratchpad-comms.sh,
-     *  rejouée en Lua direct — deux instructions comme côté bash
-     *  (toggle_special() y fait pareil : "local d = ...; hl.dispatch(d)"). */
+    /** Même bascule que le clavier (Mod+Alt+<touche>) / scratchpad-comms.sh, rejouée en Lua direct. */
     function toggleScratchpad(name) {
-        if (typeof Hyprland !== "undefined" && Hyprland)
-            Hyprland.dispatch("local d = hl.dsp.workspace.toggle_special('" + name + "'); hl.dispatch(d)");
+        Hyprland.dispatch("local d = hl.dsp.workspace.toggle_special('" + name + "'); hl.dispatch(d)");
         root.requestClose();
     }
 
@@ -205,24 +213,36 @@ Item {
             tl.wayland.close();
     }
 
+    /** Envoie une fenêtre sur un autre bureau sans y aller : la vue reste ouverte. */
+    function send(tl, from, to) {
+        if (!tl || to <= 0 || from === to) return;
+        Hyprland.dispatch("hl.dsp.window.move({ workspace = " + to + ", follow = false, window = 'address:" + root.fullAddr(tl.address) + "' })");
+        root.chosen = tl.address;
+        root.settle();
+    }
+
+    // ───────────────────────── Disposition d'un bureau ────────────────────
+    /** Bureau dont le choix de disposition est ouvert (icône de son en-tête) ; 0 = aucun. */
+    property int layoutMenu: 0
+    function setLayout(ws, key) {
+        Dispositions.applyTo(key, ws);
+        root.layoutMenu = 0;
+        root.settle();
+    }
+    /** Échap : referme d'abord le choix de disposition. Vrai s'il y avait quelque chose à refermer. */
+    function cancel() {
+        if (root.layoutMenu === 0) return false;
+        root.layoutMenu = 0;
+        return true;
+    }
+
     // ───────────────────────── Tuilage à deux (Maj+clic) ──────────────────
-    // Maj+clic sur une première vignette la retient (badge distinct, voir
-    // WindowTile.isPendingLink) ; Maj+clic sur une deuxième déplace celle-ci
-    // sur le bureau de la première et bascule dessus — Hyprland tuile les
-    // deux automatiquement si elles sont toutes deux en mode tuilé (pas de
-    // dispatch dédié "tuiler ces deux fenêtres", l'effet vient juste de les
-    // réunir sur le même bureau). Resélectionner la même vignette annule.
+    // Maj+clic sur une première vignette la retient ; sur une deuxième : celle-ci rejoint le bureau de la première, et on y va.
+    // Resélectionner la même vignette annule.
     property var tileLinkA: null
     property int tileLinkAWsId: -1
 
     function pickForTiling(tl, wsId) {
-        if (!tl)
-            return;
-        if (root.tileLinkA === tl) {
-            root.tileLinkA = null;
-            root.tileLinkAWsId = -1;
-            return;
-        }
         if (root.tileLinkA === null) {
             root.tileLinkA = tl;
             root.tileLinkAWsId = wsId;
@@ -231,46 +251,37 @@ Item {
         var a = root.tileLinkA, wsIdA = root.tileLinkAWsId;
         root.tileLinkA = null;
         root.tileLinkAWsId = -1;
-        if (typeof Hyprland === "undefined" || !Hyprland || wsIdA <= 0)
-            return;
-        var addrB = tl.address.indexOf("0x") === 0 ? tl.address : "0x" + tl.address;
-        Hyprland.dispatch("hl.dsp.window.move({ workspace = " + wsIdA + ", window = 'address:" + addrB + "' })");
+        if (a === tl || wsIdA <= 0) return;
+        root.send(tl, wsId, wsIdA);
         root.focusWorkspace(wsIdA);
     }
 
     // ───────────────────────── Navigation clavier ─────────────────────────
-    // Une seule liste à plat (bureaux dans l'ordre affiché, puis scratchpads)
-    // plutôt qu'une grille 2D par bureau : tous les bureaux et la section
-    // scratchpads partagent la même largeur (flick.width) et la même taille
-    // de vignette, donc le même nombre de colonnes par ligne (colsPerRow) —
-    // Haut/Bas peut donc traiter l'ensemble comme une seule grille continue
-    // (±colsPerRow), quitte à traverser occasionnellement une limite de
-    // section, sans rien recalculer par bureau.
+    /** Fenêtres accessibles au clavier : les bureaux, puis les scratchpads s'ils sont dépliés. */
     readonly property var allTiles: {
         var out = [];
-        for (var i = 0; i < root.wsList.length; i++) {
-            var tls = root.wsList[i].toplevels ? root.wsList[i].toplevels.values : [];
-            for (var j = 0; j < tls.length; j++)
-                out.push({ tl: tls[j], isScratchpad: false, scratchKey: "" });
-        }
-        // Repliés (scratchpadsOpen=false) : exclus de la navigation clavier,
-        // sinon le curseur pourrait sélectionner une vignette invisible.
+        root.wsList.forEach(function (w) {
+            (w.toplevels ? w.toplevels.values : []).forEach(function (t) { out.push({ tl: t, wsId: w.id, scratchKey: "" }); });
+        });
         if (root.scratchpadsOpen)
-            for (var k = 0; k < root.scratchpadList.length; k++)
-                out.push({ tl: root.scratchpadList[k].tl, isScratchpad: true, scratchKey: root.scratchpadList[k].key });
+            root.scratchpadList.forEach(function (p) { out.push({ tl: p.tl, wsId: -1, scratchKey: p.key }); });
         return out;
     }
-    readonly property int colsPerRow: Math.max(1, Math.floor((flick.width + 10 * root.s) / (144 * root.s + 10 * root.s)))
-    property int selectedIndex: -1
-    readonly property var selectedTl: (root.selectedIndex >= 0 && root.selectedIndex < root.allTiles.length)
-        ? root.allTiles[root.selectedIndex].tl : null
-    // Pas dans Component.onCompleted (déjà pris par le refresh ci-dessus,
-    // et de toute façon allTiles est encore vide à ce moment précis tant
-    // que Hyprland.workspaces/toplevels n'ont pas fini leur résync async,
-    // voir le commentaire plus haut) : réagit à CHAQUE recalcul d'allTiles
-    // jusqu'à ce qu'une vraie sélection existe, ce qui couvre nativement
-    // le délai de résync sans rien dupliquer.
-    onAllTilesChanged: if (root.selectedIndex < 0 && root.allTiles.length > 0) root.selectedIndex = 0
+    /** Fenêtre choisie (flèches ou souris) ; sans choix, ou si elle a disparu, la plus récemment utilisée. */
+    property string chosen: ""
+    readonly property var selected: {
+        var best = null, rank = Infinity;
+        for (var i = 0; i < root.allTiles.length; i++) {
+            var t = root.allTiles[i], o = t.tl.lastIpcObject;
+            if (t.tl.address === root.chosen) return t;
+            var r = t.wsId > 0 && o && o.focusHistoryID >= 0 ? o.focusHistoryID : 1000;
+            if (r < rank) { rank = r; best = t; }
+        }
+        return best;
+    }
+    /** Fenêtre d'une pile ramenée devant par le clavier (jamais par la souris : la pile bougerait sous le pointeur). */
+    property string raised: ""
+    property var tileItems: ({})
 
     /** Garde la vignette sélectionnée visible pendant qu'on navigue — sans
      *  ça, Haut/Bas pouvait déplacer la sélection hors de la zone visible du
@@ -285,68 +296,47 @@ Item {
     }
 
     function activateSelected() {
-        if (root.selectedIndex < 0 || root.selectedIndex >= root.allTiles.length)
-            return;
-        var t = root.allTiles[root.selectedIndex];
-        if (t.isScratchpad)
-            root.toggleScratchpad(t.scratchKey);
-        else
-            root.focusToplevel(t.tl.address);
+        if (!root.selected) return;
+        if (root.selected.wsId < 0) root.toggleScratchpad(root.selected.scratchKey);
+        else root.focusToplevel(root.selected.tl.address);
     }
-
     function closeSelectedTile() {
-        if (root.selectedIndex >= 0 && root.selectedIndex < root.allTiles.length)
-            root.closeToplevel(root.allTiles[root.selectedIndex].tl);
+        if (root.selected) root.closeToplevel(root.selected.tl);
     }
-
-    /** moveSelection(dx, dy) : dx=±1 pour Gauche/Droite, dy=±1 pour Haut/Bas
-     *  (±colsPerRow en interne). Appelé depuis shell.qml — PAS de
-     *  Keys.onPressed ici : focusScope.forceActiveFocus() (shell.qml) ne
-     *  fait gagner l'activeFocus qu'à focusScope lui-même, jamais à cet item
-     *  chargé dynamiquement par le Loader, même avec `focus: true` posé ici
-     *  (vérifié empiriquement : activeFocus reste faux après ouverture,
-     *  Keys.onPressed ici ne se déclenche jamais). focusScope porte déjà son
-     *  propre Keys.onPressed, qui gère pareillement 1-9 pour cette même vue
-     *  — mêmes raisons, même mécanisme, juste étendu aux flèches/Entrée/Suppr
-     *  en appelant ces fonctions sur overviewLoader.item. */
+    /** Maj+chiffre : envoie la fenêtre choisie (pas les scratchpads, qui ont leur propre bureau). */
+    function sendSelected(n) {
+        if (root.selected && root.selected.wsId > 0) root.send(root.selected.tl, root.selected.wsId, n);
+    }
+    /** dx = ±1 pour Gauche / Droite, dy = ±1 pour Haut / Bas : la fenêtre la plus proche de ce côté, d'un mini-écran à l'autre. */
     function moveSelection(dx, dy) {
-        var n = root.allTiles.length;
-        if (n === 0)
-            return;
-        if (root.selectedIndex < 0) {
-            root.selectedIndex = 0;
-            return;
-        }
-        if (dx !== 0)
-            root.selectedIndex = Math.max(0, Math.min(n - 1, root.selectedIndex + dx));
-        if (dy !== 0)
-            root.selectedIndex = Math.max(0, Math.min(n - 1, root.selectedIndex + dy * root.colsPerRow));
+        if (!root.selected) return;
+        var pts = [];
+        root.allTiles.forEach(function (t) {
+            var it = root.tileItems[t.tl.address];
+            if (!it) return;
+            var p = it.mapToItem(col, it.width / 2, it.height / 2);
+            pts.push({ id: t.tl.address, x: p.x, y: p.y });
+        });
+        root.chosen = Bureaux.voisine(pts, root.selected.tl.address, dx, dy);
+        root.raised = root.chosen;
     }
 
     // ───────────────────────── Glisser-déposer entre bureaux ─────────────
-    // drag.target natif de MouseArea (pas de calcul de seuil/delta à la
-    // main) sur un ghost léger hors Flow/Column (dragGhost, root-level) :
-    // Qt gère lui-même le suivi du curseur et la distinction clic/glisser
-    // (drag.threshold), bien plus fiable qu'un recalcul manuel — surtout
-    // vu qu'aucun outil ne permet de simuler un vrai glisser ici pour
-    // vérifier une version maison. La vignette d'origine ne bouge pas :
-    // seul l'id du bureau visé change de surbrillance pendant le glisser.
+    // drag.target de MouseArea sur un fantôme hors de la grille (dragGhost) : Qt suit le pointeur et distingue clic et glisser.
+    // La vignette d'origine ne bouge pas, seul le bureau visé s'allume.
     property bool dragActive: false
     property string dragLabel: ""
     property int dropTargetWsId: -1
-    property var wsHeaderItems: ({})
+    property var cellItems: ({})
 
     function wsIdAtPoint(x, y) {
-        var keys = Object.keys(root.wsHeaderItems);
-        for (var i = 0; i < keys.length; i++) {
-            var item = root.wsHeaderItems[keys[i]];
-            if (!item)
-                continue;
+        function inside(item) {
             var p = item.mapToItem(root, 0, 0);
-            if (x >= p.x && x <= p.x + item.width && y >= p.y && y <= p.y + item.height)
-                return parseInt(keys[i]);
+            return x >= p.x && x <= p.x + item.width && y >= p.y && y <= p.y + item.height;
         }
-        return -1;
+        for (var k in root.cellItems)
+            if (root.cellItems[k] && inside(root.cellItems[k])) return parseInt(k);
+        return newCell.visible && inside(newCell) ? root.freeWs : -1;
     }
 
     // ───────────────────────── Aperçu agrandi au survol ───────────────────
@@ -372,31 +362,27 @@ Item {
                 font.family: Theme.font
                 font.pixelSize: 10 * root.s
                 font.weight: Font.DemiBold
-                font.capitalization: Font.AllUppercase
                 font.letterSpacing: 1.4 * root.s
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                text: "· " + root.wsList.length + (root.wsList.length > 1 ? " bureaux" : " bureau") + " · " + (function () {
-                    var n = 0;
-                    for (var i = 0; i < root.wsList.length; i++) n += root.wsList[i].toplevels ? root.wsList[i].toplevels.values.length : 0;
-                    return n + (n > 1 ? " fenêtres" : " fenêtre");
-                })()
+                readonly property int n: root.wsList.reduce(function (t, w) { return t + root.countOf(w); }, 0)
+                text: "· " + root.wsList.length + (root.wsList.length > 1 ? " bureaux" : " bureau") + " · " + n + (n > 1 ? " fenêtres" : " fenêtre")
                 color: Theme.faint
                 font.family: Theme.font
                 font.pixelSize: 10 * root.s
             }
         }
-
-    }
-
-    Text {
-        anchors.centerIn: parent
-        visible: root.wsList.length === 0 && root.scratchpadList.length === 0
-        text: "Aucune fenêtre ouverte"
-        color: Theme.faint
-        font.family: Theme.font
-        font.pixelSize: 12 * root.s
+        /** Les deux gestes au clavier que rien d'autre ne montre. */
+        Text {
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            visible: root.naturalWidth >= 480 * root.s
+            text: "Chiffre : y aller  ·  Maj + chiffre : envoyer la fenêtre"
+            color: Theme.faint
+            font.family: Theme.font
+            font.pixelSize: 10 * root.s
+        }
     }
 
     Flickable {
@@ -416,100 +402,55 @@ Item {
 
         Column {
             id: col
-            width: flick.width
+            x: (flick.width - width) / 2
+            width: root.naturalWidth
             spacing: 14 * root.s
 
-            Repeater {
-                model: root.wsList
+            Grid {
+                anchors.horizontalCenter: parent.horizontalCenter
+                columns: root.cols
+                spacing: root.gap
 
-                Item {
-                    id: wsItem
-                    required property var modelData
-                    readonly property var ws: wsItem.modelData
-                    readonly property bool isActive: wsItem.ws.id === root.activeWsId
-                    width: col.width
-                    height: wsCol.implicitHeight + 18 * root.s
+                Repeater {
+                    model: ScriptModel { values: root.wsList }
 
-                    Component.onCompleted: root.wsHeaderItems[wsItem.ws.id] = wsItem
-                    Component.onDestruction: if (root.wsHeaderItems[wsItem.ws.id] === wsItem) delete root.wsHeaderItems[wsItem.ws.id]
+                    WsCell {}
+                }
 
-                    Rectangle {
-                        anchors.fill: parent
-                        radius: Ui.shape(14) * root.s
-                        color: Qt.alpha(Theme.cream, wsItem.isActive ? 0.055 : 0.028)
-                        border.width: 1
-                        border.color: wsItem.isActive ? Qt.alpha(Theme.vermLit, 0.38) : Qt.alpha(Theme.cream, 0.07)
-                        Behavior on color { ColorAnimation { duration: Motion.fast } }
-                    }
-
-                    /** Cible de dépôt pendant un glisser — seul cas qui mérite
-                     *  un repère de fond : le bureau actif se lit déjà au
-                     *  point/texte en gras ci-dessous, pas besoin d'un bandeau
-                     *  en plus (voir [[Workspaces]], mêmes dots du pill, sans
-                     *  fond coloré). Lavis discret plutôt qu'un aplat plein. */
-                    Rectangle {
-                        anchors.fill: parent
-                        visible: root.dropTargetWsId === wsItem.ws.id
-                        radius: Ui.shape(14) * root.s
-                        color: Qt.alpha(Theme.vermLit, 0.08)
-                        border.width: 1
-                        border.color: Qt.alpha(Theme.vermLit, 0.4)
-                    }
+                /** Case « + » : premier bureau libre, cible de dépôt et clic pour y aller. */
+                CellFrame {
+                    id: newCell
+                    visible: root.freeWs > 0
+                    height: root.cellHeight(root.wsList.length > 0 ? root.screenOf(root.wsList[root.wsList.length - 1]) : { w: 16, h: 9 })
+                    dropping: root.dropTargetWsId === root.freeWs
+                    hovered: newArea.containsMouse
 
                     Column {
-                        id: wsCol
+                        anchors.centerIn: parent
+                        spacing: 6 * root.s
+                        GlyphIcon {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: 20 * root.s
+                            height: 20 * root.s
+                            name: "plus"
+                            color: newCell.dropping || newArea.containsMouse ? Theme.cream : Theme.faint
+                            stroke: 1.8
+                        }
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: "Bureau " + root.freeWs
+                            color: newCell.dropping || newArea.containsMouse ? Theme.cream : Theme.faint
+                            font.family: Theme.font
+                            font.pixelSize: 10.5 * root.s
+                            font.weight: Font.Medium
+                        }
+                    }
+                    MouseArea {
+                        id: newArea
                         anchors.fill: parent
-                        anchors.margins: 9 * root.s
-                        spacing: 8 * root.s
-
-                        Item {
-                            width: parent.width
-                            height: wsHeaderRow.implicitHeight
-
-                            Row {
-                                id: wsHeaderRow
-                                spacing: 8 * root.s
-
-                                Rectangle {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: 7 * root.s
-                                    height: 7 * root.s
-                                    radius: width / 2
-                                    color: wsItem.isActive ? Theme.vermLit : Theme.faint
-                                }
-                                // Le compte de fenêtres ("· N fenêtre(s)") a
-                                // été retiré : déjà visible d'un coup d'oeil
-                                // en comptant les vignettes juste en dessous,
-                                // pur doublon textuel.
-                                Text {
-                                    text: "Bureau " + wsItem.ws.id + (wsItem.ws.name && wsItem.ws.name !== String(wsItem.ws.id) ? " · " + wsItem.ws.name : "")
-                                    color: (wsHeaderArea.containsMouse || wsItem.isActive) ? Theme.cream : Theme.subtle
-                                    font.family: Theme.font
-                                    font.weight: Font.DemiBold
-                                    font.pixelSize: 11.5 * root.s
-                                }
-                            }
-
-                            MouseArea {
-                                id: wsHeaderArea
-                                anchors.fill: wsHeaderRow
-                                anchors.margins: -4 * root.s
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.focusWorkspace(wsItem.ws.id)
-                            }
-                        }
-
-                        Flow {
-                            width: parent.width
-                            spacing: 10 * root.s
-
-                            Repeater {
-                                model: wsItem.ws.toplevels ? wsItem.ws.toplevels.values : []
-
-                                WindowTile { s: root.s; wsId: wsItem.ws.id }
-                            }
-                        }
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.focusWorkspace(root.freeWs)
                     }
                 }
             }
@@ -615,81 +556,289 @@ Item {
         }
     }
 
-    /** Vignette réutilisée pour les bureaux normaux ET les scratchpads :
-     *  modelData est soit un HyprlandToplevel direct (bureaux), soit un
-     *  {key,label,tl} (scratchpads) — tl résout vers le même type dans les
-     *  deux cas, isScratchpad ne change que le clic et le petit badge cadenas. */
+    readonly property real cellPad: 8 * s
+    readonly property real cellHead: 24 * s
+    function cellHeight(screen) { return Math.round((root.cellW - 2 * root.cellPad) * screen.h / screen.w + root.cellHead + 2 * root.cellPad); }
+
+    /** Fond d'une case : bureau actif, survol et cible de dépôt. */
+    component CellFrame: Item {
+        id: frame
+        property bool current: false
+        property bool dropping: false
+        property bool hovered: false
+        width: root.cellW
+        Rectangle {
+            anchors.fill: parent
+            radius: Ui.shape(14) * root.s
+            color: frame.dropping ? Qt.alpha(Theme.vermLit, 0.12) : Qt.alpha(Theme.cream, frame.current ? 0.055 : (frame.hovered ? 0.05 : 0.028))
+            border.width: 1
+            border.color: frame.dropping ? Qt.alpha(Theme.vermLit, 0.6) : (frame.current ? Qt.alpha(Theme.vermLit, 0.38) : Qt.alpha(Theme.cream, 0.07))
+            Behavior on color { ColorAnimation { duration: Motion.fast } }
+            Behavior on border.color { ColorAnimation { duration: Motion.fast } }
+        }
+    }
+
+    /** Un bureau : en-tête (numéro, disposition) et mini-écran. */
+    component WsCell: CellFrame {
+        id: cell
+        required property var modelData
+        readonly property var ws: cell.modelData
+        readonly property int wsId: cell.ws.id
+        readonly property var screen: root.screenOf(cell.ws)
+        readonly property string layout: root.layoutOf(cell.ws)
+        readonly property var layoutItem: Dispositions.itemOf(cell.layout)
+        readonly property bool menuOpen: root.layoutMenu === cell.wsId
+        readonly property var plan: Bureaux.placer(root.windowsOf(cell.ws, cell.screen), cell.screen, mini.width, mini.height,
+            cell.layout === "scrolling", 9 * root.s)
+
+        height: root.cellHeight(cell.screen)
+        current: cell.wsId === root.activeWsId
+        dropping: root.dropTargetWsId === cell.wsId
+        hovered: goArea.containsMouse || headArea.containsMouse
+
+        Component.onCompleted: root.cellItems[cell.wsId] = cell
+        Component.onDestruction: if (root.cellItems[cell.wsId] === cell) delete root.cellItems[cell.wsId]
+
+        MouseArea {
+            id: headArea
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            height: root.cellPad + root.cellHead
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: root.focusWorkspace(cell.wsId)
+        }
+        Row {
+            x: root.cellPad + 2 * root.s
+            y: root.cellPad
+            height: root.cellHead - 6 * root.s
+            spacing: 7 * root.s
+            Rectangle {
+                anchors.verticalCenter: parent.verticalCenter
+                width: 7 * root.s
+                height: 7 * root.s
+                radius: width / 2
+                color: cell.current ? Theme.vermLit : Theme.faint
+            }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: "Bureau " + cell.wsId + (cell.ws.name && cell.ws.name !== String(cell.wsId) ? " · " + cell.ws.name : "")
+                color: (headArea.containsMouse || cell.current) ? Theme.cream : Theme.subtle
+                font.family: Theme.font
+                font.weight: Font.DemiBold
+                font.pixelSize: 11.5 * root.s
+            }
+        }
+
+        /** Disposition du bureau : l'icône ouvre les cinq choix par-dessus le mini-écran, le nom s'écrit à côté. */
+        Text {
+            anchors.right: layoutBtn.left
+            anchors.rightMargin: 5 * root.s
+            anchors.verticalCenter: layoutBtn.verticalCenter
+            readonly property var shown: cell.menuOpen && menu.hoveredItem ? menu.hoveredItem : cell.layoutItem
+            visible: (cell.menuOpen || layoutArea.containsMouse) && shown !== null
+            text: shown ? shown.label : ""
+            color: Theme.subtle
+            font.family: Theme.font
+            font.pixelSize: 10 * root.s
+        }
+        Rectangle {
+            id: layoutBtn
+            visible: cell.layout.length > 0
+            anchors.right: parent.right
+            anchors.rightMargin: root.cellPad
+            y: root.cellPad - 2 * root.s
+            width: 24 * root.s
+            height: 22 * root.s
+            radius: 7 * root.s
+            color: cell.menuOpen || layoutArea.containsMouse ? Ui.tonalHover : "transparent"
+            Behavior on color { ColorAnimation { duration: Motion.fast } }
+            GlyphIcon {
+                anchors.centerIn: parent
+                width: 14 * root.s
+                height: 14 * root.s
+                name: cell.layoutItem ? cell.layoutItem.glyph : "layers"
+                color: cell.menuOpen || layoutArea.containsMouse ? Theme.cream : Theme.subtle
+                stroke: 1.8
+            }
+            MouseArea {
+                id: layoutArea
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.layoutMenu = cell.menuOpen ? 0 : cell.wsId
+            }
+        }
+
+        Rectangle {
+            id: mini
+            x: root.cellPad
+            y: root.cellPad + root.cellHead
+            width: cell.width - 2 * root.cellPad
+            height: cell.height - y - root.cellPad
+            radius: Ui.shape(8) * root.s
+            color: Ui.field
+            clip: true
+
+            MouseArea {
+                id: goArea
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.focusWorkspace(cell.wsId)
+            }
+            Text {
+                anchors.centerIn: parent
+                visible: root.countOf(cell.ws) === 0
+                text: "Vide"
+                color: Theme.faint
+                font.family: Theme.font
+                font.pixelSize: 10.5 * root.s
+            }
+
+            Repeater {
+                model: ScriptModel { values: cell.ws.toplevels ? cell.ws.toplevels.values : [] }
+
+                WindowTile {
+                    id: win
+                    readonly property var r: cell.plan.rects[win.addr] || { x: 0, y: 0, w: mini.width, h: mini.height, z: 0, fond: 0 }
+                    s: root.s
+                    wsId: cell.wsId
+                    x: r.x
+                    y: r.y
+                    z: root.raised === win.addr ? 2900 : r.z
+                    width: r.w
+                    height: r.h
+                    behind: r.fond > 0 && root.raised !== win.addr
+                }
+            }
+
+            /** Défilant : partie du ruban visible à l'écran. */
+            Rectangle {
+                visible: cell.plan.cadre !== null
+                x: cell.plan.cadre ? cell.plan.cadre.x : 0
+                y: cell.plan.cadre ? cell.plan.cadre.y : 0
+                width: cell.plan.cadre ? cell.plan.cadre.w : 0
+                height: cell.plan.cadre ? cell.plan.cadre.h : 0
+                z: 3000
+                radius: 5 * root.s
+                color: "transparent"
+                border.width: 1.5
+                border.color: Qt.alpha(Theme.cream, 0.55)
+            }
+
+            Rectangle {
+                id: menu
+                property var hoveredItem: null
+                visible: cell.menuOpen
+                onVisibleChanged: if (!visible) hoveredItem = null
+                z: 4000
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.margins: 5 * root.s
+                width: choices.width + 8 * root.s
+                height: choices.height + 8 * root.s
+                radius: 11 * root.s
+                color: Ui.popup
+                border.width: 1
+                border.color: Qt.alpha(Theme.cream, 0.14)
+                MouseArea { anchors.fill: parent }
+                Row {
+                    id: choices
+                    anchors.centerIn: parent
+                    spacing: 2 * root.s
+                    Repeater {
+                        model: Dispositions.list
+                        delegate: Rectangle {
+                            id: choice
+                            required property var modelData
+                            readonly property bool on: choice.modelData.key === cell.layout
+                            width: 29 * root.s
+                            height: 26 * root.s
+                            radius: 8 * root.s
+                            color: choiceArea.containsMouse ? Ui.tonalHover : "transparent"
+                            GlyphIcon {
+                                anchors.centerIn: parent
+                                width: 16 * root.s
+                                height: 16 * root.s
+                                name: choice.modelData.glyph
+                                color: choice.on ? Theme.vermLit : Theme.cream
+                                stroke: 1.8
+                            }
+                            MouseArea {
+                                id: choiceArea
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onEntered: menu.hoveredItem = choice.modelData
+                                onExited: if (menu.hoveredItem === choice.modelData) menu.hoveredItem = null
+                                onClicked: root.setLayout(cell.wsId, choice.modelData.key)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /** Vignette d'une fenêtre, dans un mini-écran (taille réelle réduite) ou parmi les scratchpads (taille fixe). modelData est un
+     *  HyprlandToplevel, ou { key, label, tl } pour un scratchpad. */
     component WindowTile: Rectangle {
         id: tile
         required property var modelData
         property real s: 1
         property bool isScratchpad: false
-        // Bureau d'appartenance (voir root.pickForTiling) : connu seulement
-        // pour les vignettes de bureau normal, instancié explicitement au
-        // Repeater plus bas — -1 pour les scratchpads (vivent dans leur
-        // propre bureau spécial, le tuilage Maj+clic ne leur est pas proposé).
         property int wsId: -1
+        /** Cachée derrière une autre (pile) : seul son bord dépasse, sans icône ni croix. */
+        property bool behind: false
         readonly property var tl: tile.isScratchpad ? tile.modelData.tl : tile.modelData
         readonly property string scratchKey: tile.isScratchpad ? tile.modelData.key : ""
-        readonly property string appClass: tile.tl.lastIpcObject ? (tile.tl.lastIpcObject.class || "") : ""
-        readonly property string label: tile.isScratchpad ? tile.modelData.label : (tile.tl.title.length > 0 ? tile.tl.title : tile.appClass)
-        // Curseur clavier (voir root.allTiles/selectedTl) : comparaison par
-        // identité d'objet, pas par index — évite de recalculer un offset
-        // par section (bureau vs scratchpads) pour chaque vignette.
-        readonly property bool isSelected: root.selectedTl !== null && root.selectedTl === tile.tl
+        /** Adresse gardée : une fenêtre qui se ferme disparaît (tl nul) un instant avant sa vignette. */
+        property string addr: ""
+        readonly property string appClass: tile.tl && tile.tl.lastIpcObject ? (tile.tl.lastIpcObject.class || "") : ""
+        readonly property string label: tile.isScratchpad ? tile.modelData.label : (tile.tl && tile.tl.title.length > 0 ? tile.tl.title : tile.appClass)
+        readonly property bool isSelected: tile.tl !== null && root.selected !== null && root.selected.tl === tile.tl
         onIsSelectedChanged: if (tile.isSelected) root.ensureTileVisible(tile)
         // Maj+clic en attente d'une deuxième vignette (voir root.pickForTiling).
-        readonly property bool isPendingLink: !tile.isScratchpad && root.tileLinkA === tile.tl
+        readonly property bool isPendingLink: !tile.isScratchpad && tile.tl !== null && root.tileLinkA === tile.tl
+        /** Trop petite pour un titre : l'icône seule, au centre. */
+        readonly property bool tiny: tile.width < 74 * tile.s || tile.height < 48 * tile.s
 
         width: 144 * tile.s
         height: 94 * tile.s
-        radius: 12 * tile.s
-        scale: tileArea.containsMouse ? 1.02 : 1
+        radius: Math.min(tile.isScratchpad ? 12 : 7, tile.height / tile.s / 4) * tile.s
         color: Theme.tileBg
-        // Discret par défaut (Theme.border, comme toute autre carte) : le
-        // survol éclaircit juste vers le neutre (même convention que les
-        // lignes de réglages — Theme.cream, pas l'accent), l'accent n'est
-        // réservé qu'à la fenêtre réellement active (état, pas interaction).
-        // Le curseur clavier (isSelected) passe devant les deux : c'est ce
-        // que Entrée/Suppr vont réellement affecter, ça doit se voir en
-        // priorité sur tout le reste. isPendingLink (Maj+clic en attente)
-        // passe devant tout le reste : état temporaire rare, doit sauter
-        // aux yeux pour ne pas oublier quelle vignette est en attente.
-        border.width: tile.isPendingLink || tile.isSelected ? 2 : (tile.tl.activated ? 1.5 : 1)
-        border.color: tile.isPendingLink ? Theme.onGlow
-            : tile.isSelected ? Theme.cream
-            : (tile.tl.activated ? Qt.alpha(Theme.vermLit, 0.55) : (tileArea.containsMouse ? Qt.alpha(Theme.cream, 0.3) : Theme.border))
-        clip: true
 
-        Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Motion.easeStandard } }
-        Behavior on border.color { ColorAnimation { duration: Motion.fast } }
+        Component.onCompleted: { tile.addr = tile.tl.address; root.tileItems[tile.addr] = tile; }
+        Component.onDestruction: if (root.tileItems[tile.addr] === tile) delete root.tileItems[tile.addr]
 
-        ScreencopyView {
-            id: shot
+        // Une fenêtre qui change de place glisse ; à l'ouverture de la vue, elle est posée directement.
+        property bool settled: false
+        Timer { running: true; interval: 350; onTriggered: tile.settled = true }
+        Behavior on x { enabled: tile.settled && !tile.isScratchpad; NumberAnimation { duration: Motion.ms(180); easing.type: Easing.OutCubic } }
+        Behavior on y { enabled: tile.settled && !tile.isScratchpad; NumberAnimation { duration: Motion.ms(180); easing.type: Easing.OutCubic } }
+        Behavior on width { enabled: tile.settled && !tile.isScratchpad; NumberAnimation { duration: Motion.ms(180); easing.type: Easing.OutCubic } }
+        Behavior on height { enabled: tile.settled && !tile.isScratchpad; NumberAnimation { duration: Motion.ms(180); easing.type: Easing.OutCubic } }
+
+        ClippingRectangle {
             anchors.fill: parent
-            captureSource: tile.tl.wayland
-            live: true
-        }
+            radius: tile.radius
+            color: "transparent"
 
-        /** Pas (encore) d'image — surface suspendue, bureau non rendu, ou
-         *  appli qui ne partage pas son contenu : un repère lisible plutôt
-         *  qu'un pavé noir qui a l'air cassé. */
-        Column {
-            anchors.centerIn: parent
-            visible: !shot.hasContent
-            spacing: 5 * tile.s
-
-            GlyphIcon {
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: 17 * tile.s
-                height: 17 * tile.s
-                name: tile.isScratchpad ? "layers" : "app-window"
-                color: Theme.faint
-                stroke: 1.6
+            ScreencopyView {
+                id: shot
+                anchors.fill: parent
+                captureSource: tile.tl ? tile.tl.wayland : null
+                live: root.visible
             }
+
+            /** Pas (encore) d'image : un repère lisible plutôt qu'un pavé noir qui a l'air cassé. */
             Text {
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: tile.width - 16 * tile.s
+                anchors.centerIn: parent
+                anchors.verticalCenterOffset: 10 * tile.s
+                visible: !shot.hasContent && !tile.tiny
+                width: parent.width - 12 * tile.s
                 horizontalAlignment: Text.AlignHCenter
                 elide: Text.ElideRight
                 text: tile.appClass
@@ -697,19 +846,41 @@ Item {
                 font.family: Theme.font
                 font.pixelSize: 10 * tile.s
             }
+
+            Rectangle {
+                visible: !tile.tiny
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                height: 21 * tile.s
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: "transparent" }
+                    GradientStop { position: 1.0; color: Ui.fillBot }
+                }
+                Text {
+                    anchors.fill: parent
+                    anchors.leftMargin: 7 * tile.s
+                    anchors.rightMargin: 7 * tile.s
+                    verticalAlignment: Text.AlignVCenter
+                    elide: Text.ElideRight
+                    text: tile.label
+                    color: Theme.cream
+                    font.family: Theme.font
+                    font.pixelSize: 10 * tile.s
+                    font.weight: Font.Medium
+                }
+            }
         }
 
-        /** Icône d'appli en médaillon : repère instantané au survol rapide,
-         *  surtout utile tant que la capture live n'a pas encore de frame.
-         *  Silencieux si l'icône theme ne connaît pas cette classe. */
+        /** Icône d'appli en médaillon. */
         Rectangle {
-            visible: appIcon.status === Image.Ready
-            anchors.left: parent.left
-            anchors.top: parent.top
-            anchors.margins: 4 * tile.s
-            width: 22 * tile.s
-            height: 22 * tile.s
-            radius: width / 2
+            visible: appIcon.status === Image.Ready && !tile.behind
+            readonly property real d: Math.min(22 * tile.s, tile.width * 0.6, tile.height * 0.6)
+            x: tile.tiny ? (tile.width - d) / 2 : 4 * tile.s
+            y: tile.tiny ? (tile.height - d) / 2 : 4 * tile.s
+            width: d
+            height: d
+            radius: d / 2
             color: Qt.alpha(Ui.fillBot, 0.92)
             border.width: 1
             border.color: Qt.alpha(Theme.cream, 0.12)
@@ -717,26 +888,20 @@ Item {
             Image {
                 id: appIcon
                 anchors.centerIn: parent
-                width: 15 * tile.s
-                height: 15 * tile.s
+                width: parent.d * 0.68
+                height: width
+                sourceSize: Qt.size(48, 48)
                 fillMode: Image.PreserveAspectFit
                 smooth: true
-                // Icône de l'entrée .desktop de la classe (ex. jellyfin-desktop), sinon le nom de la classe ; vide si le thème ne la connaît pas
-                // (l'ancien appel renvoyait l'icône « manquante » magenta).
+                // Icône de l'entrée .desktop de la classe (ex. jellyfin-desktop), sinon le nom de la classe ; vide si le thème ne la connaît pas.
                 source: Quickshell.iconPath((DesktopEntries.heuristicLookup(tile.appClass) || { icon: tile.appClass.toLowerCase() }).icon || "", true)
             }
         }
 
-        /** Ménage visuel : repère discret sur les fenêtres pas refocalisées
-         *  depuis un moment (voir WindowActivity) — seuil à 30 min pour
-         *  éviter le bruit sur tout ce qu'on vient de quitter il y a deux
-         *  minutes. Jamais sur les scratchpads (sémantique différente,
-         *  montrer/cacher plutôt que focus) ; cède sa place à closeBadge
-         *  au survol plutôt que de se superposer. */
+        /** Repère discret sur les fenêtres oubliées depuis 30 min ou plus (WindowActivity) ; laisse sa place à la croix au survol. */
         Text {
-            id: inactiveBadge
-            readonly property int mins: tile.isScratchpad ? -1 : WindowActivity.minutesSince(tile.tl.address)
-            visible: !tileArea.containsMouse && !closeTileArea.containsMouse && mins >= 30
+            readonly property int mins: tile.isScratchpad ? -1 : WindowActivity.minutesSince(tile.addr)
+            visible: !tile.tiny && !tile.behind && !tileArea.containsMouse && !closeTileArea.containsMouse && mins >= 30
             anchors.right: parent.right
             anchors.top: parent.top
             anchors.margins: 6 * tile.s
@@ -748,77 +913,16 @@ Item {
             font.features: { "tnum": 1 }
         }
 
-        /** Fermeture directe, sans aller sur la fenêtre — visible seulement
-         *  au survol pour ne pas polluer la vignette au repos. Une MouseArea
-         *  dédiée, déclarée après tileArea : sur leur petite zone commune,
-         *  c'est elle qui reçoit le clic en premier (pas de double action). */
+        /** Contour par-dessus l'image : Maj+clic en attente, puis choix (ce que visent Entrée, Suppr et Maj+chiffre), puis fenêtre active. */
         Rectangle {
-            id: closeBadge
-            visible: tileArea.containsMouse || closeTileArea.containsMouse
-            anchors.right: parent.right
-            anchors.top: parent.top
-            anchors.margins: 4 * tile.s
-            width: 15 * tile.s
-            height: 15 * tile.s
-            radius: width / 2
-            // Lavis d'accent au survol (même recette que les icônes de
-            // sambaAlert/battAlert : Qt.alpha(vermLit, ~0.2), jamais un
-            // aplat plein) plutôt qu'un bouton rouge plein qui détonnerait.
-            color: closeTileArea.containsMouse ? Qt.alpha(Theme.vermLit, 0.22) : Ui.fillBot
-
-            GlyphIcon {
-                anchors.fill: parent
-                anchors.margins: 3 * tile.s
-                name: "close"
-                color: closeTileArea.containsMouse ? Theme.vermLit : Theme.faint
-                stroke: 2
-            }
-            MouseArea {
-                id: closeTileArea
-                anchors.fill: parent
-                anchors.margins: -3 * tile.s
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.closeToplevel(tile.tl)
-            }
-        }
-
-        Rectangle {
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            height: 21 * tile.s
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: "transparent" }
-                GradientStop { position: 1.0; color: Ui.fillBot }
-            }
-
-            Row {
-                anchors.fill: parent
-                anchors.leftMargin: 6 * tile.s
-                anchors.rightMargin: 6 * tile.s
-                spacing: 4 * tile.s
-
-                GlyphIcon {
-                    visible: tile.isScratchpad
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 8 * tile.s
-                    height: 8 * tile.s
-                    name: "lock"
-                    color: Theme.faint
-                    stroke: 2
-                }
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width - (tile.isScratchpad ? 12 * tile.s : 0)
-                    elide: Text.ElideRight
-                    text: tile.label
-                    color: Theme.cream
-                    font.family: Theme.font
-                    font.pixelSize: 10 * tile.s
-                    font.weight: Font.Medium
-                }
-            }
+            anchors.fill: parent
+            radius: tile.radius
+            color: "transparent"
+            border.width: tile.isPendingLink || tile.isSelected ? 2 : 1
+            border.color: tile.isPendingLink ? Theme.onGlow
+                : tile.isSelected ? Theme.cream
+                : (tile.tl && tile.tl.activated ? Qt.alpha(Theme.vermLit, 0.55) : (tileArea.containsMouse ? Qt.alpha(Theme.cream, 0.3) : Theme.border))
+            Behavior on border.color { ColorAnimation { duration: Motion.fast } }
         }
 
         Timer {
@@ -835,22 +939,16 @@ Item {
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            // dragGhost vit au niveau racine (jamais dans un Flow/Column) :
-            // drag.target peut donc lui assigner x/y directement sans
-            // qu'un re-layout vienne les écraser. drag.threshold fait la
-            // distinction clic/glisser nativement, pas de calcul maison.
+            // Sans ça, la liste qui défile peut prendre le geste avant que le glisser commence.
+            preventStealing: true
             drag.target: tile.isScratchpad ? null : dragGhost
             drag.axis: Drag.XAndYAxis
             drag.threshold: 12 * tile.s
 
             onEntered: {
                 previewTimer.restart();
-                // Garde le curseur clavier synchro avec la souris : passer
-                // de l'un à l'autre reprend là où on s'était arrêté, plutôt
-                // que de sauter sur un ancien index oublié.
-                for (var i = 0; i < root.allTiles.length; i++) {
-                    if (root.allTiles[i].tl === tile.tl) { root.selectedIndex = i; break; }
-                }
+                root.chosen = tile.addr;   // le clavier reprend là où est la souris
+                if (root.raised !== tile.addr) root.raised = "";
             }
             onExited: {
                 previewTimer.stop();
@@ -861,7 +959,7 @@ Item {
             }
 
             onPressed: (mouse) => {
-                var gp = tileArea.mapToItem(root, tile.width / 2, tile.height / 2);
+                var gp = tileArea.mapToItem(root, mouse.x, mouse.y);
                 dragGhost.x = gp.x - dragGhost.width / 2;
                 dragGhost.y = gp.y - dragGhost.height / 2;
             }
@@ -871,34 +969,55 @@ Item {
                 if (!root.dragActive) {
                     root.dragActive = true;
                     root.dragLabel = tile.label;
+                    root.layoutMenu = 0;
                     previewTimer.stop();
                     root.previewTl = null;
                     root.previewSourceItem = null;
                 }
-                var c = Qt.point(dragGhost.x + dragGhost.width / 2, dragGhost.y + dragGhost.height / 2);
-                root.dropTargetWsId = root.wsIdAtPoint(c.x, c.y);
+                root.dropTargetWsId = root.wsIdAtPoint(dragGhost.x + dragGhost.width / 2, dragGhost.y + dragGhost.height / 2);
             }
+            onCanceled: { root.dragActive = false; root.dropTargetWsId = -1; }
             onReleased: (mouse) => {
                 if (root.dragActive) {
-                    var c = Qt.point(dragGhost.x + dragGhost.width / 2, dragGhost.y + dragGhost.height / 2);
-                    var target = root.wsIdAtPoint(c.x, c.y);
-                    if (target > 0 && typeof Hyprland !== "undefined" && Hyprland) {
-                        var full = tile.tl.address.indexOf("0x") === 0 ? tile.tl.address : "0x" + tile.tl.address;
-                        Hyprland.dispatch("hl.dsp.window.move({ workspace = " + target + ", window = 'address:" + full + "' })");
-                    }
+                    var target = root.dropTargetWsId;
                     root.dragActive = false;
                     root.dropTargetWsId = -1;
+                    root.send(tile.tl, tile.wsId, target);
                 } else if (!tile.isScratchpad && (mouse.modifiers & Qt.ShiftModifier)) {
-                    // Maj+clic : choisir/tuiler plutôt que focus direct (voir
-                    // root.pickForTiling). Pas sur les scratchpads : vivent
-                    // dans leur propre bureau spécial, pas de bureau cible
-                    // sensé où les réunir.
                     root.pickForTiling(tile.tl, tile.wsId);
                 } else if (tile.isScratchpad) {
                     root.toggleScratchpad(tile.scratchKey);
                 } else {
-                    root.focusToplevel(tile.tl.address);
+                    root.focusToplevel(tile.addr);
                 }
+            }
+        }
+
+        /** Fermeture directe au survol ; déclarée après tileArea, elle reçoit le clic en premier. */
+        Rectangle {
+            visible: !tile.tiny && !tile.behind && !root.dragActive && (tileArea.containsMouse || closeTileArea.containsMouse)
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.margins: 4 * tile.s
+            width: 15 * tile.s
+            height: 15 * tile.s
+            radius: width / 2
+            color: closeTileArea.containsMouse ? Qt.tint(Ui.fillBot, Qt.alpha(Theme.vermLit, 0.22)) : Ui.fillBot
+
+            GlyphIcon {
+                anchors.fill: parent
+                anchors.margins: 3 * tile.s
+                name: "close"
+                color: closeTileArea.containsMouse ? Theme.vermLit : Theme.faint
+                stroke: 2
+            }
+            MouseArea {
+                id: closeTileArea
+                anchors.fill: parent
+                anchors.margins: -3 * tile.s
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.closeToplevel(tile.tl)
             }
         }
     }
@@ -937,8 +1056,8 @@ Item {
     Rectangle {
         id: previewCard
         visible: root.previewTl !== null
-        width: 400 * root.s
-        height: 260 * root.s
+        width: Math.min(400 * root.s, root.width - 20 * root.s)
+        height: Math.min(260 * root.s, root.height - 20 * root.s)
         radius: Ui.shape(16) * root.s
         color: Theme.cardTop
         border.width: 1.5
@@ -951,7 +1070,7 @@ Item {
             ? root.previewSourceItem.mapToItem(root, root.previewSourceItem.width / 2, root.previewSourceItem.height / 2)
             : Qt.point(root.width / 2, root.height / 2)
         x: Math.max(10 * root.s, Math.min(root.width - width - 10 * root.s, anchorCenter.x - width / 2))
-        y: Math.max(56 * root.s, Math.min(root.height - height - 10 * root.s, anchorCenter.y - height / 2))
+        y: Math.max(10 * root.s, Math.min(root.height - height - 10 * root.s, anchorCenter.y - height / 2))
 
         ScreencopyView {
             anchors.fill: parent
