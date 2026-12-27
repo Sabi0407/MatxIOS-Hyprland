@@ -1,31 +1,24 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import Quickshell
 import Quickshell.Io
 import "../Singletons"
 import "../components"
 
 /**
- * 網 RÉSEAU sous-surface : test de débit + latence à la demande. Deux étapes
- * chaînées (jamais en parallèle, pour ne pas fausser la latence avec le
- * débit qui sature déjà le lien) : d'abord un ping court vers 1.1.1.1 (RTT
- * propre, petits paquets), puis speedtest-cli --json (down/up, choisit son
- * propre serveur). speedtest-cli a son propre champ "ping" mais il part en
- * vrille sur cette machine (valeurs absurdes, VPN probablement en cause) —
- * on ne l'affiche jamais, seul notre ping séparé fait foi. Rien au chargement
- * (100% sur clic), comme UpdateSurface.
- *
- * Graphique en direct : speedtest-cli ne publie rien avant la fin, donc le
- * débit réel est lu sur les compteurs de l'interface de la route par défaut
- * (/sys/class/net/<iface>/statistics, 4 lectures par seconde) pendant toute
- * l'étape de débit — téléchargement puis envoi, une courbe chacun.
- * Valeurs qualifiées (vert / orange / rouge) une fois le test fini.
+ * Page « Test de débit » du centre de contrôle (Réglages › Réseau) : latence puis débit, seulement sur demande. Jamais en parallèle : le
+ * débit sature le lien et fausserait la latence. La latence vient d'un ping court vers 1.1.1.1 ; celle de speedtest-cli, absurde sur
+ * cette machine, n'est jamais montrée. speedtest-cli ne publie rien avant la fin : pendant l'étape de débit, la courbe lit les compteurs
+ * de l'interface de la route par défaut (4 lectures par seconde).
  */
-SettingsSurface {
+PillSurface {
     id: root
 
-    backSurface: ""
+    mTop: 15
+    mLeft: 17
+    mRight: 17
+    mBottom: 13
+    titled: true
     implicitHeight: content.implicitHeight
 
     property bool testing: false
@@ -46,18 +39,20 @@ SettingsSurface {
     readonly property real liveUp: upPts.length ? upPts[upPts.length - 1] : 0
     readonly property bool hasGraph: downPts.length > 2
 
-    /** Seuils de qualité : bon / moyen / faible. */
+    /** Un résultat moyen est en orange, un mauvais en rouge. */
     function qualityColor(kind, v) {
         if (v < 0) return Theme.cream;
         var good = kind === "ping" ? v <= 30 : (kind === "down" ? v >= 100 : v >= 50);
         var mid = kind === "ping" ? v <= 80 : (kind === "down" ? v >= 25 : v >= 10);
-        return good ? Theme.stateGood : (mid ? Theme.stateMid : Theme.stateBad);
+        return good ? Theme.cream : (mid ? Theme.stateMid : Theme.stateBad);
     }
+    /** Valeur mesurée, sinon le débit du moment, sinon un tiret. */
+    function rate(v, live) { return v >= 0 ? fmtMbps(v) : (phase === "speed" && hasGraph ? fmtMbps(live) : "—"); }
     function fmtMbps(v) { return v >= 100 ? Math.round(v) + " Mb/s" : v.toFixed(1).replace(".", ",") + " Mb/s"; }
 
-    rows: [
-        { item: runRow, kind: "activate", activate: function () { root.runTest(); } }
-    ]
+    function kbMove(dir) {}
+    function kbAdjust(dir) {}
+    function kbActivate() { root.runTest(); }
 
     function runTest() {
         if (root.testing)
@@ -153,224 +148,195 @@ SettingsSurface {
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
-        spacing: 0
+        spacing: 8 * root.s
 
-        SettingsHeader {
+        PageHead {
             s: root.s
-            title: "RÉSEAU"
-            showBack: true
+            title: "TEST DE DÉBIT"
+            back: root.inCard
+            onBacked: root.requestBack()
         }
 
-        Item { width: 1; height: 8 * root.s }
-
-        // ── Résultats (valeur en direct pendant le test, qualifiée à la fin)
-        InfoLine {
-            s: root.s
-            glyph: "clock"
-            label: "Latence"
-            value: root.pingMs >= 0 ? Math.round(root.pingMs) + " ms" : (root.phase === "ping" ? "mesure…" : "—")
-            valueColor: root.qualityColor("ping", root.pingMs)
-        }
-        InfoLine {
-            s: root.s
-            glyph: "download"
-            label: "Téléchargement"
-            value: root.downMbps >= 0 ? root.fmtMbps(root.downMbps)
-                : (root.phase === "speed" && root.hasGraph ? root.fmtMbps(root.liveDown) : "—")
-            valueColor: root.downMbps >= 0 ? root.qualityColor("down", root.downMbps) : Theme.subtle
-        }
-        InfoLine {
-            s: root.s
-            glyph: "arrow-up"
-            label: "Envoi"
-            value: root.upMbps >= 0 ? root.fmtMbps(root.upMbps)
-                : (root.phase === "speed" && root.hasGraph ? root.fmtMbps(root.liveUp) : "—")
-            valueColor: root.upMbps >= 0 ? root.qualityColor("up", root.upMbps) : Theme.subtle
-        }
-
-        // ── Graphique du débit (pendant l'analyse, gardé avec le résultat)
-        Item {
+        Row {
+            id: measures
             width: parent.width
+            spacing: 6 * root.s
+            readonly property real cell: (width - 2 * spacing) / 3
+            CaseMesure {
+                s: root.s
+                width: measures.cell
+                label: "Latence"
+                value: root.pingMs >= 0 ? Math.round(root.pingMs) + " ms" : (root.phase === "ping" ? "…" : "—")
+                ink: root.qualityColor("ping", root.pingMs)
+            }
+            CaseMesure {
+                s: root.s
+                width: measures.cell
+                label: "Téléchargement"
+                value: root.rate(root.downMbps, root.liveDown)
+                ink: root.qualityColor("down", root.downMbps)
+            }
+            CaseMesure {
+                s: root.s
+                width: measures.cell
+                label: "Envoi"
+                value: root.rate(root.upMbps, root.liveUp)
+                ink: root.qualityColor("up", root.upMbps)
+            }
+        }
+
+        // Courbes du débit : pendant la mesure, gardées avec le résultat.
+        Case {
             visible: root.hasGraph
-            height: visible ? graphCol.implicitHeight + 10 * root.s : 0
+            width: parent.width
+            height: 108 * root.s
+            s: root.s
 
-            Column {
-                id: graphCol
-                x: 8 * root.s
-                y: 6 * root.s
-                width: parent.width - 16 * root.s
-                spacing: 6 * root.s
-
-                Item {
-                    width: parent.width
-                    height: legendRow.implicitHeight
-                    Text {
-                        anchors.left: parent.left
-                        anchors.leftMargin: 6 * root.s
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: root.testing ? "ANALYSE EN COURS" : "DÉBIT MESURÉ"
-                        color: Theme.faint
-                        font.family: Theme.font
-                        font.pixelSize: 10 * root.s
-                        font.weight: Font.DemiBold
-                        font.letterSpacing: 0.6 * root.s
-                    }
+            Row {
+                x: 14 * root.s
+                y: 9 * root.s
+                spacing: 14 * root.s
+                Repeater {
+                    model: [["Téléchargement", Theme.vermLit, 1], ["Envoi", Theme.cream, 0.55]]
                     Row {
-                        id: legendRow
-                        anchors.right: parent.right
-                        anchors.rightMargin: 6 * root.s
-                        spacing: 12 * root.s
-                        Repeater {
-                            model: [["Descendant", Theme.onGlow, 1], ["Montant", Theme.cream, 0.55]]
-                            delegate: Row {
-                                required property var modelData
-                                spacing: 5 * root.s
-                                Rectangle {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: 10 * root.s
-                                    height: 2 * root.s
-                                    radius: 1
-                                    color: modelData[1]
-                                    opacity: modelData[2]
-                                }
-                                Text {
-                                    text: modelData[0]
-                                    color: Theme.faint
-                                    font.family: Theme.font
-                                    font.pixelSize: 10 * root.s
-                                }
-                            }
+                        id: key
+                        required property var modelData
+                        spacing: 6 * root.s
+                        Rectangle {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 10 * root.s
+                            height: 2 * root.s
+                            radius: height / 2
+                            color: key.modelData[1]
+                            opacity: key.modelData[2]
+                        }
+                        Text {
+                            text: key.modelData[0]
+                            color: Theme.subtle
+                            font.family: Theme.font
+                            font.pixelSize: 10 * root.s
+                            font.weight: Font.Medium
                         }
                     }
                 }
+            }
+            Canvas {
+                id: rateGraph
+                anchors.fill: parent
+                anchors.margins: 12 * root.s
+                anchors.topMargin: 30 * root.s
+                onWidthChanged: requestPaint()
+                Connections {
+                    target: root
+                    function onDownPtsChanged() { rateGraph.requestPaint(); }
+                    function onTestingChanged() { rateGraph.requestPaint(); }
+                }
+                onPaint: {
+                    var ctx = getContext("2d");
+                    ctx.reset();
+                    var dn = root.downPts, up = root.upPts, n = dn.length;
+                    if (n < 2) return;
+                    var w = width, h = height;
+                    var top = Math.max(1, Math.max(Math.max.apply(null, dn), Math.max.apply(null, up)) * 1.15);
+                    var step = w / (Math.max(n, 40) - 1);
+                    var x0 = w - (n - 1) * step;
+                    function Y(v) { return h - (v / top) * h; }
 
-                Rectangle {
-                    width: parent.width
-                    height: 70 * root.s
-                    radius: 12 * root.s
-                    color: Theme.frameBg
-                    border.width: 1
-                    border.color: Theme.frameBorder
+                    ctx.lineWidth = 1;
+                    ctx.strokeStyle = Theme.hairSoft;
+                    ctx.beginPath(); ctx.moveTo(0, Math.round(h / 2) + 0.5); ctx.lineTo(w, Math.round(h / 2) + 0.5); ctx.stroke();
 
-                    Canvas {
-                        id: rateGraph
-                        anchors.fill: parent
-                        anchors.margins: 10 * root.s
-                        onWidthChanged: requestPaint()
-                        Connections {
-                            target: root
-                            function onDownPtsChanged() { rateGraph.requestPaint(); }
-                            function onTestingChanged() { rateGraph.requestPaint(); }
+                    function curve(p) {
+                        ctx.beginPath();
+                        ctx.moveTo(x0, Y(p[0]));
+                        for (var i = 1; i < p.length; i++) {
+                            var xa = x0 + (i - 1) * step, xb = x0 + i * step, xm = (xa + xb) / 2;
+                            ctx.bezierCurveTo(xm, Y(p[i - 1]), xm, Y(p[i]), xb, Y(p[i]));
                         }
-                        onPaint: {
-                            var ctx = getContext("2d");
-                            ctx.reset();
-                            var dn = root.downPts, up = root.upPts, n = dn.length;
-                            if (n < 2) return;
-                            var w = width, h = height;
-                            var top = Math.max(1, Math.max(Math.max.apply(null, dn), Math.max.apply(null, up)) * 1.15);
-                            var step = w / (Math.max(n, 40) - 1);
-                            var x0 = w - (n - 1) * step;
-                            function Y(v) { return h - (v / top) * h; }
+                    }
+                    ctx.lineJoin = "round";
+                    ctx.lineCap = "round";
 
-                            ctx.lineWidth = 1;
-                            ctx.strokeStyle = Theme.hairSoft;
-                            ctx.beginPath(); ctx.moveTo(0, Math.round(h / 2) + 0.5); ctx.lineTo(w, Math.round(h / 2) + 0.5); ctx.stroke();
+                    // montant : trait fin, discret
+                    curve(up);
+                    ctx.lineWidth = 1.5;
+                    ctx.strokeStyle = Qt.alpha(Theme.cream, 0.55);
+                    ctx.stroke();
 
-                            function curve(p) {
-                                ctx.beginPath();
-                                ctx.moveTo(x0, Y(p[0]));
-                                for (var i = 1; i < p.length; i++) {
-                                    var xa = x0 + (i - 1) * step, xb = x0 + i * step, xm = (xa + xb) / 2;
-                                    ctx.bezierCurveTo(xm, Y(p[i - 1]), xm, Y(p[i]), xb, Y(p[i]));
-                                }
-                            }
-                            ctx.lineJoin = "round";
-                            ctx.lineCap = "round";
+                    // descendant : trait principal + dégradé
+                    curve(dn);
+                    ctx.lineWidth = 2;
+                    ctx.strokeStyle = Theme.vermLit;
+                    ctx.stroke();
+                    var xe = x0 + (n - 1) * step;
+                    ctx.lineTo(xe, h);
+                    ctx.lineTo(x0, h);
+                    ctx.closePath();
+                    var g = ctx.createLinearGradient(0, 0, 0, h);
+                    g.addColorStop(0, Qt.alpha(Theme.vermLit, 0.22));
+                    g.addColorStop(1, Qt.alpha(Theme.vermLit, 0.0));
+                    ctx.fillStyle = g;
+                    ctx.fill();
 
-                            // montant : trait fin, discret
-                            curve(up);
-                            ctx.lineWidth = 1.5;
-                            ctx.strokeStyle = Qt.alpha(Theme.cream, 0.55);
-                            ctx.stroke();
-
-                            // descendant : trait principal + dégradé
-                            curve(dn);
-                            ctx.lineWidth = 2;
-                            ctx.strokeStyle = Theme.onGlow;
-                            ctx.stroke();
-                            var xe = x0 + (n - 1) * step;
-                            ctx.lineTo(xe, h);
-                            ctx.lineTo(x0, h);
-                            ctx.closePath();
-                            var g = ctx.createLinearGradient(0, 0, 0, h);
-                            g.addColorStop(0, Qt.alpha(Theme.onGlow, 0.22));
-                            g.addColorStop(1, Qt.alpha(Theme.onGlow, 0.0));
-                            ctx.fillStyle = g;
-                            ctx.fill();
-
-                            if (root.testing) {
-                                ctx.beginPath();
-                                ctx.arc(xe, Y(dn[n - 1]), 3, 0, 2 * Math.PI);
-                                ctx.fillStyle = Theme.onGlow;
-                                ctx.fill();
-                            }
-                        }
+                    if (root.testing) {
+                        ctx.beginPath();
+                        ctx.arc(xe, Y(dn[n - 1]), 3, 0, 2 * Math.PI);
+                        ctx.fillStyle = Theme.vermLit;
+                        ctx.fill();
                     }
                 }
             }
         }
 
-        Item { width: 1; height: 6 * root.s }
-        Rectangle { width: parent.width; height: 1; color: Ui.flat ? "transparent" : Theme.hair }
-        Item { width: 1; height: 6 * root.s }
-
-        SettingsRow {
-            id: runRow
-            surface: root
-            name: root.testing
-                ? (root.phase === "ping" ? "Mesure de la latence…" : "Mesure du débit… (10-20 s)")
-                : (root.downMbps >= 0 ? "Relancer le test" : "Lancer le test")
-            sub: root.testing ? "" : "Ping · téléchargement · envoi"
-            last: true
-
-            GlyphIcon {
-                id: runGlyph
-                width: 16 * root.s
-                height: 16 * root.s
-                name: "refresh"
-                color: root.focusRowItem === runRow ? Theme.cream : Theme.iconDim
-                stroke: 1.9
-
-                RotationAnimator {
-                    target: runGlyph
-                    running: root.testing
-                    from: 0
-                    to: 360
-                    duration: Motion.ms(900)
-                    loops: Animation.Infinite
-                    onRunningChanged: if (!running) runGlyph.rotation = 0
-                }
+        CaseChoix {
+            visible: !root.testing
+            s: root.s
+            width: parent.width
+            lit: true
+            label: root.downMbps >= 0 || root.error.length > 0 ? "Relancer le test" : "Lancer le test"
+            onClicked: root.runTest()
+        }
+        Case {
+            visible: root.testing
+            width: parent.width
+            height: 40 * root.s
+            radius: 14 * root.s
+            s: root.s
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 8 * root.s
+                text: root.phase === "ping" ? "Mesure de la latence…" : "Mesure du débit, 10 à 20 s…"
+                color: Theme.cream
+                font.family: Theme.font
+                font.pixelSize: 11 * root.s
+                font.weight: Font.DemiBold
+            }
+            Jauge {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                anchors.leftMargin: 14 * root.s
+                anchors.rightMargin: 14 * root.s
+                anchors.bottomMargin: 8 * root.s
+                height: 3 * root.s
+                s: root.s
+                busy: root.testing
             }
         }
 
-        // Erreur, ou serveur utilisé une fois le test fini
+        // Erreur, ou serveur utilisé une fois le test fini.
         Text {
-            readonly property string msg: root.error.length > 0 ? root.error
-                : (!root.testing ? root.serverLabel : "")
-            visible: msg.length > 0
-            width: parent.width - 32 * root.s
-            anchors.horizontalCenter: parent.horizontalCenter
+            visible: text.length > 0
+            width: parent.width
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
             maximumLineCount: 2
             elide: Text.ElideRight
-            text: msg
-            color: root.error.length > 0 ? Theme.stateBad : Theme.faint
+            text: root.error.length > 0 ? root.error : (root.testing ? "" : root.serverLabel)
+            color: root.error.length > 0 ? Theme.stateBad : Theme.subtle
             font.family: Theme.font
-            font.pixelSize: 10 * root.s
-            topPadding: 8 * root.s
-            bottomPadding: 4 * root.s
+            font.pixelSize: 10.5 * root.s
+            font.weight: Font.Medium
         }
     }
 }
