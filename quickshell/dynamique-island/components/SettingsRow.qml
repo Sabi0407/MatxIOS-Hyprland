@@ -9,6 +9,10 @@ import "../Singletons"
  * hairline. `control` is the default slot for the toggle, segmented control or
  * chevron. `surface` wires hover and activation back to the owning settings
  * surface so the soul seam tracks the focused row; scale derives from it.
+ *
+ * Fenêtre Réglages (sans `surface`, façon GNOME depuis le 26/12/2026) : ni icône, ni « i », ni point « modifié » ; le nom,
+ * un sous-titre gris seulement s'il dit un état (`status`), le contrôle à droite, et un clic n'importe où sur la ligne
+ * actionne le contrôle principal quand il le permet (`rowActivate()` : interrupteur, menu déroulant).
  */
 Item {
     id: srow
@@ -19,31 +23,13 @@ Item {
     property string iconSource: ""
     property string name: ""
     property string sub: ""
-    /** Infobulle « i » (fenêtre Réglages) : seulement pour l'essentiel (conséquence, risque, comportement peu évident). Sans `info`, pas d'icône. */
+    /** Explication du réglage : plus affichée dans la fenêtre Réglages, mais lue par la recherche (reglages-index.py). */
     property string info: ""
-    /** Réglage de l'île (clé de Flags) modifié par cette ligne : un point d'accent s'affiche quand il diffère de sa valeur
-     *  d'origine (SettingsHint.defaults) ; un clic sur le point la rétablit (22/12/2026). Posé par annoter-flags.py. */
-    property string flag: ""
-    readonly property var flagDefault: srow.flag.length > 0 ? SettingsHint.defaults[srow.flag] : undefined
-    readonly property bool modified: {
-        if (!srow.tiled || srow.flagDefault === undefined) return false;
-        var v = Flags[srow.flag];
-        if (v === undefined) return false;
-        if (typeof v === "number" && typeof srow.flagDefault === "number") return Math.abs(v - srow.flagDefault) > 1e-6;
-        return v !== srow.flagDefault;
-    }
-    function shownDefault() {
-        var d = srow.flagDefault;
-        if (d === true) return "activé";
-        if (d === false) return "désactivé";
-        if (d === "") return "vide";
-        return String(d);
-    }
     /** Fenêtre Réglages : état ou précision courte affichée sous le nom (ex. « Clé prête · 3 instantanés »). */
     property string status: ""
     property bool last: false
     property bool captionOnFocus: false
-    /** Non disponible dans le style actuel : ligne grisée et inerte (l'infobulle dit pourquoi). */
+    /** Non disponible dans le style actuel : ligne grisée et inerte (`disabledHint`, sous le nom, dit pourquoi). */
     property bool disabled: false
     /** Surlignage bref après une recherche qui mène à cette ligne. */
     property bool flash: false
@@ -72,11 +58,7 @@ Item {
 
     HoverHandler {
         id: srowHover
-        onHoveredChanged: {
-            if (srow.surface) srow.surface.reportRowHover(srow, hovered);
-            // Fenêtre Réglages : l'explication de la ligne apparaît dans la bande d'aide du bas.
-            else SettingsHint.set(srow, hovered ? srow.info : "");
-        }
+        onHoveredChanged: if (srow.surface) srow.surface.reportRowHover(srow, hovered)
     }
 
     Rectangle {
@@ -99,37 +81,43 @@ Item {
         Behavior on opacity { NumberAnimation { duration: Motion.ms(350) } }
     }
     Timer { running: srow.flash; interval: 1800; onTriggered: srow.flash = false }
-    Component.onDestruction: SettingsHint.set(srow, "")
 
+    /** Contrôle actionné par un clic sur la ligne (fenêtre Réglages) : le premier qui sait le faire. */
+    readonly property var activator: {
+        if (!srow.tiled) return null;
+        var k = controlSlot.children;
+        for (var i = 0; i < k.length; i++)
+            if (k[i].visible && typeof k[i].rowActivate === "function") return k[i];
+        return null;
+    }
     MouseArea {
         anchors.fill: parent
-        cursorShape: Qt.PointingHandCursor
+        cursorShape: srow.surface || srow.activator ? Qt.PointingHandCursor : Qt.ArrowCursor
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         onClicked: (m) => {
             if (m.button === Qt.RightButton) srow.rightClicked();
             else if (srow.surface) srow.surface.activateRow(srow);
+            else if (srow.activator) srow.activator.rowActivate();
         }
     }
 
-
-    /** Fenêtre Réglages (pas de surface de l'île) : l'icône est posée sur une pastille
-     *  de la couleur de la catégorie ; sinon l'icône nue d'origine. */
+    /** Fenêtre Réglages : pas de surface de l'île. */
     readonly property bool tiled: srow.surface === null
     /** Ligne étroite (fenêtre réduite) et contrôle large : le contrôle passe sous le libellé au lieu de l'écraser. */
-    readonly property bool stacked: srow.tiled && srow.width < 500 && controlSlot.childrenRect.width > (srow.width - (Ui.material ? 56 : 48)) * 0.5
+    readonly property bool stacked: srow.tiled && srow.width < 500 && controlSlot.childrenRect.width > (srow.width - 48) * 0.5
+    // Île en Material : pastille ronde tonale (couleur générée) derrière l'icône.
     Rectangle {
         id: riTile
         anchors.left: parent.left
-        anchors.leftMargin: srow.tiled ? 10 : 10 * srow.s
+        anchors.leftMargin: 10 * srow.s
         anchors.verticalCenter: parent.verticalCenter
-        // Fenêtre Réglages : pastille d'icône ; île en Material : pastille ronde tonale (couleur générée) derrière l'icône.
-        visible: (srow.tiled || Ui.bold) && ri.visible
-        width: srow.tiled ? (Ui.material ? 34 : 26) : 32 * srow.s
+        visible: Ui.bold && ri.visible
+        width: 32 * srow.s
         height: width
-        radius: srow.tiled ? (Ui.material ? width / 2 : 10) : width / 2
-        color: srow.tiled ? Qt.alpha(Ui.accent, srow.focused || srowHover.hovered ? 0.28 : (Ui.material ? 0.16 : 0.20)) : (srow.focused || srowHover.hovered ? Ui.badgeHover : Ui.badge)
+        radius: width / 2
+        color: srow.focused || srowHover.hovered ? Ui.badgeHover : Ui.badge
         border.width: Ui.liquid ? 1 : 0
-        border.color: srow.tiled ? Qt.rgba(1, 1, 1, 0.18) : Ui.tileEdge
+        border.color: Ui.tileEdge
         Behavior on color { ColorAnimation { duration: Motion.fast } }
     }
     GlyphIcon {
@@ -138,14 +126,15 @@ Item {
         anchors.left: riTile.visible ? undefined : parent.left
         anchors.leftMargin: 14 * srow.s
         anchors.verticalCenter: parent.verticalCenter
-        visible: srow.icon.length > 0 && srow.iconSource.length === 0
-        width: (srow.tiled ? 17 : 17) * srow.s
+        visible: !srow.tiled && srow.icon.length > 0 && srow.iconSource.length === 0
+        width: 17 * srow.s
         height: width
         name: srow.icon
-        color: srow.tiled ? Ui.accent : (Ui.bold ? Theme.vermLit : (srow.focused ? Theme.cream : Theme.subtle))
+        color: Ui.bold ? Theme.vermLit : (srow.focused ? Theme.cream : Theme.subtle)
         stroke: 1.8
     }
 
+    // Logo d'une appli (lignes de liste d'applis) : contenu, pas décor, donc gardé partout.
     Image {
         id: rimg
         anchors.left: parent.left
@@ -161,71 +150,26 @@ Item {
 
     Column {
         id: textCol
-        // Fenêtre Réglages : texte toujours à la même abscisse (pastille d'icône ou logo d'appli), alignée d'une ligne à l'autre.
-        anchors.left: (srow.tiled && (rimg.visible || ri.visible)) ? parent.left : (rimg.visible ? rimg.right : ri.visible ? ri.right : parent.left)
-        anchors.leftMargin: (srow.tiled && (rimg.visible || ri.visible)) ? (Ui.material ? 56 : 48) : ((rimg.visible || ri.visible) ? 13 * srow.s : 12 * srow.s)
+        anchors.left: rimg.visible ? rimg.right : ri.visible ? ri.right : parent.left
+        anchors.leftMargin: (rimg.visible || ri.visible) ? 13 * srow.s : (srow.tiled ? 14 : 12 * srow.s)
         anchors.right: controlSlot.left
         anchors.rightMargin: 14 * srow.s
         anchors.verticalCenter: parent.verticalCenter
-        spacing: srow.tiled ? 6 : 5 * srow.s
+        spacing: srow.tiled ? 4 : 5 * srow.s
 
-        Row {
+        Text {
             width: parent.width
-            spacing: 6
-            Text {
-                text: srow.name
-                width: Math.min(implicitWidth, parent.width - (infoIcon.visible ? 22 : 0) - (modDot.visible ? 15 : 0))
-                elide: Text.ElideRight
-                color: Theme.cream
-                font.family: srow.tiled ? Theme.fontUi : Theme.font
-                font.pixelSize: 12.5 * srow.s
-                font.weight: Font.DemiBold
-                anchors.verticalCenter: parent.verticalCenter
-            }
-            /** Fenêtre Réglages : la phrase d'explication est dans une petite icône « i » (infobulle au survol). */
-            GlyphIcon {
-                id: infoIcon
-                anchors.verticalCenter: parent.verticalCenter
-                visible: srow.tiled && (srow.info.length > 0 || (srow.disabled && srow.disabledHint.length > 0))
-                width: 14
-                height: 14
-                name: "info"
-                color: infoHover.hovered ? Theme.cream : Theme.subtle
-                stroke: 1.8
-                HoverHandler { id: infoHover }
-                InfoTip {
-                    anchors.fill: parent
-                    title: srow.disabled && srow.disabledHint.length > 0 ? srow.disabledHint : srow.name
-                    desc: srow.info
-                    show: infoHover.hovered
-                }
-            }
-            // Réglage modifié : point d'accent ; survol = valeur d'origine dans la bande d'aide, clic = la rétablir.
-            Rectangle {
-                id: modDot
-                anchors.verticalCenter: parent.verticalCenter
-                visible: srow.modified
-                width: 7
-                height: 7
-                radius: 3.5
-                color: dotArea.containsMouse ? Theme.cream : Ui.accent
-                Behavior on color { ColorAnimation { duration: Motion.fast } }
-                MouseArea {
-                    id: dotArea
-                    anchors.fill: parent
-                    anchors.margins: -6
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onEntered: SettingsHint.set(modDot, "Modifié · clic sur le point : revenir à la valeur d'origine (" + srow.shownDefault() + ")")
-                    onExited: SettingsHint.set(modDot, "")
-                    onClicked: { Flags[srow.flag] = srow.flagDefault; SettingsHint.set(modDot, ""); }
-                }
-            }
+            text: srow.name
+            elide: Text.ElideRight
+            color: Theme.cream
+            font.family: srow.tiled ? Theme.fontUi : Theme.font
+            font.pixelSize: (srow.tiled ? 13 : 12.5) * srow.s
+            font.weight: srow.tiled ? Font.Medium : Font.DemiBold
         }
         Text {
             width: parent.width
-            visible: srow.tiled ? srow.status.length > 0 : (srow.sub.length > 0 && (!srow.captionOnFocus || srow.focused || srowHover.hovered))
-            text: srow.tiled ? srow.status : srow.sub
+            text: srow.tiled ? (srow.disabled && srow.disabledHint.length > 0 ? srow.disabledHint : srow.status) : srow.sub
+            visible: text.length > 0 && (srow.tiled || !srow.captionOnFocus || srow.focused || srowHover.hovered)
             elide: srow.tiled ? Text.ElideRight : Text.ElideNone
             color: Theme.faint
             font.family: srow.tiled ? Theme.fontUi : Theme.font
@@ -238,6 +182,7 @@ Item {
     Item {
         id: controlSlot
         anchors.right: parent.right
+        anchors.rightMargin: srow.tiled ? 6 : 0
         anchors.verticalCenter: parent.verticalCenter
         width: childrenRect.width
         height: implicitHeight
