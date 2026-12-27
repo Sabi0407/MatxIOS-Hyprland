@@ -2,7 +2,7 @@
     "window.controlsStyle": "hidden",
     "workbench.colorTheme": "Île (fond d'écran)",
     "workbench.iconTheme": "material-icon-theme",
-    "material-icon-theme.folders.color": "#ffb68e",
+    "material-icon-theme.folders.color": "#ffb4a3",
     "git.openRepositoryInParentFolders": "never",
     "window.commandCenter": false,
     "workbench.layoutControl.enabled": false,
