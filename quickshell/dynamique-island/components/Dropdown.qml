@@ -1,30 +1,18 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Effects
 import "../Singletons"
 
 /**
- * Compact header dropdown for the wallpaper strip: a chip that opens a small
- * menu card below it. `options` is a list of `{ label, value }`; the option
- * whose `value` equals `value` is the applied one (flame tick). The chip shows
- * either a `glyph` icon or, when `glyph` is empty, a label chip with the
- * current mode plus a chevron. The host owns open/close coordination via
- * `chipClicked` and the `open` property; selection emits `picked(value)`.
- *
- * Active option is the vermilion legend with the flame tick; a second tone
- * marks the row the cursor or pointer is on (`selIndex`) — keyboard moves and
- * pointer hover both tint it, so the selection reads as a colour change, never
- * a cover. `moveSel()`, `pickSel()` and the chip are the keyboard/pointer
- * entry points; the modal click-away scrim lives in the host surface so it can
- * cover the whole strip.
+ * Petit menu déroulant posé dans un titre de page (ajustement des fonds d'écran) : le choix en cours et un chevron ; ouvert, une carte
+ * sous lui, le choix en accent. `options` : [{ label, value }] ; `picked(value)` quand on choisit. La page gère l'ouverture
+ * (`chipClicked`, `open`), le clavier (`moveSel`, `pickSel`) et le clic à côté.
  */
 Item {
     id: root
 
     required property var options
     property string value: ""
-    property string glyph: ""
     property string title: ""
     property string desc: ""
     property bool open: false
@@ -39,206 +27,121 @@ Item {
                 return i;
         return -1;
     }
-
-    readonly property string curLabel: curIndex >= 0 ? options[curIndex].label : ""
-
-    readonly property real rowH: 21 * root.s
-    readonly property real chipH: 22 * root.s
-
     property int selIndex: Math.max(0, curIndex)
-
     onOpenChanged: if (root.open) root.selIndex = Math.max(0, root.curIndex)
 
     function moveSel(dir) {
         root.selIndex = Math.max(0, Math.min(options.length - 1, root.selIndex + dir));
     }
-
     function pickSel() {
-        var opt = options[selIndex];
-        if (opt === undefined)
-            return;
-        root.picked(opt.value);
-        root.open = false;
+        if (options[selIndex] !== undefined)
+            pickValue(options[selIndex].value);
     }
-
     function pickValue(v) {
         root.picked(v);
         root.open = false;
     }
 
-    width: chip.width
-    height: chip.height
+    width: chip.implicitWidth
+    height: 16 * s
 
-    Rectangle {
+    Row {
         id: chip
-        width: iconGlyph.visible ? root.chipH : chipLabel.implicitWidth + 15 * root.s
-        height: root.chipH
-        radius: height / 2
-        color: "transparent"
-        border.width: 0
-
-        GlyphIcon {
-            id: iconGlyph
-            anchors.centerIn: parent
-            visible: root.glyph.length > 0
-            width: 13 * root.s
-            height: 13 * root.s
-            name: root.glyph
-            color: root.open ? Theme.vermLit : Theme.iconDim
-            stroke: 1.8
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 4 * root.s
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+            text: root.curIndex >= 0 ? root.options[root.curIndex].label : ""
+            color: root.open || chipArea.containsMouse ? Theme.cream : Theme.subtle
+            font.family: Theme.font
+            font.pixelSize: 10.5 * root.s
+            font.weight: Font.Medium
             Behavior on color { ColorAnimation { duration: Motion.fast } }
         }
-
-        Row {
-            visible: root.glyph.length === 0
-            anchors.centerIn: parent
-            spacing: 3 * root.s
-
-            Text {
-                id: chipLabel
-                text: root.curLabel
-                color: root.open ? Theme.vermLit : Theme.subtle
-                font.family: Theme.font
-                font.pixelSize: 10 * root.s
-                font.weight: Font.DemiBold
-            }
-            GlyphIcon {
-                anchors.verticalCenter: parent.verticalCenter
-                width: 8 * root.s
-                height: 8 * root.s
-                name: root.open ? "chevron-up" : "chevron-down"
-                color: root.open ? Theme.vermLit : Theme.faint
-            }
-        }
-
-        HoverHandler {
-            id: chipHover
-        }
-
-        MouseArea {
-            anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
-            onClicked: root.chipClicked()
-        }
-
-        Tooltip {
-            placement: "below"
-            align: "right"
-            title: root.title
-            desc: root.desc
-            show: chipHover.hovered && !root.open
+        GlyphIcon {
+            anchors.verticalCenter: parent.verticalCenter
+            width: 9 * root.s
+            height: 9 * root.s
+            name: root.open ? "chevron-up" : "chevron-down"
+            color: root.open || chipArea.containsMouse ? Theme.cream : Theme.subtle
+            stroke: 2
         }
     }
+    MouseArea {
+        id: chipArea
+        anchors.fill: parent
+        anchors.margins: -6 * root.s
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onClicked: root.chipClicked()
+    }
+    Tooltip {
+        s: root.s
+        placement: "below"
+        align: "right"
+        title: root.title
+        desc: root.desc
+        show: chipArea.containsMouse && !root.open
+    }
 
-    Item {
-        id: menu
+    Rectangle {
         visible: root.open
         z: 60
-        anchors.top: chip.bottom
-        anchors.topMargin: 6 * root.s
-        anchors.right: chip.right
+        anchors.top: parent.bottom
+        anchors.topMargin: 8 * root.s
+        anchors.right: parent.right
+        width: 112 * root.s
+        height: list.implicitHeight + 10 * root.s
+        radius: 14 * root.s
+        // Opaque : la carte passe devant les images.
+        color: Ui.material ? Ui.elev(3) : Theme.cardTop
+        border.width: Ui.flat ? 0 : 1
+        border.color: Ui.tileEdge
 
-        width: card.width
-        height: card.height
-
-        Rectangle {
-            anchors.fill: card
-            radius: card.radius
-            color: Theme.cardBot
-            visible: menu.visible
-            layer.enabled: true
-            layer.effect: MultiEffect {
-                shadowEnabled: true
-                shadowColor: Theme.shadow
-                shadowBlur: 0.6
-                shadowVerticalOffset: 4 * root.s
-            }
-        }
-
-        Rectangle {
-            id: card
-            anchors.top: parent.top
+        // Un clic entre deux lignes ne traverse pas la carte.
+        MouseArea { anchors.fill: parent }
+        Column {
+            id: list
+            anchors.left: parent.left
             anchors.right: parent.right
-            width: meas.implicitWidth + 30 * root.s
-            height: root.options.length * root.rowH + 4 * root.s
-            radius: 8 * root.s
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: Theme.cardTop }
-                GradientStop { position: 1.0; color: Theme.cardBot }
-            }
-            border.width: 1
-            border.color: Theme.frameBorder
+            anchors.top: parent.top
+            anchors.margins: 5 * root.s
+            spacing: 2 * root.s
 
-            Column {
-                anchors.fill: parent
-                anchors.margins: 2 * root.s
-                spacing: 0
+            Repeater {
+                model: root.options
 
-                Repeater {
-                    model: root.options
+                Rectangle {
+                    id: row
+                    required property int index
+                    required property var modelData
+                    readonly property bool current: String(modelData.value) === String(root.value)
 
-                    delegate: Rectangle {
-                        id: row
-                        required property int index
-                        required property var modelData
+                    width: list.width
+                    height: 26 * root.s
+                    radius: 10 * root.s
+                    color: row.current ? Ui.tileOnHover : (row.index === root.selIndex ? Ui.tileOffHover : "transparent")
+                    Behavior on color { ColorAnimation { duration: Motion.fast } }
 
-                        readonly property bool current: String(modelData.value) === String(root.value)
-
-                        width: parent.width
-                        height: root.rowH
-                        color: "transparent"
-
-                        Rectangle {
-                            anchors.left: parent.left
-                            anchors.verticalCenter: parent.verticalCenter
-                            anchors.leftMargin: 6 * root.s
-                            visible: row.current
-                            width: 2 * root.s
-                            height: parent.height * 0.46
-                            radius: width / 2
-                            color: Theme.vermLit
-                        }
-
-                        Text {
-                            anchors.left: parent.left
-                            anchors.leftMargin: 16 * root.s
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: row.modelData.label
-                            color: row.current ? Theme.vermLit
-                                : (row.index === root.selIndex ? Theme.cream : Theme.subtle)
-                            font.family: Theme.font
-                            font.pixelSize: 10.5 * root.s
-                            font.weight: row.current ? Font.Bold
-                                : (row.index === root.selIndex ? Font.DemiBold : Font.Medium)
-                        }
-
-                        HoverHandler {
-                            onHoveredChanged: if (hovered) root.selIndex = row.index
-                        }
-
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.pickValue(row.modelData.value)
-                        }
+                    Text {
+                        anchors.left: parent.left
+                        anchors.leftMargin: 10 * root.s
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: row.modelData.label
+                        color: Theme.cream
+                        font.family: Theme.font
+                        font.pixelSize: 11 * root.s
+                        font.weight: row.current ? Font.DemiBold : Font.Medium
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onEntered: root.selIndex = row.index
+                        onClicked: root.pickValue(row.modelData.value)
                     }
                 }
             }
         }
-    }
-
-    Text {
-        id: meas
-        visible: false
-        text: {
-            var l = "";
-            for (var i = 0; i < options.length; i++)
-                if (options[i].label.length > l.length)
-                    l = options[i].label;
-            return l;
-        }
-        font.family: Theme.font
-        font.pixelSize: 10.5 * root.s
-        font.weight: Font.Bold
     }
 }
