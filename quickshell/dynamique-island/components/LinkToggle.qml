@@ -15,6 +15,8 @@ Rectangle {
     property real s: 1
     property bool on: false
     signal toggled()
+    /** Clic sur la ligne de Réglages qui le porte (SettingsRow). */
+    function rowActivate() { if (toggle.enabled) toggle.toggled(); }
 
     readonly property bool m3: Ui.material
     readonly property bool ios: !m3 && Ui.liquid
