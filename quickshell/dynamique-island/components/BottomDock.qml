@@ -957,7 +957,7 @@ PanelWindow {
                         color: Theme.stateBad
                         font.family: Theme.font; font.pixelSize: 11; font.weight: Font.DemiBold
                     }
-                    // Mises à jour des serveurs (apt) : état, détail des paquets en attente, lancement et vérification.
+                    // Mises à jour des serveurs (apt) : état ; le détail par serveur est dans la fenêtre « Détails ».
                     Text {
                         visible: Homelab.locked || Homelab.running || Homelab.checking || !Homelab.known || Homelab.toUpdate > 0
                         width: parent.width; wrapMode: Text.Wrap
@@ -971,47 +971,6 @@ PanelWindow {
                             : "Serveurs à jour"
                         color: Homelab.toUpdate > 0 && !Homelab.running ? Dyn.primary : Theme.subtle
                         font.family: Theme.font; font.pixelSize: 11; font.weight: Font.DemiBold
-                    }
-                    Column {
-                        visible: false
-                        width: parent.width
-                        spacing: 1
-                        Repeater {
-                            model: Homelab.pkgLines.slice(0, 8)
-                            delegate: Item {
-                                id: pkRow
-                                required property var modelData
-                                width: parent.width
-                                height: modelData.kind === "pkg" ? 18 : 14
-                                Text {
-                                    anchors.left: parent.left
-                                    anchors.leftMargin: pkRow.modelData.kind === "sub" ? 10 : 0
-                                    anchors.right: pkVer.visible ? pkVer.left : parent.right
-                                    anchors.rightMargin: 8
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    elide: Text.ElideRight
-                                    text: pkRow.modelData.text
-                                    color: pkRow.modelData.kind === "pkg" ? Theme.cream : Theme.subtle
-                                    font.family: Theme.font
-                                    font.pixelSize: pkRow.modelData.kind === "pkg" ? 12 : 11
-                                    font.weight: pkRow.modelData.kind === "pkg" ? Font.DemiBold : Font.Normal
-                                }
-                                Text {
-                                    id: pkVer
-                                    visible: pkRow.modelData.kind === "pkg" && pkRow.modelData.ver.length > 0
-                                    anchors.right: parent.right
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: pkRow.modelData.ver
-                                    color: Theme.subtle
-                                    font.family: Theme.font; font.pixelSize: 11
-                                }
-                            }
-                        }
-                        Text {
-                            visible: Homelab.pkgLines.length > 8
-                            text: "… et " + (Homelab.pkgLines.length - 8) + " lignes de plus (fenêtre Homelab)"
-                            color: Theme.subtle; font.family: Theme.font; font.pixelSize: 11
-                        }
                     }
                     // Sauvegardes : dernier instantané Backrest du homelab (rouge au-delà de 30 h, comme la sonde Kuma)
                     // et dernière sauvegarde du PC sur clé USB (orange au-delà de 7 jours, comme le rappel de BackupUsb).
@@ -1029,22 +988,28 @@ PanelWindow {
                     Row {
                         anchors.horizontalCenter: parent.horizontalCenter
                         spacing: 8
+                        // Vérification complète : tous les serveurs et Proxmox (avant une mise à jour faite à la main, par exemple).
+                        DockPill {
+                            text: Homelab.checking ? "Vérification…" : "Vérifier"
+                            off: Homelab.busy || Homelab.starting
+                            onClicked: Homelab.check()
+                        }
                         DockPill {
                             primary: true
                             // Grisé seulement quand il n'y a rien à faire ; la raison est écrite sur le bouton. Clé SSH verrouillée : un clic ouvre la carte des phrases.
                             // Une vérification en cours ne le grise pas : la mise à jour demandée attend qu'elle finisse (island-homelab.sh).
                             off: Homelab.running || Homelab.starting || Homelab.cleaning || (!Homelab.locked && Homelab.toUpdate === 0)
                             text: Homelab.running ? "En cours…" : Homelab.starting ? "Démarrage…" : Homelab.cleaning ? "Nettoyage…"
-                                : Homelab.locked ? "Clé SSH verrouillée" : Homelab.toUpdate > 0 ? "Mettre à jour"
-                                : Homelab.checking ? "Vérification…" : "Tout est à jour"
+                                : Homelab.locked ? "Clé SSH verrouillée" : Homelab.toUpdate > 0 ? "Mettre à jour" : "À jour"
                             onClicked: { if (Homelab.locked) SshKeys.ask(); else Homelab.runPending(); }
                         }
                     }
                     Row {
                         anchors.horizontalCenter: parent.horizontalCenter
                         spacing: 8
-                        // Fenêtre « Mises à jour en direct » (onglet Serveurs · homelab) : avancement serveur par serveur et journal en temps réel.
-                        DockPill { text: "Détails"; onClicked: { Updates.openLive("homelab", ""); win.open = false; } }
+                        // Fenêtre « Homelab » : chaque serveur, ses paquets en attente et ses remarques ; pendant une mise à jour, l'avancement
+                        // de chacun (le journal en direct s'ouvre depuis elle).
+                        DockPill { text: "Détails"; onClicked: { Homelab.openWindow(); win.open = false; } }
                         DockPill { text: "Kuma"; onClicked: { KumaStatus.open(); win.open = false; } }
                     }
                 }
