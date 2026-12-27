@@ -358,7 +358,7 @@ Item {
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: "VUE D'ENSEMBLE"
-                color: Ui.liquid ? Ui.label2 : Theme.subtle
+                color: Theme.subtle
                 font.family: Theme.font
                 font.pixelSize: 10 * root.s
                 font.weight: Font.DemiBold
@@ -368,7 +368,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 readonly property int n: root.wsList.reduce(function (t, w) { return t + root.countOf(w); }, 0)
                 text: "· " + root.wsList.length + (root.wsList.length > 1 ? " bureaux" : " bureau") + " · " + n + (n > 1 ? " fenêtres" : " fenêtre")
-                color: Theme.faint
+                color: Theme.subtle
                 font.family: Theme.font
                 font.pixelSize: 10 * root.s
             }
@@ -379,7 +379,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             visible: root.naturalWidth >= 480 * root.s
             text: "Chiffre : y aller  ·  Maj + chiffre : envoyer la fenêtre"
-            color: Theme.faint
+            color: Theme.subtle
             font.family: Theme.font
             font.pixelSize: 10 * root.s
         }
@@ -433,13 +433,13 @@ Item {
                             width: 20 * root.s
                             height: 20 * root.s
                             name: "plus"
-                            color: newCell.dropping || newArea.containsMouse ? Theme.cream : Theme.faint
+                            color: newCell.dropping || newArea.containsMouse ? Theme.cream : Theme.subtle
                             stroke: 1.8
                         }
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: "Bureau " + root.freeWs
-                            color: newCell.dropping || newArea.containsMouse ? Theme.cream : Theme.faint
+                            color: newCell.dropping || newArea.containsMouse ? Theme.cream : Theme.subtle
                             font.family: Theme.font
                             font.pixelSize: 10.5 * root.s
                             font.weight: Font.Medium
@@ -492,18 +492,17 @@ Item {
                             width: 13 * root.s
                             height: 13 * root.s
                             name: "layers"
-                            color: Ui.faintText
+                            color: Theme.subtle
                             stroke: 1.8
                         }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: "SCRATCHPADS · " + root.scratchpadList.length
-                            color: Ui.faintText
+                            color: Theme.subtle
                             font.family: Theme.font
                             font.pixelSize: 10 * root.s
-                            font.weight: Font.Medium
-                            font.capitalization: Font.AllUppercase
-                            font.letterSpacing: 0.8 * root.s
+                            font.weight: Font.DemiBold
+                            font.letterSpacing: 1.4 * root.s
                         }
                     }
 
@@ -560,22 +559,16 @@ Item {
     readonly property real cellHead: 24 * s
     function cellHeight(screen) { return Math.round((root.cellW - 2 * root.cellPad) * screen.h / screen.w + root.cellHead + 2 * root.cellPad); }
 
-    /** Fond d'une case : bureau actif, survol et cible de dépôt. */
-    component CellFrame: Item {
+    /** Case d'un bureau : en accent, celui où l'on est ; pendant un glisser, celui qui recevra la fenêtre. */
+    component CellFrame: Case {
         id: frame
         property bool current: false
         property bool dropping: false
         property bool hovered: false
+        s: root.s
         width: root.cellW
-        Rectangle {
-            anchors.fill: parent
-            radius: Ui.shape(14) * root.s
-            color: frame.dropping ? Qt.alpha(Theme.vermLit, 0.12) : Qt.alpha(Theme.cream, frame.current ? 0.055 : (frame.hovered ? 0.05 : 0.028))
-            border.width: 1
-            border.color: frame.dropping ? Qt.alpha(Theme.vermLit, 0.6) : (frame.current ? Qt.alpha(Theme.vermLit, 0.38) : Qt.alpha(Theme.cream, 0.07))
-            Behavior on color { ColorAnimation { duration: Motion.fast } }
-            Behavior on border.color { ColorAnimation { duration: Motion.fast } }
-        }
+        lit: frame.dropping || (frame.current && root.dropTargetWsId < 0)
+        color: frame.lit ? Ui.tileOnHover : (frame.hovered ? Ui.tileOffHover : Ui.tileOff)
     }
 
     /** Un bureau : en-tête (numéro, disposition) et mini-écran. */
@@ -609,26 +602,16 @@ Item {
             cursorShape: Qt.PointingHandCursor
             onClicked: root.focusWorkspace(cell.wsId)
         }
-        Row {
-            x: root.cellPad + 2 * root.s
+        Text {
+            x: root.cellPad + 4 * root.s
             y: root.cellPad
             height: root.cellHead - 6 * root.s
-            spacing: 7 * root.s
-            Rectangle {
-                anchors.verticalCenter: parent.verticalCenter
-                width: 7 * root.s
-                height: 7 * root.s
-                radius: width / 2
-                color: cell.current ? Theme.vermLit : Theme.faint
-            }
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: "Bureau " + cell.wsId + (cell.ws.name && cell.ws.name !== String(cell.wsId) ? " · " + cell.ws.name : "")
-                color: (headArea.containsMouse || cell.current) ? Theme.cream : Theme.subtle
-                font.family: Theme.font
-                font.weight: Font.DemiBold
-                font.pixelSize: 11.5 * root.s
-            }
+            verticalAlignment: Text.AlignVCenter
+            text: "Bureau " + cell.wsId + (cell.ws.name && cell.ws.name !== String(cell.wsId) ? " · " + cell.ws.name : "")
+            color: Theme.cream
+            font.family: Theme.font
+            font.weight: Font.DemiBold
+            font.pixelSize: 11.5 * root.s
         }
 
         /** Disposition du bureau : l'icône ouvre les cinq choix par-dessus le mini-écran, le nom s'écrit à côté. */
@@ -639,7 +622,7 @@ Item {
             readonly property var shown: cell.menuOpen && menu.hoveredItem ? menu.hoveredItem : cell.layoutItem
             visible: (cell.menuOpen || layoutArea.containsMouse) && shown !== null
             text: shown ? shown.label : ""
-            color: Theme.subtle
+            color: cell.lit ? Theme.cream : Theme.subtle
             font.family: Theme.font
             font.pixelSize: 10 * root.s
         }
@@ -659,7 +642,7 @@ Item {
                 width: 14 * root.s
                 height: 14 * root.s
                 name: cell.layoutItem ? cell.layoutItem.glyph : "layers"
-                color: cell.menuOpen || layoutArea.containsMouse ? Theme.cream : Theme.subtle
+                color: cell.lit || cell.menuOpen || layoutArea.containsMouse ? Theme.cream : Theme.subtle
                 stroke: 1.8
             }
             MouseArea {
@@ -740,9 +723,9 @@ Item {
                 width: choices.width + 8 * root.s
                 height: choices.height + 8 * root.s
                 radius: 11 * root.s
-                color: Ui.popup
-                border.width: 1
-                border.color: Qt.alpha(Theme.cream, 0.14)
+                color: Ui.flat ? Qt.tint(Ui.popup, Ui.tileOffHover) : Ui.popup
+                border.width: Ui.flat ? 0 : 1
+                border.color: Ui.tileEdge
                 MouseArea { anchors.fill: parent }
                 Row {
                     id: choices
@@ -893,8 +876,8 @@ Item {
             height: d
             radius: d / 2
             color: Qt.alpha(Ui.fillBot, 0.92)
-            border.width: 1
-            border.color: Qt.alpha(Theme.cream, 0.12)
+            border.width: Ui.flat ? 0 : 1
+            border.color: Ui.tileEdge
 
             Image {
                 id: appIcon
@@ -1043,9 +1026,7 @@ Item {
         width: 160 * root.s
         height: 44 * root.s
         radius: 12 * root.s
-        color: Qt.alpha(Theme.vermLit, 0.9)
-        border.width: 1
-        border.color: Theme.bright
+        color: Ui.activeFill
         opacity: 0.95
         z: 999
 
@@ -1055,7 +1036,7 @@ Item {
             horizontalAlignment: Text.AlignHCenter
             elide: Text.ElideRight
             text: root.dragLabel
-            color: Theme.bright
+            color: Ui.activeText
             font.family: Theme.font
             font.pixelSize: 10.5 * root.s
             font.weight: Font.DemiBold
@@ -1071,8 +1052,8 @@ Item {
         height: Math.min(260 * root.s, root.height - 20 * root.s)
         radius: Ui.shape(16) * root.s
         color: Theme.cardTop
-        border.width: 1.5
-        border.color: Ui.edge
+        border.width: Ui.flat ? 0 : 1
+        border.color: Ui.tileEdge
         GlassHighlight {}
         clip: true
         z: 998
