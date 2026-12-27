@@ -12,8 +12,8 @@ import "../components"
  * with critical ember dot, optional body text and action pills. Draws no
  * background of its own; the pill body behind it provides the washi material.
  * Clicking anywhere dismisses the toast (the notification stays in the inbox);
- * action pills consume their own clicks. Auto-expires via Notifs.expireAt
- * unless the notification is critical.
+ * a homelab alert opens its service first. Action pills consume their own clicks.
+ * Auto-expires after Notifs.toastSec, counted again for each new notification.
  */
 Item {
     id: root
@@ -26,6 +26,8 @@ Item {
     readonly property var acts: notif.actions.filter(function(a) { return a.text.length > 0; })
     /** Doublons absorbés (même incident vu par plusieurs sources) et couleur de la marque. */
     readonly property var dup: Notifs.dupInfo[notif.id]
+    /** Messages d'affilée de la même conversation, réunis dans cette bulle. */
+    readonly property int burst: Notifs.burstCount(notif)
     readonly property string brand: Notifs.colorFor(notif.appName, notif.desktopEntry)
 
     // ── Entrée dans la Barre : le contenu descend du bord de l'écran (la forme s'ouvre vers le bas, voir Pill.qml), l'icône d'abord, le texte juste après.
@@ -33,7 +35,10 @@ Item {
     property real textIn: 0
     property int shownId: -1
     function playIn() {
-        if (!notif || notif.id === shownId) return;
+        if (!notif) return;
+        deadline = Date.now() + Notifs.toastSec(notif) * 1000;
+        if (lifeTimer.running) lifeTimer.restart();
+        if (notif.id === shownId) return;
         shownId = notif.id;
         enterAnim.restart();
     }
@@ -49,18 +54,17 @@ Item {
 
     implicitHeight: Math.max(iconTile.height, col.implicitHeight)
 
-    /**
-     * Deadline is snapshotted once: binding the interval to Notifs.expireAt
-     * restarts the timer (and drifts the lifetime) every time an unrelated
-     * notification replaces the map.
-     */
+    /** Heure de fin d'affichage, posée par playIn(). */
     property double deadline: 0
-    Component.onCompleted: { deadline = Notifs.expireAt[notif.id] || (Date.now() + 3000); playIn(); }
+    Component.onCompleted: playIn()
+    readonly property bool holding: extras.replying || keepHover.hovered
+    onHoldingChanged: if (holding) Notifs.toastHolder = root; else if (Notifs.toastHolder === root) Notifs.toastHolder = null
+    Component.onDestruction: if (Notifs.toastHolder === root) Notifs.toastHolder = null
 
     Timer {
+        id: lifeTimer
         interval: Math.max(300, root.deadline - Date.now())
-        running: root.deadline > 0 && root.live && !Notifs.toastStays(root.notif)
-            && !extras.replying && !keepHover.hovered
+        running: root.deadline > 0 && root.live && !Notifs.toastStays(root.notif) && !Notifs.toastHolder
         onTriggered: Notifs.removePopup(root.notif)
     }
 
@@ -75,7 +79,7 @@ Item {
         cursorShape: Qt.PointingHandCursor
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         // Clic droit : copie le texte sans fermer (24/12/2026).
-        onClicked: (mouse) => { if (mouse.button === Qt.RightButton) Notifs.copyText(root.notif); else Notifs.removePopup(root.notif); }
+        onClicked: (mouse) => { if (mouse.button === Qt.RightButton) Notifs.copyText(root.notif); else { Notifs.openTarget(root.notif); Notifs.burstEnd(root.notif); Notifs.removePopup(root.notif); } }
     }
 
     ClippingRectangle {
@@ -201,7 +205,8 @@ Item {
 
             Text {
                 width: parent.width - (root.critical ? 13 * root.s : 0)
-                text: Notifs.hiddenFor(root.notif.appName) ? (Notifs.isMessenger(root.notif) ? "Nouveau message" : "Nouvelle notification") : root.notif.summary
+                text: Notifs.hiddenFor(root.notif.appName) ? (root.burst > 1 ? root.burst + " nouveaux messages" : Notifs.isMessenger(root.notif) ? "Nouveau message" : "Nouvelle notification")
+                    : root.burst > 1 ? Notifs.convOf(root.notif) + "  ·  " + root.burst + " messages" : root.notif.summary
                 color: Theme.cream
                 font.family: Theme.font
                 font.pixelSize: 11.5 * root.s
@@ -214,7 +219,7 @@ Item {
         Text {
             width: parent.width
             visible: root.notif.body.length > 0
-            text: Notifs.hiddenFor(root.notif.appName) ? "Contenu masqué" : root.notif.body
+            text: Notifs.hiddenFor(root.notif.appName) ? "Contenu masqué" : Notifs.burstBody(root.notif)
             color: Theme.dim
             font.family: Theme.font
             font.pixelSize: 10.5 * root.s
