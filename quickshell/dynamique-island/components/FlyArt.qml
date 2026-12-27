@@ -13,7 +13,11 @@ ClippingRectangle {
     property real t: 0
     readonly property real s: host.s
     readonly property var target: host.mediaSurfOpen ? host.surfaceItem("media") : null
-    readonly property real shift: target ? target.centerShift : 0
+    /** Où la pochette se pose dans la carte média ; un disque n'occupe qu'une partie de sa platine (VinylDisc). */
+    readonly property rect land: target ? target.coverRect : Qt.rect(27 * s, 49 * s, 72 * s, 72 * s)
+    readonly property real dx: disc ? 0.08 : 0
+    readonly property real dy: disc ? 0.11 : 0
+    readonly property real dw: disc ? 0.78 : 1
 
     function go(src, asDisc) {
         if (Flags.reduceMotion || src === "") return;
@@ -24,11 +28,11 @@ ClippingRectangle {
     function lerp(a, b) { return a + (b - a) * t; }
 
     z: 60
-    x: lerp(20 * s, 16 * s + shift)
-    y: lerp(14 * s, disc ? 17.5 * s : 12 * s)
-    width: lerp(114 * s, disc ? 77 * s : 88 * s)
+    x: lerp((20 + 114 * dx) * s, land.x + land.width * dx)
+    y: lerp((14 + 114 * dy) * s, land.y + land.height * dy)
+    width: lerp(114 * s, land.width) * dw
     height: width
-    radius: disc ? width / 2 : lerp(18 * s, Ui.shape(18) * s)
+    radius: disc ? width / 2 : lerp(16 * s, 10 * s)
     color: "transparent"
     opacity: 0
     visible: opacity > 0.01
