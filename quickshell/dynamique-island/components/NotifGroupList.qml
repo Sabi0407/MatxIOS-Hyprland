@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Controls
 import Quickshell
 import Quickshell.Widgets
 import "../Singletons"
@@ -93,9 +92,9 @@ Item {
                     width: col.width
                     height: cardCol.implicitHeight + 6 * list.s
                     radius: 16 * list.s
-                    color: list.stacked ? Ui.tileOff : (list.flat ? "transparent" : Ui.slab(0.4))
-                    border.width: list.flat && !list.stacked ? 0 : 1
-                    border.color: Ui.liquid ? Ui.tileEdge : Qt.alpha(Theme.border, 0.55)
+                    color: list.stacked || !list.flat ? Ui.tileOff : "transparent"
+                    border.width: Ui.flat || (list.flat && !list.stacked) ? 0 : 1
+                    border.color: Ui.tileEdge
                     clip: list.stacked
                     scale: list.stacked && headArea.pressed && headSwipe.dx === 0 ? 0.975 : 1
                     Behavior on scale { NumberAnimation { duration: Motion.ms(220); easing.type: Easing.OutBack } }
@@ -132,7 +131,7 @@ Item {
                                 anchors.leftMargin: 3 * list.s
                                 anchors.rightMargin: 3 * list.s
                                 radius: 12 * list.s
-                                color: headHover.hovered ? Theme.frameBg : "transparent"
+                                color: headHover.hovered ? Qt.alpha(Theme.cream, 0.07) : "transparent"
                             }
 
                             HoverHandler {
@@ -157,9 +156,7 @@ Item {
                                 height: 24 * list.s
                                 readonly property string glyph: Notifs.glyphFor(card.modelData.newest)
                                 radius: width / 2
-                                color: glyph.length ? Qt.alpha(Theme.vermLit, 0.16) : Ui.slab(1)
-                                border.width: 1
-                                border.color: glyph.length ? Qt.alpha(Theme.vermLit, 0.28) : Theme.border
+                                color: glyph.length ? Qt.alpha(Theme.vermLit, 0.18) : Qt.alpha(Theme.cream, 0.11)
 
                                 Image {
                                     id: tileImg
@@ -193,7 +190,8 @@ Item {
                                 anchors.right: list.tiny ? parent.right : headRight.left
                                 anchors.rightMargin: (list.tiny ? 6 : 8) * list.s
                                 anchors.top: parent.top
-                                anchors.topMargin: (list.flat ? 8 : 6) * list.s
+                                // Seul sur sa ligne (rien à écrire dessous) : centré.
+                                anchors.topMargin: list.tiny || preview.text.length === 0 ? (head.height - height) / 2 : (list.flat ? 8 : 6) * list.s
                                 spacing: 6 * list.s
 
                                 Text {
@@ -216,15 +214,15 @@ Item {
                                 anchors.rightMargin: 8 * list.s
                                 anchors.bottom: parent.bottom
                                 anchors.bottomMargin: (list.flat ? 8 : 6) * list.s
-                                // Déplié : l'âge est déjà sur chaque notification → rien ici.
-                                // Replié : aperçu de la dernière.
-                                text: card.expanded
-                                    ? (card.modelData.count > 1 ? card.modelData.count + " notifications" : "")
-                                    : (card.modelData.preview ? (Notifs.hiddenFor(card.app) ? "Contenu masqué"
-                                        : (list.flat && card.modelData.preview.summary && card.modelData.preview.body
-                                            ? card.modelData.preview.summary + " — " + card.modelData.preview.body
-                                            : (card.modelData.preview.summary || card.modelData.preview.body || ""))) : "")
-                                color: list.flat ? Theme.subtle : Theme.faint
+                                // Déplié : le nombre. Replié : un aperçu de la dernière ; rien si elle est urgente, elle est écrite en entier dessous.
+                                readonly property var last: card.modelData.preview
+                                text: card.expanded ? (card.modelData.count > 1 ? card.modelData.count + " notifications" : "")
+                                    : !last || card.modelData.entries.length === 0 ? ""
+                                    : Notifs.hiddenFor(card.app) ? "Contenu masqué"
+                                    : card.conv.length ? (last.body || last.summary || "")
+                                    : list.flat && last.summary && last.body ? last.summary + " — " + last.body
+                                    : (last.summary || last.body || "")
+                                color: Theme.subtle
                                 font.family: Theme.font
                                 font.pixelSize: (list.flat ? 11 : 10) * list.s
                                 wrapMode: list.flat ? Text.Wrap : Text.NoWrap
@@ -241,9 +239,9 @@ Item {
                                 anchors.verticalCenter: parent.verticalCenter
                                 spacing: 9 * list.s
 
-                                /** Mode réduit : le nombre de notifications de l'appli (déplié, il est écrit sous le nom). */
+                                /** Mode réduit : le nombre de notifications de l'appli (déplié, il est écrit sous le nom) ; au survol, les boutons prennent sa place. */
                                 Rectangle {
-                                    visible: !card.expanded && card.modelData.count > 1
+                                    visible: !card.expanded && card.modelData.count > 1 && !headHover.hovered
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: Math.max(height, countText.implicitWidth + 10 * list.s)
                                     height: 16 * list.s
@@ -292,15 +290,13 @@ Item {
                                 GlyphIcon {
                                     id: convMute
                                     readonly property bool on: Notifs.isConvMuted(card.gkey)
-                                    visible: card.conv.length > 0 && !list.narrow
+                                    visible: card.conv.length > 0 && !list.narrow && (on || headHover.hovered || list.mutingKey === card.gkey)
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: 12 * list.s
                                     height: 12 * list.s
-                                    opacity: on || headHover.hovered || list.mutingKey === card.gkey ? 1 : 0
                                     name: "speaker-off"
                                     color: on ? Theme.vermLit : (convMuteArea.containsMouse ? Theme.cream : Theme.dim)
                                     stroke: 1.8
-                                    Behavior on opacity { NumberAnimation { duration: Motion.fast } }
 
                                     Tooltip {
                                         s: list.s
@@ -313,7 +309,6 @@ Item {
                                         id: convMuteArea
                                         anchors.fill: parent
                                         anchors.margins: -6 * list.s
-                                        enabled: convMute.on || headHover.hovered
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
                                         onClicked: {
@@ -327,17 +322,15 @@ Item {
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: 11 * list.s
                                     height: 11 * list.s
-                                    opacity: headHover.hovered ? 1 : 0
+                                    visible: headHover.hovered
                                     name: "close"
                                     color: appXArea.containsMouse ? Theme.cream : Theme.dim
                                     stroke: 1.9
-                                    Behavior on opacity { NumberAnimation { duration: Motion.fast } }
 
                                     MouseArea {
                                         id: appXArea
                                         anchors.fill: parent
                                         anchors.margins: -6 * list.s
-                                        enabled: headHover.hovered
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
                                         onClicked: Notifs.dismissGroup(card.app, card.conv)
@@ -349,7 +342,7 @@ Item {
                                     width: 11 * list.s
                                     height: 11 * list.s
                                     name: card.expanded ? "chevron-up" : "chevron-down"
-                                    color: Theme.faint
+                                    color: Theme.subtle
                                     stroke: 2
                                 }
                             }
@@ -396,6 +389,7 @@ Item {
                                 s: list.s
                                 entry: modelData
                                 critical: false
+                                conv: card.conv
                             }
                         }
                     }
@@ -435,6 +429,11 @@ Item {
         }
     }
 
+    Loader {
+        active: !list.flat
+        anchors.fill: parent
+        sourceComponent: ScrollEdge { flick: flick; tone: Ui.material ? Ui.elev(1) : Theme.cardTop; s: list.s }
+    }
     WheelScroller {
         anchors.fill: parent
         s: list.s
@@ -452,11 +451,12 @@ Item {
         property real s: 1
         property var entry
         property bool critical: false
+        /** Conversation du groupe : son nom est déjà dans l'en-tête, inutile de le répéter à chaque message. */
+        property string conv: ""
 
         readonly property var extraActions: (entry && entry.n && entry.n.actions)
             ? entry.n.actions.filter(function(a) { return a.identifier !== "default" && a.text.length > 0; })
             : []
-        readonly property bool canReply: !!(entry && entry.n && entry.n.hasInlineReply)
         readonly property bool hidden: Notifs.hiddenFor(entry && entry.n ? entry.n.appName : "")
         readonly property bool hasThumb: !!(entry && entry.n && entry.n.image && entry.n.image.length > 0
             && Notifs.iconFor(entry.n).length > 0 && entry.n.image.indexOf("image://icon/") !== 0)
@@ -474,7 +474,7 @@ Item {
                 anchors.leftMargin: 3 * er.s
                 anchors.rightMargin: 3 * er.s
                 radius: 12 * er.s
-                color: rowHover.hovered ? Theme.frameBg : "transparent"
+                color: rowHover.hovered ? Qt.alpha(Theme.cream, 0.07) : "transparent"
             }
 
             HoverHandler {
@@ -502,8 +502,8 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 2.5 * er.s
                 height: parent.height - 14 * er.s
-                radius: 999
-                color: Theme.vermLit
+                radius: width / 2
+                color: Theme.stateBad
             }
 
             Image {
@@ -533,10 +533,10 @@ Item {
 
                 Text {
                     width: parent.width
-                    visible: text.length > 0
+                    visible: text.length > 0 && !(er.conv.length > 0 && !er.hidden && er.entry.n.summary === er.conv && er.entry.n.body)
                     text: er.hidden ? (Notifs.isMessenger(er.entry.n) ? "Nouveau message" : "Nouvelle notification")
                         : ((er.entry.resolved ? "Résolu · " : "") + (er.entry.n.summary || ""))
-                    color: er.critical ? Theme.vermLit : Theme.cream
+                    color: er.critical ? Theme.stateBad : Theme.cream
                     font.family: Theme.font
                     font.pixelSize: (list.flat ? 12 : 10.5) * er.s
                     font.weight: Font.DemiBold
@@ -599,7 +599,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         opacity: rowHover.hovered ? 0 : 1
                         text: Notifs.ageLabel(er.entry.n)
-                        color: list.flat ? Theme.subtle : Theme.faint
+                        color: Theme.subtle
                         font.family: Theme.font
                         font.pixelSize: (list.flat ? 10 : 10) * er.s
                         font.features: { "tnum": 1 }
@@ -646,35 +646,11 @@ Item {
             Repeater {
                 model: er.extraActions
 
-                delegate: Rectangle {
-                    id: actPill
+                delegate: NotifChip {
                     required property var modelData
-
-                    height: 21 * er.s
-                    width: actLabel.implicitWidth + 18 * er.s
-                    radius: 999
-                    color: actArea.containsMouse ? Ui.slab(1) : Ui.slab(0.6)
-                    border.width: 1
-                    border.color: Theme.border
-
-                    Text {
-                        id: actLabel
-                        anchors.centerIn: parent
-                        text: actPill.modelData.text
-                        color: Theme.subtle
-                        font.family: Theme.font
-                        font.pixelSize: 10 * er.s
-                        font.weight: Font.DemiBold
-                    }
-
-                    transform: PressScale { item: actPill; pressed: actArea.pressed }
-                    MouseArea {
-                        id: actArea
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: actPill.modelData.invoke()
-                    }
+                    s: er.s
+                    label: modelData.text
+                    onClicked: modelData.invoke()
                 }
             }
         }
@@ -687,61 +663,11 @@ Item {
             onUsed: list.entryActivated()
         }
 
-        Item {
-            visible: er.canReply
+        ReplyField {
             x: er.inset
             width: parent.width - er.inset - 12 * er.s
-            height: visible ? 30 * er.s : 0
-
-            TextField {
-                id: replyField
-                anchors.left: parent.left
-                anchors.right: sendBtn.left
-                anchors.rightMargin: 6 * er.s
-                anchors.verticalCenter: parent.verticalCenter
-                height: 26 * er.s
-                placeholderText: er.entry.n.inlineReplyPlaceholder || "Répondre…"
-                color: Theme.cream
-                font.family: Theme.font
-                font.pixelSize: 10 * er.s
-                background: Rectangle {
-                    radius: height / 2
-                    color: Theme.tileBg
-                    border.width: 1
-                    border.color: replyField.activeFocus ? Theme.vermDim : Theme.border
-                }
-                leftPadding: 8 * er.s
-                rightPadding: 8 * er.s
-                onAccepted: {
-                    if (text.length === 0) return;
-                    er.entry.n.sendInlineReply(text);
-                    text = "";
-                }
-            }
-
-            GlyphIcon {
-                id: sendBtn
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                width: 16 * er.s
-                height: 16 * er.s
-                name: "return"
-                color: sendArea.containsMouse ? Theme.cream : Theme.vermLit
-                stroke: 1.8
-
-                MouseArea {
-                    id: sendArea
-                    anchors.fill: parent
-                    anchors.margins: -6 * er.s
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        if (replyField.text.length === 0) return;
-                        er.entry.n.sendInlineReply(replyField.text);
-                        replyField.text = "";
-                    }
-                }
-            }
+            s: er.s
+            notif: er.entry.n
         }
     }
 }
