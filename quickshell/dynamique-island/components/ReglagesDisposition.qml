@@ -7,7 +7,7 @@ import "../Singletons"
 
 /**
  * Onglets « Disposition » et « Bureaux » de Réglages › Fenêtres, via
- * hypr-layout-set.py : disposition des fenêtres (dwindle / master), terminal
+ * hypr-layout-set.py : disposition des fenêtres (grille / dwindle / master), terminal
  * avalé, retour au bureau précédent et règles « appli → bureau » (écrites
  * dans configs/comportement.lua, généré).
  */
@@ -70,18 +70,16 @@ Column {
     // ══ DISPOSITION ══════════════════════════════════════════════════════
 
     ReglagesGroupe {
-        visible: page.tab === "disposition"
+        shown: page.tab === "disposition"
         title: "Disposition"
 
         SettingsRow {
-            info: "Façon dont les fenêtres se partagent l'écran."
+            info: "Disposition de départ des bureaux. Super+Y la change pour un seul bureau, qui garde ensuite la sienne."
             name: "Rangement des fenêtres"
-            status: page.lay.layout === "master" ? "Une grande fenêtre principale, les autres empilées à côté" : "Chaque nouvelle fenêtre partage la place de la fenêtre active"
             icon: "layers"
             last: true
-            SettingsSeg {
-plain: true
-                options: [{ label: "Partage", value: "dwindle" }, { label: "Principale + pile", value: "master" }]
+            ReglagesSelect {
+                options: [{ label: "Cases égales", value: "lua:grille" }, { label: "Partage", value: "dwindle" }, { label: "Principale + pile", value: "master" }]
                 value: page.lay.layout
                 onPicked: (v) => page.set("layout", v)
             }
@@ -89,15 +87,14 @@ plain: true
     }
 
     ReglagesGroupe {
-        visible: page.tab === "disposition" && page.lay.layout !== "master"
+        shown: page.tab === "disposition" && page.lay.layout === "dwindle"
         title: "Mode partage"
 
         SettingsRow {
             info: "Côté où s'ouvre une nouvelle fenêtre quand l'écran se découpe."
             name: "Nouvelle fenêtre"
             icon: "app-window"
-            SettingsSeg {
-plain: true
+            ReglagesSelect {
                 options: [{ label: "Côté souris", value: 0 }, { label: "Gauche / haut", value: 1 }, { label: "Droite / bas", value: 2 }]
                 value: page.lay.force_split
                 onPicked: (v) => page.set("force_split", v)
@@ -121,7 +118,7 @@ plain: true
     // ══ COMPORTEMENT ═════════════════════════════════════════════════════
 
     ReglagesGroupe {
-        visible: page.tab === "comportement"
+        shown: page.tab === "comportement"
         title: "Fenêtres"
 
         SettingsRow {
@@ -134,58 +131,19 @@ plain: true
             info: "Une fenêtre flottante se colle aux autres et aux bords quand tu la déplaces près d'eux."
             name: "Aimanter les fenêtres flottantes"
             icon: "layers"
-            last: !page.lay.snap
             LinkToggle { on: !!page.lay.snap; onToggled: page.set("snap", !page.lay.snap) }
-        }
-        SettingsRow {
-            info: "Distance à partir de laquelle deux fenêtres flottantes s'aimantent."
-            visible: !!page.lay.snap
-            name: "Distance entre fenêtres"
-            icon: "app-window"
-            ReglagesSlider {
-                from: 1; to: 40; step: 1
-                format: function (v) { return Math.round(v) + " px"; }
-                value: page.lay.snap_window_gap === undefined ? 1 : page.lay.snap_window_gap
-                onCommitted: (v) => page.set("snap_window_gap", Math.round(v))
-            }
-        }
-        SettingsRow {
-            info: "Distance à partir de laquelle une fenêtre flottante se colle au bord de l'écran."
-            visible: !!page.lay.snap
-            name: "Distance au bord de l'écran"
-            icon: "expand"
-            last: true
-            ReglagesSlider {
-                from: 1; to: 40; step: 1
-                format: function (v) { return Math.round(v) + " px"; }
-                value: page.lay.snap_monitor_gap === undefined ? 1 : page.lay.snap_monitor_gap
-                onCommitted: (v) => page.set("snap_monitor_gap", Math.round(v))
-            }
         }
         SettingsRow {
             info: "Change la taille d'une fenêtre en tirant sur sa bordure à la souris."
             name: "Redimensionner en tirant sur le bord"
             icon: "scaling"
-            last: !page.lay.resize_on_border
-            LinkToggle { on: !!page.lay.resize_on_border; onToggled: page.set("resize_on_border", !page.lay.resize_on_border) }
-        }
-        SettingsRow {
-            info: "Largeur de la zone, autour de la bordure, où la souris attrape la fenêtre."
-            visible: !!page.lay.resize_on_border
-            name: "Zone de saisie du bord"
-            icon: "expand"
             last: true
-            ReglagesSlider {
-                from: 0; to: 40; step: 1
-                format: function (v) { return Math.round(v) + " px"; }
-                value: page.lay.grab_area === undefined ? 0 : page.lay.grab_area
-                onCommitted: (v) => page.set("grab_area", Math.round(v))
-            }
+            LinkToggle { on: !!page.lay.resize_on_border; onToggled: page.set("resize_on_border", !page.lay.resize_on_border) }
         }
     }
 
     ReglagesGroupe {
-        visible: page.tab === "comportement"
+        shown: page.tab === "comportement"
         title: "Focus et plein écran"
 
         SettingsRow {
@@ -198,37 +156,15 @@ plain: true
             info: "Ce qui arrive à une fenêtre qui s'ouvre pendant qu'une autre est en plein écran."
             name: "Fenêtre qui s'ouvre pendant un plein écran"
             icon: "windows"
-            SettingsSeg {
-                plain: true
+            last: page.lay.layout !== "dwindle"   // « Redimensionnement intelligent » n'existe qu'en partage
+            ReglagesSelect {
                 options: [{ label: "Reste derrière", value: 0 }, { label: "Prend la place", value: 1 }, { label: "Sort du plein écran", value: 2 }]
                 value: page.lay.fullscreen_takeover
                 onPicked: (v) => page.set("fullscreen_takeover", v)
             }
         }
         SettingsRow {
-            info: "Opacité d'une fenêtre en plein écran (1 = opaque)."
-            name: "Opacité en plein écran"
-            icon: "sun"
-            ReglagesSlider {
-                from: 0.3; to: 1; step: 0.05
-                format: function (v) { return Math.round(v * 100) + " %"; }
-                value: page.lay.fullscreen_opacity === undefined ? 1 : page.lay.fullscreen_opacity
-                onCommitted: (v) => page.set("fullscreen_opacity", v.toFixed(2))
-            }
-        }
-        SettingsRow {
-            info: "Écart visible entre deux bureaux pendant l'animation de changement."
-            name: "Espace entre les bureaux"
-            icon: "layers"
-            ReglagesSlider {
-                from: 0; to: 60; step: 1
-                format: function (v) { return Math.round(v) + " px"; }
-                value: page.lay.gaps_workspaces === undefined ? 0 : page.lay.gaps_workspaces
-                onCommitted: (v) => page.set("gaps_workspaces", Math.round(v))
-            }
-        }
-        SettingsRow {
-            visible: page.lay.layout !== "master"
+            visible: page.lay.layout === "dwindle"
             name: "Redimensionnement intelligent"
             info: "Tirer un bord agit sur la fenêtre voisine la plus proche (partage)"
             icon: "scaling"
@@ -240,9 +176,9 @@ plain: true
     // ══ BUREAUX ══════════════════════════════════════════════════════════
 
     ReglagesGroupe {
-        visible: page.tab === "bureaux"
+        shown: page.tab === "bureaux"
         title: "Navigation"
-        folded: true
+        adv: true
 
         SettingsRow {
             name: "Revenir au bureau précédent"
@@ -254,17 +190,15 @@ plain: true
     }
 
     ReglagesGroupe {
-        folded: true
         adv: true
-        visible: page.tab === "disposition" && page.lay.layout === "master"
+        shown: page.tab === "disposition" && page.lay.layout === "master"
         title: "Mode principale + pile"
 
         SettingsRow {
             info: "Disposition « principale + pile » : la nouvelle fenêtre devient la principale ou rejoint la pile."
             name: "Nouvelle fenêtre"
             icon: "app-window"
-            SettingsSeg {
-plain: true
+            ReglagesSelect {
                 options: [{ label: "Devient principale", value: "master" }, { label: "Va dans la pile", value: "slave" }]
                 value: page.lay.master_new
                 onPicked: (v) => page.set("master_new", v)
@@ -295,119 +229,7 @@ plain: true
     }
 
     ReglagesGroupe {
-        adv: true
-        visible: page.tab === "disposition"
-        title: "Terminal"
-        folded: true
-
-        SettingsRow {
-            name: "Terminal avalé"
-            info: "Quand kitty lance mpv, imv ou zathura, le terminal se cache derrière et revient à la fermeture"
-            icon: "terminal"
-            last: true
-            LinkToggle { on: !!page.lay.swallow; onToggled: page.set("swallow", !page.lay.swallow) }
-        }
-    }
-
-    ReglagesGroupe {
-        visible: page.tab === "comportement"
-        adv: true
-        title: "Curseur de la souris"
-
-        SettingsRow {
-            info: "Le curseur disparaît pendant que tu tapes au clavier."
-            name: "Masquer en tapant"
-            icon: "eye"
-            LinkToggle { on: !!page.lay.cursor_hide_typing; onToggled: page.set("cursor_hide_typing", !page.lay.cursor_hide_typing) }
-        }
-        SettingsRow {
-            info: "Le curseur disparaît après ce nombre de secondes sans bouger (0 = jamais)."
-            name: "Masquer après inactivité"
-            icon: "moon"
-            ReglagesSlider {
-                from: 0; to: 30; step: 1
-                format: function (v) { return v < 0.5 ? "Jamais" : Math.round(v) + " s"; }
-                value: page.lay.cursor_timeout === undefined ? 0 : page.lay.cursor_timeout
-                onCommitted: (v) => page.set("cursor_timeout", Math.round(v))
-            }
-        }
-        SettingsRow {
-            info: "Le curseur ne saute plus tout seul vers la fenêtre ou l'écran qui prend le focus."
-            name: "Ne pas téléporter le curseur"
-            icon: "app-window"
-            last: true
-            LinkToggle { on: !!page.lay.cursor_no_warps; onToggled: page.set("cursor_no_warps", !page.lay.cursor_no_warps) }
-        }
-    }
-
-    ReglagesGroupe {
-        adv: true
-        visible: page.tab === "comportement"
-        title: "Groupes de fenêtres (onglets)"
-        folded: true
-        note: "Un groupe réunit plusieurs fenêtres en onglets dans le même cadre (action togglegroup)."
-
-        SettingsRow {
-            info: "Une nouvelle fenêtre rejoint le groupe d'onglets actif s'il y en a un."
-            name: "Grouper automatiquement"
-            icon: "layers"
-            LinkToggle { on: !!page.lay.group_auto; onToggled: page.set("group_auto", !page.lay.group_auto) }
-        }
-        SettingsRow {
-            info: "Le nouvel onglet se place juste après l'onglet actif, et non à la fin."
-            name: "Insérer après l'onglet actif"
-            icon: "plus"
-            LinkToggle { on: !!page.lay.group_after_current; onToggled: page.set("group_after_current", !page.lay.group_after_current) }
-        }
-        SettingsRow {
-            info: "Glisser une fenêtre sur un groupe l'y ajoute comme onglet."
-            name: "Fusionner en glissant"
-            icon: "windows"
-            LinkToggle { on: !!page.lay.group_merge; onToggled: page.set("group_merge", !page.lay.group_merge) }
-        }
-        SettingsRow {
-            info: "Affiche la barre de titres au-dessus des fenêtres groupées."
-            name: "Barre d'onglets"
-            icon: "app-window"
-            last: !page.lay.groupbar
-            LinkToggle { on: !!page.lay.groupbar; onToggled: page.set("groupbar", !page.lay.groupbar) }
-        }
-        SettingsRow {
-            info: "Hauteur de la barre d'onglets."
-            visible: !!page.lay.groupbar
-            name: "Hauteur de la barre"
-            icon: "expand"
-            ReglagesSlider {
-                from: 8; to: 40; step: 1
-                format: function (v) { return Math.round(v) + " px"; }
-                value: page.lay.groupbar_height === undefined ? 8 : page.lay.groupbar_height
-                onCommitted: (v) => page.set("groupbar_height", Math.round(v))
-            }
-        }
-        SettingsRow {
-            info: "Taille du texte des onglets."
-            visible: !!page.lay.groupbar
-            name: "Taille du texte"
-            icon: "note"
-            ReglagesSlider {
-                from: 6; to: 24; step: 1
-                format: function (v) { return Math.round(v) + " px"; }
-                value: page.lay.groupbar_font === undefined ? 6 : page.lay.groupbar_font
-                onCommitted: (v) => page.set("groupbar_font", Math.round(v))
-            }
-        }
-        SettingsRow {
-            info: "Onglets en dégradé au lieu d'une couleur unie."
-            visible: !!page.lay.groupbar
-            name: "Onglets dégradés"
-            icon: "palette"
-            last: true
-            LinkToggle { on: !!page.lay.groupbar_gradients; onToggled: page.set("groupbar_gradients", !page.lay.groupbar_gradients) }
-        }
-    }
-
-    ReglagesGroupe {
-        visible: page.tab === "bureaux"
+        shown: page.tab === "bureaux"
         adv: true
         title: "Appli → bureau"
         note: "À l'ouverture, l'appli part sur son bureau. « En arrière-plan » : tu restes où tu es ; sinon tu la suis."
@@ -458,7 +280,7 @@ plain: true
         SettingsRow {
             info: "Choisis une fenêtre ouverte : son appli s'ouvrira toujours sur le bureau indiqué."
             name: "Ajouter une appli ouverte"
-            status: adder.open ? "Choisis l'appli, puis son bureau" : "Prend une fenêtre déjà ouverte comme modèle"
+            status: adder.open ? "Choisis l'appli, puis son bureau" : ""
             icon: "plus"
             last: !adder.open
             ReglagesBouton {
