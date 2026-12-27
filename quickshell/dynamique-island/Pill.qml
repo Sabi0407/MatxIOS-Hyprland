@@ -128,7 +128,7 @@ Item {
     readonly property bool raccourcisOpen: surface === "raccourcis"
     readonly property bool synchroOpen: surface === "synchro"
     readonly property bool disquesOpen: surface === "disques"
-    readonly property bool settingsLike: updateOpen || apercuOpen || alertesOpen || raccourcisOpen || synchroOpen || disquesOpen
+    readonly property bool settingsLike: apercuOpen || alertesOpen || synchroOpen
     // pickable (non-idle) et pas list : un lecteur MPRIS enregistre mais en
     // pause/sans titre (ex: un onglet Brave qui a fini) ne doit pas a lui
     // seul faire gonfler la pastille en survol comme s'il y avait un media.
@@ -471,19 +471,14 @@ Item {
     readonly property real hoverRightW: 210 * s
     readonly property real launcherW: 360 * s
     // Plus large quand un aperçu agrandi est affiché (survol d'une ligne).
-    readonly property real clipboardW: (Cliphist.previewEntry ? 660 : 360) * s
-    readonly property real clipboardH: (Cliphist.previewEntry ? 350 : 332) * s
+    readonly property real clipboardW: (Cliphist.previewEntry ? 680 : 360) * s
+    readonly property real clipboardH: (Cliphist.previewEntry ? 392 : 384) * s
     readonly property real wallpaperW: 720 * s
-    readonly property real wallpaperH: 172 * s
     readonly property real powerW: 430 * s
     readonly property real powerH: 118 * s
-    readonly property real batteryW: 316 * s
-    readonly property real wifiW: 272 * s
-    readonly property real btW: 286 * s
+    /** Pages Batterie, Wi-Fi, Bluetooth, Système, Disques, Mises à jour. */
+    readonly property real pageW: 316 * s
     readonly property real recorderW: 384 * s
-    readonly property real sysmonW: 392 * s
-    readonly property real mediaW: 470 * s
-    readonly property real mediaH: 132 * s
     readonly property real settingsScale: 0.9
     readonly property real settingsW: 392 * s * settingsScale
     readonly property real toastW: 342 * s
@@ -535,26 +530,26 @@ Item {
     readonly property var surfaces: ({
         overview:  { size: () => { const it = surfaceItem("overview"); return Qt.size(it.implicitWidth + 36 * s, it.implicitHeight + 32 * s); }, ame: () => surfaceItem("overview") },
         calendar:  { size: () => { const it = surfaceItem("calendar"); return Qt.size((it.implicitWidth > 0 ? it.implicitWidth : 282 * s) + 36 * s, it.implicitHeight + 32 * s); }, ame: () => surfaceItem("calendar") },
-        weather:   { size: () => { const it = surfaceItem("weather"); return Qt.size((it.implicitWidth > 0 ? it.implicitWidth : 282 * s) + 36 * s, it.implicitHeight + 32 * s); }, ame: () => surfaceItem("weather") },
-        notif:     { size: () => { const it = surfaceItem("notif"); return Qt.size((it.implicitWidth > 0 ? it.implicitWidth : 320 * s) + 36 * s, it.implicitHeight + 32 * s); }, ame: () => surfaceItem("notif") },
+        weather:   { size: () => { const it = surfaceItem("weather"); return Qt.size((it.implicitWidth > 0 ? it.implicitWidth : 360 * s) + 34 * s, it.implicitHeight + 28 * s); }, ame: () => surfaceItem("weather") },
+        notif:     { size: () => Qt.size(356 * s, surfaceItem("notif").implicitHeight + 28 * s), ame: () => surfaceItem("notif") },
         launcher:  { size: () => Qt.size(launcherW, surfaceItem("launcher").implicitHeight + 29 * s), ame: () => surfaceItem("launcher") },
-        jellyhist: { size: () => { surfaceItem("jellyhist"); return Qt.size(480 * s, Math.max(180, Math.min(520, 120 + (jellyHistTab === "queue" ? (Jellysync.queueCount + 1) * 48 : Jellysync.history.length * 34))) * s); }, ame: () => surfaceItem("jellyhist") },
+        jellyhist: { size: () => Qt.size(420 * s, surfaceItem("jellyhist").implicitHeight + 28 * s), ame: () => surfaceItem("jellyhist") },
         clipboard: { size: () => { const it = surfaceItem("clipboard"); return Qt.size(it && it.historyEmpty ? 360 * s : clipboardW, it && it.historyEmpty ? it.emptyH + 29 * s : clipboardH); }, ame: () => surfaceItem("clipboard") },
-        wallpaper: { size: () => { surfaceItem("wallpaper"); return Qt.size(wallpaperW, wallpaperH); }, ame: () => null },
+        wallpaper: { size: () => Qt.size(wallpaperW, surfaceItem("wallpaper").implicitHeight), ame: () => null },
         power:     { size: () => { surfaceItem("power"); return Qt.size(powerW, powerH); }, ame: () => surfaceItem("power") },
         disposition: { size: () => { const it = surfaceItem("disposition"); return Qt.size(it.implicitWidth + 34 * s, it.implicitHeight + 28 * s); }, ame: () => surfaceItem("disposition") },
-        wifi:      { size: () => Qt.size(wifiW, surfaceItem("wifi").implicitHeight + 26 * s), ame: () => surfaceItem("wifi") },
-        bt:        { size: () => Qt.size(btW, surfaceItem("bt").implicitHeight + 26 * s), ame: () => surfaceItem("bt") },
-        battery:   { size: () => Qt.size(batteryW, surfaceItem("battery").implicitHeight + 26 * s), ame: () => surfaceItem("battery") },
+        wifi:      { size: () => Qt.size(pageW, surfaceItem("wifi").implicitHeight + 28 * s), ame: () => surfaceItem("wifi") },
+        bt:        { size: () => Qt.size(pageW, surfaceItem("bt").implicitHeight + 28 * s), ame: () => surfaceItem("bt") },
+        battery:   { size: () => Qt.size(pageW, surfaceItem("battery").implicitHeight + 28 * s), ame: () => surfaceItem("battery") },
         recorder:  { size: () => Qt.size(recorderW, surfaceItem("recorder").implicitHeight + 33 * s), ame: () => surfaceItem("recorder") },
-        sysmon:    { size: () => Qt.size(sysmonW, surfaceItem("sysmon").implicitHeight + 33 * s), ame: () => surfaceItem("sysmon") },
-        media:     { size: () => { const it = surfaceItem("media"); return Qt.size(it && it.desiredW > 0 ? it.desiredW : mediaW, it && it.desiredH > 0 ? it.desiredH : mediaH); }, ame: () => surfaceItem("media") },
-        update:     { size: () => Qt.size(settingsW, surfaceItem("update").implicitHeight + 29 * s), ame: () => surfaceItem("update") },
+        sysmon:    { size: () => Qt.size(pageW, surfaceItem("sysmon").implicitHeight + 28 * s), ame: () => surfaceItem("sysmon") },
+        media:     { size: () => Qt.size(pageW, surfaceItem("media").implicitHeight + 28 * s), ame: () => surfaceItem("media") },
+        update:     { size: () => Qt.size(pageW, surfaceItem("update").implicitHeight + 28 * s), ame: () => surfaceItem("update") },
         apercu    : { size: () => Qt.size(settingsW, surfaceItem("apercu").implicitHeight + 29 * s), ame: () => surfaceItem("apercu") },
         alertes: { size: () => Qt.size(settingsW, surfaceItem("alertes").implicitHeight + 29 * s), ame: () => surfaceItem("alertes") },
-        raccourcis: { size: () => Qt.size(settingsW, surfaceItem("raccourcis").implicitHeight + 29 * s), ame: () => surfaceItem("raccourcis") },
+        raccourcis: { size: () => Qt.size(420 * s, surfaceItem("raccourcis").implicitHeight + 28 * s), ame: () => surfaceItem("raccourcis") },
         synchro: { size: () => Qt.size(settingsW, surfaceItem("synchro").implicitHeight + 29 * s), ame: () => surfaceItem("synchro") },
-        disques: { size: () => Qt.size(settingsW, surfaceItem("disques").implicitHeight + 29 * s), ame: () => surfaceItem("disques") },
+        disques: { size: () => Qt.size(pageW, surfaceItem("disques").implicitHeight + 28 * s), ame: () => surfaceItem("disques") },
     })
 
     /**
@@ -845,7 +840,7 @@ Item {
             ldWall.item.activate();
     }
 
-    readonly property bool wallpaperSearching: pill.wallpaperOpen && ldWall.item !== null && ldWall.item.searching
+    readonly property bool wallpaperSearching: pill.wallpaperOpen && ldWall.item !== null && (ldWall.item.searching || ldWall.item.editingDir)
 
     /**
      * Route the first printable keystroke over the open wallpaper strip into
@@ -2076,9 +2071,8 @@ Item {
         update: 1,
         nettest: 1, homepage: 1
     })
-    readonly property bool subSettingsLike: wifiCardView !== "" && wifiCardView !== "wifi" && wifiCardView !== "bt"
-        && wifiCardView !== "sysmon" && wifiCardView !== "battery" && wifiCardView !== "power"
-        && wifiCardView !== "wifiinfo" && wifiCardView !== "hyprsunset" && wifiCardView !== "dnd"
+    /** Pages de la carte qui prennent les flèches et Entrée (kbMove, kbAdjust, kbActivate). */
+    readonly property bool subSettingsLike: wifiCardView === "nettest" || wifiCardView === "homepage"
     /** Seul chemin pour changer de sous-vue : la surface en place est
      *  d'abord fermée (open = false → son onActiveChanged de sortie tourne :
      *  arrêt du scan wifi, sondes Sysmon...) avant que le Loader ne la
@@ -2092,24 +2086,8 @@ Item {
             wifiCard.subLoaderRef.item.open = false;
         wifiCardView = view;
     }
-    /** Navigation demandée par une surface hébergée dans la carte : reste
-     *  dans la carte si la cible y vit, sinon ferme la sous-vue et ouvre la
-     *  surface au centre comme avant. */
-    function subNavigate(name) {
-        if (cardViews[name] === 1)
-            setWifiCardView(name);
-        else {
-            setWifiCardView("");
-            requestSurface(name);
-        }
-    }
-    /** Retour : une sous-page de réglages remonte à son index
-     *  (backSurface), tout le reste revient à la carte normale. */
-    function subViewBack() {
-        var it = wifiCard.subLoaderRef.item;
-        var back = (it && typeof it.backSurface === "string") ? it.backSurface : "";
-        setWifiCardView(back);
-    }
+    /** Retour d'une page à la carte normale. */
+    function subViewBack() { setWifiCardView(""); }
     /** Exposé pour que le gestionnaire de hover de shell.qml (à l'échelle de
      *  la fenêtre) puisse exclure ces deux zones du "survol du pill" — elles
      *  sont hors du corps du pill lui-même mais restent dans le masque
@@ -2982,15 +2960,11 @@ Item {
             s: Qt.binding(function () { return pill.s; }),
             open: Qt.binding(function () { return pill.mediaSurfOpen; }),
             morphCloseness: Qt.binding(function () { return pill.morphCloseness; }),
-            topFlat: Qt.binding(function () { return pill.stripBar ? 1 : 0; }),
             pinned: Qt.binding(function () { return pill.pinned; })
         })
         onLoaded: {
             item.requestClose.connect(function () {
                 pill.requestClose();
-            });
-            item.requestPin.connect(function () {
-                pill.forcePinned = !pill.forcePinned;
             });
             item.requestExpand.connect(function () {
                 // « Étendre » : l'île reste ouverte sur la barre (espaces, heure, wifi, Bluetooth,
@@ -3008,18 +2982,18 @@ Item {
 
 
 
-    SurfaceLoader { id: ldUpdate; host: pill; file: "UpdateSurface"; isOpen: pill.updateOpen; settings: true; surfaceSignal: true }
+    SurfaceLoader { id: ldUpdate; host: pill; file: "UpdateSurface"; isOpen: pill.updateOpen }
 
 
     SurfaceLoader { id: ldApercu; host: pill; file: "ApercuSurface"; isOpen: pill.apercuOpen; settings: true; surfaceSignal: true }
 
     SurfaceLoader { id: ldAlertes; host: pill; file: "AlertesSurface"; isOpen: pill.alertesOpen; settings: true; surfaceSignal: true }
 
-    SurfaceLoader { id: ldRaccourcis; host: pill; file: "RaccourcisSurface"; isOpen: pill.raccourcisOpen; settings: true; surfaceSignal: true }
+    SurfaceLoader { id: ldRaccourcis; host: pill; file: "RaccourcisSurface"; isOpen: pill.raccourcisOpen }
 
     SurfaceLoader { id: ldSynchro; host: pill; file: "SynchroSurface"; isOpen: pill.synchroOpen; settings: true; surfaceSignal: true }
 
-    SurfaceLoader { id: ldDisques; host: pill; file: "DisquesSurface"; isOpen: pill.disquesOpen; settings: true; surfaceSignal: true }
+    SurfaceLoader { id: ldDisques; host: pill; file: "DisquesSurface"; isOpen: pill.disquesOpen }
 
 
 
