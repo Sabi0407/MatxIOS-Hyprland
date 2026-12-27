@@ -25,13 +25,12 @@ Column {
 
     // ═══ PRÉSENTATION (ex-page Profils : les profils sont maintenant une tuile de la carte Wi-Fi) ═══
     ReglagesGroupe {
-        visible: page.tab === "presentation"
+        shown: page.tab === "presentation"
         title: "Mode présentation"
         note: "Masque les notifications et l'aperçu des fenêtres pendant un partage d'écran."
 
         SettingsRow {
             info: "Le mode présentation s'active tout seul quand tu partages ton écran."
-            flag: "presentationAuto"
             name: "Au partage d'écran"
             icon: "monitor"
             LinkToggle {
@@ -101,7 +100,7 @@ Column {
 
     // ═══ ÉCRANS ════════════════════════════════════════════════════════
     ReglagesGroupe {
-        visible: page.tab === "ecrans"
+        shown: page.tab === "ecrans"
         title: "Écrans branchés"
 
         Repeater {
@@ -122,7 +121,7 @@ Column {
     }
 
     ReglagesGroupe {
-        visible: page.tab === "ecrans"
+        shown: page.tab === "ecrans"
         title: "Disposition"
         note: page.hasExternal ? "Super+R remet le mode étendu à tout moment." : "Branche un écran externe pour choisir une disposition."
 
@@ -148,18 +147,16 @@ Column {
     function tryFx() { Displays.fx("etendu", Displays.external ? (Displays.external.description || Displays.external.name) : ""); }
 
     ReglagesGroupe {
-        visible: page.tab === "ecrans"
+        shown: page.tab === "animations"
         title: "Animations de changement d'écran"
 
         SettingsRow {
-            flag: "displayZoom"
             name: "Zoom et dézoom"
             info: "Les écrans rétrécissent puis reviennent plein cadre quand le HDMI est branché ou que le mode change."
             icon: "expand"
             LinkToggle { on: Flags.displayZoom; onToggled: Flags.displayZoom = !Flags.displayZoom }
         }
         SettingsRow {
-            flag: "displayZoomStyle"
             name: "Style de l'animation"
             info: "Zoom : l'écran rétrécit puis revient. Apparition : il sort du noir en zoomant. Fondu : il passe par le noir. Glissement : il arrive de la droite. Allumage : une ligne s'ouvre."
             icon: "sparkles"
@@ -173,19 +170,6 @@ Column {
             }
         }
         SettingsRow {
-            flag: "displaySpeed"
-            name: "Vitesse"
-            info: "Vitesse du zoom et de la carte de transition."
-            icon: "gauge"
-            SettingsSeg {
-                plain: true
-                options: [{ label: "Lent", value: "lent" }, { label: "Normal", value: "normal" }, { label: "Rapide", value: "rapide" }]
-                value: Flags.displaySpeed
-                onPicked: (v) => { Flags.displaySpeed = v; replay.restart(); }
-            }
-        }
-        SettingsRow {
-            flag: "displayFx"
             name: "Carte de transition"
             info: "Une carte animée au centre de chaque écran quand le mode change ou qu'un écran est branché ou débranché."
             icon: "monitor"
@@ -193,7 +177,7 @@ Column {
         }
         SettingsRow {
             name: "Essayer"
-            status: "Rejoue l'animation maintenant"
+            info: "Rejoue l'animation maintenant."
             icon: "play"
             last: true
             ReglagesBouton { label: "Aperçu"; onClicked: page.tryFx() }
@@ -202,15 +186,14 @@ Column {
 
     // ═══ CAPOT ═════════════════════════════════════════════════════════
     ReglagesGroupe {
-        visible: page.tab === "capot"
+        shown: page.tab === "capot"
         title: "Avec un écran externe"
 
         SettingsRow {
             info: "Ce qui se passe quand tu fermes le capot avec un écran externe branché."
             name: "À la fermeture"
             icon: "chevron-down"
-            SettingsSeg {
-plain: true
+            ReglagesSelect {
                 options: [{ label: "Externe seul", value: "externe-seul" }, { label: "Portable seul", value: "interne-seul" }]
                 value: page.lid.LID_CLOSE_MODE || "externe-seul"
                 onPicked: (v) => page.lidSet("LID_CLOSE_MODE", v)
@@ -220,8 +203,7 @@ plain: true
             info: "Ce qui se passe quand tu rouvres le capot avec un écran externe branché."
             name: "À l'ouverture"
             icon: "chevron-up"
-            SettingsSeg {
-plain: true
+            ReglagesSelect {
                 options: [{ label: "Étendu", value: "etendu" }, { label: "Portable seul", value: "interne-seul" }]
                 value: page.lid.LID_OPEN_MODE || "etendu"
                 onPicked: (v) => page.lidSet("LID_OPEN_MODE", v)
@@ -241,7 +223,7 @@ plain: true
 
     // ═══ FILTRE DE NUIT ════════════════════════════════════════════════
     ReglagesGroupe {
-        visible: page.tab === "nuit"
+        shown: page.tab === "ecrans"
         title: "Filtre de nuit"
         note: NightLight.available ? "Lumière plus chaude le soir (hyprsunset)." : ""
 
@@ -276,8 +258,7 @@ plain: true
             name: "Mode"
             status: NightLight.warmNow ? "Actif en ce moment" : "Inactif en ce moment"
             icon: "moon"
-            SettingsSeg {
-plain: true
+            ReglagesSelect {
                 options: [{ label: "Coupé", value: "off" }, { label: "Toujours", value: "on" }, { label: "Programmé", value: "scheduled" }]
                 value: Flags.nightLightMode
                 onPicked: (v) => NightLight.setMode(v)
@@ -287,7 +268,7 @@ plain: true
             info: "Chaleur de la lumière : plus bas, plus orangé."
             visible: !Cours.active
             name: "Température"
-            status: Flags.nightLightTemp + " K (plus bas = plus chaud)"
+            status: Flags.nightLightTemp + " K"
             icon: "sun"
             last: Flags.nightLightMode !== "scheduled"
             ReglagesSlider {
@@ -317,8 +298,7 @@ plain: true
             status: page.hhmm(Flags.nightLightOffMin)
             icon: "clock"
             last: true
-            SettingsSeg {
-plain: true
+            ReglagesSelect {
                 options: [{ label: "06:00", value: 360 }, { label: "07:00", value: 420 }, { label: "08:00", value: 480 }]
                 value: Flags.nightLightOffMin
                 onPicked: (v) => NightLight.setOffMin(v)
@@ -328,9 +308,8 @@ plain: true
 
     ReglagesGroupe {
         adv: true
-        visible: page.tab === "capot"
+        shown: page.tab === "capot"
         title: "Sans écran externe"
-        folded: true
         note: "Quand un transfert ou « Empêcher la veille » est actif, la mise en veille attend."
 
         SettingsRow {
