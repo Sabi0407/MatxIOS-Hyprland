@@ -15,5 +15,4 @@ Column {
     function check() { return 0; }
     function ago(iso) { return 0; }
     function plural(n, one, many) { return 0; }
-    function card(view) { return 0; }
 }
