@@ -64,8 +64,8 @@ Item {
     Rectangle {
         id: track
         anchors.left: parent.left
-        anchors.right: pct.left
-        anchors.rightMargin: 11 * root.s
+        anchors.right: root.showReadout ? pct.left : parent.right
+        anchors.rightMargin: root.showReadout ? 11 * root.s : 0
         anchors.verticalCenter: parent.verticalCenter
         // Material : piste épaisse en pilule, remplissage uni et poignée verticale (comme les curseurs de l'OSD).
         height: (Ui.bold ? (root.subtle ? 10 : 12) : (root.subtle ? 3 : 4)) * root.s
