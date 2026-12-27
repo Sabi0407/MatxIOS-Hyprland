@@ -42,6 +42,8 @@ Item {
     /** Verre liquide : une carte par appli, les plus anciennes dépassent dessous (pile iOS) et un balayage écarte. */
     readonly property bool stacked: Ui.liquid && !tiny
 
+    /** Conversation dont le choix de durée « Couper » est ouvert (clé du groupe) ; gardé ici car les cartes sont recréées à chaque message. */
+    property string mutingKey: ""
     signal entryActivated()
     signal rowHovered(Item item, bool hovered)
 
@@ -286,6 +288,41 @@ Item {
                                     }
                                 }
 
+                                // Conversation : couper (au survol) ; déjà coupée, le haut-parleur barré reste visible et un clic la rétablit.
+                                GlyphIcon {
+                                    id: convMute
+                                    readonly property bool on: Notifs.isConvMuted(card.gkey)
+                                    visible: card.conv.length > 0 && !list.narrow
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 12 * list.s
+                                    height: 12 * list.s
+                                    opacity: on || headHover.hovered || list.mutingKey === card.gkey ? 1 : 0
+                                    name: "speaker-off"
+                                    color: on ? Theme.vermLit : (convMuteArea.containsMouse ? Theme.cream : Theme.dim)
+                                    stroke: 1.8
+                                    Behavior on opacity { NumberAnimation { duration: Motion.fast } }
+
+                                    Tooltip {
+                                        s: list.s
+                                        placement: "below"
+                                        title: convMute.on ? "Coupée " + Notifs.muteLabel(card.gkey) + " · rétablir" : "Couper la conversation"
+                                        show: convMuteArea.containsMouse
+                                    }
+
+                                    MouseArea {
+                                        id: convMuteArea
+                                        anchors.fill: parent
+                                        anchors.margins: -6 * list.s
+                                        enabled: convMute.on || headHover.hovered
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            if (convMute.on) Notifs.setConvMute(card.gkey, -1);
+                                            else list.mutingKey = list.mutingKey === card.gkey ? "" : card.gkey;
+                                        }
+                                    }
+                                }
+
                                 GlyphIcon {
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: 11 * list.s
@@ -325,6 +362,17 @@ Item {
                                 label: card.modelData.count > 1 ? "Tout effacer" : "Effacer"
                                 onDismissed: Notifs.dismissGroup(card.app, card.conv)
                             }
+                        }
+
+                        MuteChips {
+                            visible: card.conv.length > 0 && list.mutingKey === card.gkey
+                            x: 43 * list.s
+                            width: cardCol.width - x - 12 * list.s
+                            topPadding: 2 * list.s
+                            bottomPadding: 6 * list.s
+                            s: list.s
+                            conv: card.gkey
+                            onDone: list.mutingKey = ""
                         }
 
                         Repeater {
