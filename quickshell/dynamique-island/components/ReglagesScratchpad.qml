@@ -119,8 +119,7 @@ Column {
                         value: page.opt(arow.modelData.id, "size")
                         onPicked: (v) => page.setOpt(arow.modelData.id, "size", v)
                     }
-                    SettingsSeg {
-                        plain: true
+                    ReglagesSelect {
                         width: 104
                         options: [{ label: "Gauche", value: "left" }, { label: "Centre", value: "center" }, { label: "Droite", value: "right" }]
                         value: page.opt(arow.modelData.id, "place")
@@ -138,7 +137,6 @@ Column {
         }
         SettingsRow {
             info: "Remet la liste des applis cachées et leurs réglages d'origine."
-            flag: "scratchApps"
             name: "Tout remettre par défaut"
             icon: "refresh"
             last: true
@@ -198,7 +196,6 @@ Column {
 
         SettingsRow {
             info: "Ferme une appli cachée restée inutilisée pendant ce délai."
-            flag: "scratchIdleMin"
             name: "Fermer après"
             icon: "clock"
             last: Flags.scratchIdleMin === 0
@@ -237,7 +234,6 @@ Column {
 
         SettingsRow {
             info: "Un point sur l'icône de l'appli quand elle a des messages non lus."
-            flag: "scratchBadge"
             name: "Point des messages non lus"
             icon: "bell"
             last: true
