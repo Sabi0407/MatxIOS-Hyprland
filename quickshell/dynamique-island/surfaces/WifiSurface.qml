@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Controls
 import Quickshell
 import Quickshell.Io
 import Quickshell.Networking
@@ -9,116 +8,32 @@ import "../Singletons"
 import "../components"
 
 /**
- * 波 WIFI surface: kanji header, wifi enable toggle and the live network list
- * sorted by signal strength. Security and known-profile ground truth come from
- * nmcli; clicking a secured unknown network expands an inline password row that
- * connects through `nmcli dev wifi connect`. The connected row only shows
- * IP, signal and latency : everything else (password, QR code, band, priority,
- * speed test, forget) lives in Réglages › Réseau. Standalone root surface, so Escape
- * and the backdrop dismiss it like every other surface; the pill body provides
- * the material, this item draws no background.
+ * Page Wi-Fi, au dessin de Super+Y : une case par réseau, celle du réseau connecté en couleur (adresse, signal, latence), puis
+ * « Réseau masqué ». Un réseau enregistré se connecte au clic ; un réseau inconnu et protégé demande son mot de passe dans sa case
+ * (nmcli --ask). Le reste (QR code, bande, priorité, oubli…) est dans Réglages › Réseau, ouvert par la case du réseau connecté.
  */
 PillSurface {
     id: root
 
-    mTop: 13
-    mLeft: 16
-    mRight: 16
+    mTop: 15
+    mLeft: 17
+    mRight: 17
     mBottom: 13
+    titled: true
 
     property var barWindow
-
-    /** Pastille d'action (réseau masqué). */
-    component ActChip: Rectangle {
-        id: chip
-        property real s: 1
-        property string label: ""
-        property string tip: ""
-        property bool on: false
-        signal clicked()
-        height: 24 * s
-        radius: height / 2
-        color: on ? (ca.containsMouse ? Ui.tileOnHover : Ui.tileOn) : (ca.containsMouse ? Ui.tileOffHover : Ui.tileOff)
-        border.width: 1
-        border.color: on ? Ui.tileOnEdge : Ui.tileEdge
-        Text {
-            anchors.centerIn: parent
-            width: parent.width - 10 * chip.s
-            horizontalAlignment: Text.AlignHCenter
-            elide: Text.ElideRight
-            text: chip.label
-            color: chip.on ? Ui.tileOnText : Theme.cream
-            font.family: Theme.font
-            font.pixelSize: 10 * chip.s
-            font.weight: Font.DemiBold
-        }
-        MouseArea {
-            id: ca
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: chip.clicked()
-        }
-        Tooltip {
-            s: chip.s
-            placement: "below"
-            title: chip.tip
-            show: chip.tip.length > 0 && ca.containsMouse
-        }
-    }
-
-    /** Champ de saisie encadré (même style que le mot de passe). */
-    component BoxField: Item {
-        id: bf
-        property real s: 1
-        property alias text: tf.text
-        property alias placeholder: tf.placeholderText
-        property bool secret: false
-        signal accepted()
-        function focusField() { tf.forceActiveFocus(); }
-        height: 34 * s
-        Rectangle {
-            anchors.fill: parent
-            anchors.leftMargin: 6 * bf.s
-            anchors.rightMargin: 6 * bf.s
-            anchors.topMargin: 2 * bf.s
-            anchors.bottomMargin: 2 * bf.s
-            radius: height / 2
-            color: Ui.field
-            border.width: 1
-            border.color: tf.activeFocus ? Ui.tileOnEdge : Ui.tileEdge
-        }
-        TextField {
-            id: tf
-            anchors.left: parent.left
-            anchors.leftMargin: 18 * bf.s
-            anchors.right: parent.right
-            anchors.rightMargin: 18 * bf.s
-            anchors.verticalCenter: parent.verticalCenter
-            background: null
-            padding: 0
-            color: Theme.cream
-            font.family: Theme.font
-            font.pixelSize: 11.5 * bf.s
-            echoMode: bf.secret ? TextInput.Password : TextInput.Normal
-            placeholderTextColor: Theme.faint
-            selectByMouse: true
-            selectionColor: Theme.verm
-            onAccepted: bf.accepted()
-        }
-    }
 
     readonly property var devices: (typeof Networking !== "undefined" && Networking && Networking.devices) ? Networking.devices.values : []
     readonly property var wifiDev: devices.find(function(d) { return d && d.type === DeviceType.Wifi }) || null
     readonly property string wifiIface: wifiDev ? (wifiDev.name || "wlan0") : "wlan0"
     readonly property bool wifiOn: (typeof Networking !== "undefined" && Networking) ? Networking.wifiEnabled : false
     readonly property var nets: (wifiDev && wifiDev.networks) ? wifiDev.networks.values : []
+    /** Réseau connecté en tête, puis du plus fort au plus faible. */
     readonly property var netsSorted: nets.slice().sort(function(a, b) {
+        if (a && b && a.connected !== b.connected) return a.connected ? -1 : 1;
         return ((b ? b.signalStrength : 0) || 0) - ((a ? a.signalStrength : 0) || 0)
     })
     readonly property var activeNet: nets.find(function(n) { return n && n.connected }) || null
-    readonly property string statusText: !wifiOn ? "Désactivé"
-        : (activeNet ? (activeNet.name || "Connecté") : "Non connecté")
 
     property string expandedSsid: ""
     property bool connecting: false
@@ -130,11 +45,7 @@ PillSurface {
     readonly property int connSignal: activeNet ? Math.round((activeNet.signalStrength || 0) * 100) : 0
     property string connPing: ""
     readonly property string sigWord: connSignal >= 75 ? "Excellent" : connSignal >= 55 ? "Bon" : connSignal >= 35 ? "Moyen" : "Faible"
-    readonly property color sigColor: connSignal >= 55 ? Theme.stateGood : connSignal >= 35 ? Theme.stateMid : Theme.stateBad
-    readonly property string connQuality: connSignal > 0
-        ? "<font color='" + sigColor.toString() + "'>" + sigWord + "</font>"
-            + (connPing.length ? " · " + connPing : "")
-        : ""
+    readonly property string connQuality: connSignal > 0 ? sigWord + (connPing.length ? " · " + connPing : "") : ""
 
     /** Connexion à un réseau masqué (SSID saisi à la main). */
     property bool hiddenOpen: false
@@ -163,6 +74,14 @@ PillSurface {
     property var attemptNet: null
 
     implicitHeight: listFrame.y + listFrame.height
+
+    /** Une case vient de s'agrandir : la faire défiler en entier dans la liste. */
+    function reveal(item) {
+        Qt.callLater(function() {
+            const over = item.y + item.height - netFlick.contentY - netFlick.height;
+            if (over > 0) netFlick.contentY += over;
+        });
+    }
 
     /** Sécurité et réseaux enregistrés : lus dans le module réseau natif (24/12/2026 ; avant : deux nmcli à chaque
      *  ouverture, et un de plus après chaque balayage). */
@@ -252,7 +171,7 @@ PillSurface {
         connFailReason = "";
         if (hiddenOpen) {
             expandedSsid = "";
-            Qt.callLater(function() { hidSsid.focusField(); });
+            Qt.callLater(function() { hidSsid.input.forceActiveFocus(); });
             hidScroll.restart();
         }
     }
@@ -526,117 +445,57 @@ PillSurface {
         values: root.netsSorted
     }
 
-    Item {
-        id: header
+    PageHead {
+        id: head
         anchors.top: parent.top
-        anchors.left: parent.left
-        anchors.right: parent.right
-        height: 24 * root.s
+        s: root.s
+        height: 26 * root.s
+        title: "WI-FI"
+        back: root.inCard
+        onBacked: root.requestBack()
+        info: !root.wifiOn ? "Désactivé" : (root.activeNet ? "" : "Non connecté")
 
-        Row {
-            anchors.left: parent.left
+        PageRefresh {
+            s: root.s
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 8 * root.s
-
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: "Wi-Fi"
-                color: Theme.subtle
-                font.family: Theme.font
-                font.pixelSize: 10 * root.s
-                font.weight: Font.DemiBold
-                font.capitalization: Font.AllUppercase
-                font.letterSpacing: 1.6 * root.s
-            }
-
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: "· " + root.statusText
-                color: root.activeNet ? Theme.vermLit : Theme.faint
-                font.family: Theme.font
-                font.pixelSize: 10 * root.s
-                font.weight: Font.Medium
-                elide: Text.ElideRight
-            }
+            visible: root.wifiOn
+            busy: root.scanning
+            onClicked: root.scanning ? root.stopScan() : root.startScan(true)
         }
-
-        Row {
-            anchors.right: parent.right
+        LinkToggle {
+            s: root.s
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 12 * root.s
-
-            Item {
-                anchors.verticalCenter: parent.verticalCenter
-                visible: root.wifiOn
-                width: 16 * root.s
-                height: 16 * root.s
-
-                GlyphIcon {
-                    id: reloadGlyph
-                    anchors.fill: parent
-                    name: "reboot"
-                    color: root.scanning ? Theme.flameGlow : (reloadArea.containsMouse ? Theme.cream : Theme.iconDim)
-                    stroke: 1.8
-
-                    RotationAnimator {
-                        target: reloadGlyph
-                        running: root.scanning
-                        from: 0
-                        to: 360
-                        duration: Motion.ms(1000)
-                        loops: Animation.Infinite
-                        onRunningChanged: if (!running) reloadGlyph.rotation = 0
-                    }
-                }
-
-                MouseArea {
-                    id: reloadArea
-                    anchors.fill: parent
-                    anchors.margins: -6 * root.s
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.scanning ? root.stopScan() : root.startScan(true)
-                }
-            }
-
-            LinkToggle {
-                s: root.s
-                anchors.verticalCenter: parent.verticalCenter
-                on: root.wifiOn
-                onToggled: {
-                    if (typeof Networking !== "undefined" && Networking)
-                        Networking.wifiEnabled = !Networking.wifiEnabled;
-                }
+            on: root.wifiOn
+            onToggled: {
+                if (typeof Networking !== "undefined" && Networking)
+                    Networking.wifiEnabled = !Networking.wifiEnabled;
             }
         }
     }
 
-    Rectangle {
-        id: divider
-        anchors.top: header.bottom
-        anchors.topMargin: 9 * root.s
-        anchors.left: parent.left
-        anchors.right: parent.right
-        height: 1
-        color: Ui.flat ? "transparent" : Theme.hair
+    /** Message d'échec, sous le champ qui l'a provoqué. */
+    component FailText: Text {
+        width: parent ? parent.width : 0
+        leftPadding: 14 * root.s
+        rightPadding: 14 * root.s
+        text: "Échec de connexion" + (root.connFailReason.length ? " · " + root.connFailReason : "")
+        color: Theme.stateBad
+        font.family: Theme.font
+        font.pixelSize: 10 * root.s
+        font.weight: Font.Medium
+        wrapMode: Text.WordWrap
+        maximumLineCount: 2
+        elide: Text.ElideRight
     }
 
     Item {
         id: listFrame
-        anchors.top: divider.bottom
-        anchors.topMargin: 8 * root.s
+        visible: height > 0
+        anchors.top: head.bottom
+        anchors.topMargin: root.wifiOn ? 8 * root.s : 0
         anchors.left: parent.left
         anchors.right: parent.right
-        height: root.wifiOn ? Math.min(Math.max(netCol.implicitHeight, 26 * root.s), (root.hiddenOpen ? 340 : 280) * root.s) : 0
-
-        Text {
-            anchors.centerIn: parent
-            visible: root.wifiOn && root.nets.length === 0
-            text: "Recherche de réseaux…"
-            color: Theme.faint
-            font.family: Theme.font
-            font.pixelSize: 10.5 * root.s
-        }
+        height: root.wifiOn ? Math.min(netCol.implicitHeight, (root.hiddenOpen || root.expandedSsid.length ? 360 : 304) * root.s) : 0
 
         Flickable {
             id: netFlick
@@ -648,185 +507,153 @@ PillSurface {
             Column {
                 id: netCol
                 width: netFlick.width
-                spacing: 2 * root.s
+                spacing: 6 * root.s
+
+                Case {
+                    visible: root.wifiOn && root.nets.length === 0
+                    s: root.s
+                    width: parent.width
+                    height: 40 * root.s
+                    radius: 14 * root.s
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "Recherche de réseaux…"
+                        color: Theme.subtle
+                        font.family: Theme.font
+                        font.pixelSize: 11 * root.s
+                        font.weight: Font.Medium
+                    }
+                }
 
                 Repeater {
                     model: netModel
 
-                    Column {
+                    /** Un réseau. Connecté : case d'accent avec adresse, signal et latence, un clic ouvre Réglages › Réseau. Mot de passe
+                     *  demandé : la case s'agrandit et montre le champ. */
+                    Case {
                         id: netItem
                         required property var modelData
                         readonly property string ssid: (modelData && modelData.name) ? modelData.name : ""
                         readonly property bool isActive: modelData ? modelData.connected === true : false
                         readonly property bool secured: root.isSecured(ssid)
-                        readonly property bool known: root.isKnown(ssid)
                         readonly property bool asking: ssid.length > 0 && root.expandedSsid === ssid && !isActive
+
+                        s: root.s
                         width: netCol.width
-                        spacing: 2 * root.s
+                        height: netBody.implicitHeight
+                        radius: 14 * root.s
+                        lit: netItem.isActive
+                        // Ouverte, seule la ligne du nom la referme : un clic à côté du champ ne perd pas la saisie.
+                        clickable: !netItem.asking
+                        onClicked: root.activateNetwork(netItem.modelData)
 
                         function syncPwField() {
                             pwField.text = root.pwDraft;
-                            pwField.cursorPosition = pwField.text.length;
-                            pwField.forceActiveFocus();
+                            pwField.input.cursorPosition = pwField.text.length;
+                            pwField.input.forceActiveFocus();
+                            root.reveal(netItem);
                         }
-
                         onAskingChanged: if (asking) Qt.callLater(syncPwField)
                         Component.onCompleted: if (asking) Qt.callLater(syncPwField)
 
-                        Rectangle {
+                        Column {
+                            id: netBody
                             width: parent.width
-                            height: 30 * root.s
-                            radius: 8 * root.s
-                            color: netItem.isActive ? Qt.rgba(Theme.verm.r, Theme.verm.g, Theme.verm.b, 0.14)
-                                : (rowHover.hovered ? Theme.frameBg : "transparent")
 
-                            HoverHandler { id: rowHover }
+                            Item {
+                                width: parent.width
+                                height: (netItem.isActive && root.connLine.length > 0 ? 52 : 40) * root.s
 
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.activateNetwork(netItem.modelData)
-                            }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    enabled: netItem.asking
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.activateNetwork(netItem.modelData)
+                                }
 
-                            Text {
-                                anchors.left: parent.left
-                                anchors.leftMargin: 10 * root.s
-                                anchors.right: rowRight.left
-                                anchors.rightMargin: 8 * root.s
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: netItem.ssid.length ? netItem.ssid : "Réseau masqué"
-                                color: netItem.isActive ? Theme.vermLit : Theme.subtle
-                                font.family: Theme.font
-                                font.pixelSize: 11.5 * root.s
-                                font.weight: netItem.isActive ? Font.DemiBold : Font.Medium
-                                elide: Text.ElideRight
-                            }
-
-                            Row {
-                                id: rowRight
-                                anchors.right: parent.right
-                                anchors.rightMargin: 10 * root.s
-                                anchors.verticalCenter: parent.verticalCenter
-                                spacing: 7 * root.s
-
-                                Rectangle {
+                                Column {
+                                    anchors.left: parent.left
+                                    anchors.leftMargin: 14 * root.s
+                                    anchors.right: rowRight.left
+                                    anchors.rightMargin: 8 * root.s
                                     anchors.verticalCenter: parent.verticalCenter
-                                    visible: root.connecting && root.attemptSsid === netItem.ssid
-                                    width: 4 * root.s
-                                    height: 4 * root.s
-                                    radius: width / 2
-                                    color: Theme.flameGlow
+                                    spacing: 2 * root.s
 
-                                    SequentialAnimation on opacity {
-                                        running: root.connecting && root.attemptSsid === netItem.ssid
-                                        loops: Animation.Infinite
-                                        NumberAnimation { from: 0.35; to: 1; duration: Motion.pulse; easing.type: Easing.InOutSine }
-                                        NumberAnimation { from: 1; to: 0.35; duration: Motion.pulse; easing.type: Easing.InOutSine }
+                                    Text {
+                                        width: parent.width
+                                        text: netItem.ssid.length ? netItem.ssid : "Réseau masqué"
+                                        color: Theme.cream
+                                        font.family: Theme.font
+                                        font.pixelSize: 11.5 * root.s
+                                        font.weight: Font.DemiBold
+                                        elide: Text.ElideRight
+                                    }
+                                    Text {
+                                        visible: netItem.isActive && root.connLine.length > 0
+                                        width: parent.width
+                                        text: root.connLine
+                                        color: Qt.alpha(Theme.cream, 0.85)
+                                        font.family: Theme.font
+                                        font.pixelSize: 10 * root.s
+                                        font.weight: Font.Medium
+                                        font.features: { "tnum": 1 }
+                                        elide: Text.ElideRight
                                     }
                                 }
 
-                                Item {
+                                Row {
+                                    id: rowRight
+                                    anchors.right: parent.right
+                                    anchors.rightMargin: 14 * root.s
                                     anchors.verticalCenter: parent.verticalCenter
-                                    anchors.verticalCenterOffset: -1.4 * root.s
-                                    visible: netItem.secured
-                                    width: 14 * root.s
-                                    height: 14 * root.s
+                                    spacing: 8 * root.s
 
+                                    Pulse {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        s: root.s
+                                        running: root.connecting && root.attemptSsid === netItem.ssid
+                                    }
                                     GlyphIcon {
-                                        anchors.fill: parent
-                                        name: "lock-outline"
-                                        color: netItem.isActive ? Theme.vermLit : Theme.iconDim
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        visible: netItem.secured
+                                        width: 13 * root.s
+                                        height: 13 * root.s
+                                        name: "lock"
+                                        color: netItem.isActive ? Theme.cream : Theme.subtle
+                                        stroke: 1.9
+                                    }
+                                    WifiGlyph {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: 15 * root.s
+                                        height: 15 * root.s
+                                        s: root.s
+                                        on: true
+                                        litColor: Theme.cream
+                                        level: (netItem.modelData && netItem.modelData.signalStrength) || 0
+                                    }
+                                    GlyphIcon {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        visible: netItem.isActive
+                                        width: 12 * root.s
+                                        height: 12 * root.s
+                                        name: "chevron-right"
+                                        color: Theme.cream
                                         stroke: 1.9
                                     }
                                 }
-
-                                WifiGlyph {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: 15 * root.s
-                                    height: 15 * root.s
-                                    s: root.s
-                                    on: true
-                                    level: (netItem.modelData && netItem.modelData.signalStrength) || 0
-                                }
-                            }
-                        }
-
-                        Text {
-                            visible: netItem.isActive && root.connLine.length > 0
-                            width: parent.width
-                            textFormat: Text.StyledText
-                            text: root.connLine
-                            color: Theme.faint
-                            font.family: Theme.font
-                            font.pixelSize: 10 * root.s
-                            font.weight: Font.Medium
-                            leftPadding: 10 * root.s
-                            bottomPadding: 2 * root.s
-                            elide: Text.ElideRight
-                            maximumLineCount: 1
-                        }
-
-                        Item {
-                            visible: netItem.asking
-                            width: parent.width
-                            height: 40 * root.s
-
-                            // Champ encadré (avant : texte nu, on ne voyait pas où taper).
-                            Rectangle {
-                                anchors.fill: parent
-                                anchors.leftMargin: 6 * root.s
-                                anchors.rightMargin: 6 * root.s
-                                anchors.topMargin: 3 * root.s
-                                anchors.bottomMargin: 3 * root.s
-                                radius: height / 2
-                                color: Ui.field
-                                border.width: 1
-                                border.color: pwField.activeFocus ? Ui.tileOnEdge : Ui.tileEdge
                             }
 
-                            TextField {
+                            CaseChamp {
                                 id: pwField
-                                anchors.left: parent.left
-                                anchors.leftMargin: 18 * root.s
-                                anchors.right: pwRight.left
-                                anchors.rightMargin: 8 * root.s
-                                anchors.verticalCenter: parent.verticalCenter
-                                background: null
-                                padding: 0
-                                color: Theme.cream
-                                font.family: Theme.font
-                                font.pixelSize: 11.5 * root.s
-                                echoMode: root.pwVisible ? TextInput.Normal : TextInput.Password
-                                placeholderText: "Mot de passe"
-                                placeholderTextColor: Theme.faint
-                                selectByMouse: true
-                                selectionColor: Theme.verm
-                                onTextEdited: root.pwDraft = text
+                                visible: netItem.asking
+                                x: 8 * root.s
+                                width: parent.width - 16 * root.s
+                                s: root.s
+                                secret: !root.pwVisible
+                                placeholder: "Mot de passe"
+                                onEdited: root.pwDraft = text
                                 onAccepted: root.connectWithPassword(netItem.ssid, text)
-                            }
-
-                            Row {
-                                id: pwRight
-                                anchors.right: parent.right
-                                anchors.rightMargin: 16 * root.s
-                                anchors.verticalCenter: parent.verticalCenter
-                                spacing: 7 * root.s
-
-                                Rectangle {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    visible: root.connecting && netItem.asking
-                                    width: 4 * root.s
-                                    height: 4 * root.s
-                                    radius: width / 2
-                                    color: Theme.flameGlow
-
-                                    SequentialAnimation on opacity {
-                                        running: root.connecting && netItem.asking
-                                        loops: Animation.Infinite
-                                        NumberAnimation { from: 0.35; to: 1; duration: Motion.pulse; easing.type: Easing.InOutSine }
-                                        NumberAnimation { from: 1; to: 0.35; duration: Motion.pulse; easing.type: Easing.InOutSine }
-                                    }
-                                }
 
                                 // Afficher / masquer ce qui est tapé (repasse en masqué à chaque saisie)
                                 GlyphIcon {
@@ -834,28 +661,21 @@ PillSurface {
                                     width: 13 * root.s
                                     height: 13 * root.s
                                     name: root.pwVisible ? "eye-off" : "eye"
-                                    color: eyeArea.containsMouse ? Theme.cream : Theme.iconDim
+                                    color: eyeArea.containsMouse ? Theme.cream : Theme.subtle
                                     stroke: 1.8
 
                                     MouseArea {
                                         id: eyeArea
                                         anchors.fill: parent
-                                        anchors.margins: -6 * root.s
+                                        anchors.margins: -5 * root.s
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
                                         onClicked: {
                                             root.pwVisible = !root.pwVisible;
-                                            pwField.forceActiveFocus();
+                                            pwField.input.forceActiveFocus();
                                         }
                                     }
-                                    Tooltip {
-                                        s: root.s
-                                        placement: "below"
-                                        title: root.pwVisible ? "Masquer le mot de passe" : "Afficher le mot de passe"
-                                        show: eyeArea.containsMouse
-                                    }
                                 }
-
                                 GlyphIcon {
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: 14 * root.s
@@ -867,125 +687,101 @@ PillSurface {
                                     MouseArea {
                                         id: enterArea
                                         anchors.fill: parent
-                                        anchors.margins: -6 * root.s
+                                        anchors.margins: -5 * root.s
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
                                         onClicked: root.connectWithPassword(netItem.ssid, pwField.text)
                                     }
                                 }
                             }
-                        }
-
-                        Text {
-                            visible: netItem.asking && root.connectFailed
-                            width: parent.width
-                            text: "Échec de connexion" + (root.connFailReason.length ? " · " + root.connFailReason : "")
-                            color: Theme.vermLit
-                            font.family: Theme.font
-                            font.pixelSize: 10 * root.s
-                            leftPadding: 10 * root.s
-                            wrapMode: Text.WordWrap
-                            rightPadding: 10 * root.s
-                            maximumLineCount: 2
-                            elide: Text.ElideRight
+                            FailText {
+                                visible: netItem.asking && root.connectFailed
+                                topPadding: 6 * root.s
+                                onVisibleChanged: if (visible) root.reveal(netItem)
+                            }
+                            Item { visible: netItem.asking; width: 1; height: 8 * root.s }
                         }
                     }
                 }
 
-                Column {
+                Case {
                     id: hiddenBlock
+                    s: root.s
                     width: netCol.width
-                    spacing: 4 * root.s
-
-                    Rectangle {
-                        width: parent.width
-                        height: 30 * root.s
-                        radius: 8 * root.s
-                        color: hiddenHover.hovered ? Theme.frameBg : "transparent"
-
-                        HoverHandler { id: hiddenHover }
-
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.toggleHidden()
-                        }
-                        GlyphIcon {
-                            anchors.left: parent.left
-                            anchors.leftMargin: 10 * root.s
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 12 * root.s
-                            height: 12 * root.s
-                            name: "plus"
-                            color: root.hiddenOpen ? Theme.vermLit : Theme.iconDim
-                            stroke: 1.9
-                        }
-                        Text {
-                            anchors.left: parent.left
-                            anchors.leftMargin: 30 * root.s
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: "Réseau masqué"
-                            color: root.hiddenOpen ? Theme.vermLit : Theme.faint
-                            font.family: Theme.font
-                            font.pixelSize: 11 * root.s
-                            font.weight: Font.Medium
-                        }
-                    }
+                    height: hiddenBody.implicitHeight
+                    radius: 14 * root.s
+                    clickable: !root.hiddenOpen
+                    onClicked: root.toggleHidden()
 
                     Column {
-                        visible: root.hiddenOpen
+                        id: hiddenBody
                         width: parent.width
-                        spacing: 4 * root.s
+                        spacing: 6 * root.s
 
-                        BoxField {
-                            id: hidSsid
+                        Item {
                             width: parent.width
-                            s: root.s
-                            placeholder: "Nom du réseau (SSID)"
-                            onAccepted: hidPw.focusField()
+                            height: 40 * root.s
+
+                            MouseArea {
+                                anchors.fill: parent
+                                enabled: root.hiddenOpen
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.toggleHidden()
+                            }
+                            Text {
+                                anchors.left: parent.left
+                                anchors.leftMargin: 14 * root.s
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "Réseau masqué"
+                                color: root.hiddenOpen || hiddenBlock.hot ? Theme.cream : Theme.subtle
+                                font.family: Theme.font
+                                font.pixelSize: 11.5 * root.s
+                                font.weight: Font.DemiBold
+                            }
+                            GlyphIcon {
+                                anchors.right: parent.right
+                                anchors.rightMargin: 14 * root.s
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 13 * root.s
+                                height: 13 * root.s
+                                name: "plus"
+                                color: root.hiddenOpen || hiddenBlock.hot ? Theme.cream : Theme.subtle
+                                stroke: 1.9
+                                rotation: root.hiddenOpen ? 45 : 0
+                                Behavior on rotation { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
+                            }
                         }
-                        BoxField {
+                        CaseChamp {
+                            id: hidSsid
+                            visible: root.hiddenOpen
+                            x: 8 * root.s
+                            width: parent.width - 16 * root.s
+                            s: root.s
+                            placeholder: "Nom du réseau"
+                            onAccepted: hidPw.input.forceActiveFocus()
+                        }
+                        CaseChamp {
                             id: hidPw
-                            width: parent.width
+                            visible: root.hiddenOpen
+                            x: 8 * root.s
+                            width: parent.width - 16 * root.s
                             s: root.s
                             secret: true
                             placeholder: "Mot de passe (vide si réseau ouvert)"
                             onAccepted: root.connectHidden()
                         }
-                        Text {
-                            visible: root.connectFailed && root.hiddenOpen
-                            width: parent.width
-                            text: "Échec de connexion" + (root.connFailReason.length ? " · " + root.connFailReason : "")
-                            color: Theme.vermLit
-                            font.family: Theme.font
-                            font.pixelSize: 10 * root.s
-                            leftPadding: 10 * root.s
-                            rightPadding: 10 * root.s
-                            wrapMode: Text.WordWrap
-                            maximumLineCount: 2
-                            elide: Text.ElideRight
+                        FailText { visible: root.hiddenOpen && root.connectFailed }
+                        CaseBouton {
+                            visible: root.hiddenOpen
+                            x: 8 * root.s
+                            width: parent.width - 16 * root.s
+                            s: root.s
+                            main: true
+                            dim: root.connecting || hidSsid.text.trim().length === 0
+                            label: root.connecting ? "Connexion…" : "Connecter"
+                            onClicked: root.connectHidden()
                         }
-                        Row {
-                            x: 10 * root.s
-                            width: parent.width - 20 * root.s
-                            height: 28 * root.s
-                            spacing: 6 * root.s
-                            ActChip {
-                                anchors.verticalCenter: parent.verticalCenter
-                                s: root.s
-                                width: Math.floor((parent.width - parent.spacing) * 0.6)
-                                on: true
-                                label: root.connecting ? "Connexion…" : "Connecter"
-                                onClicked: root.connectHidden()
-                            }
-                            ActChip {
-                                anchors.verticalCenter: parent.verticalCenter
-                                s: root.s
-                                width: Math.floor((parent.width - parent.spacing) * 0.4)
-                                label: "Annuler"
-                                onClicked: root.closeHidden()
-                            }
-                        }
+                        Item { visible: root.hiddenOpen; width: 1; height: 2 * root.s }
                     }
                 }
             }
@@ -997,5 +793,4 @@ PillSurface {
             flick: netFlick
         }
     }
-
 }
