@@ -1,21 +1,19 @@
 import QtQuick
-import QtQuick.Effects
-import QtQuick.Shapes
-import Quickshell
-import Quickshell.Io
-import Quickshell.Networking
-import Quickshell.Services.Mpris
 import "../Singletons"
 
 /**
- * Après un enregistrement : nommer le clip tout de suite (Entrée), ou
- * garder le nom horodaté (Échap / bouton). Le champ prend le focus
- * clavier (voir keyboardFocus dans shell.qml, pill.recRenameOpen).
+ * Après un enregistrement : nommer le clip tout de suite (Entrée) ou garder le nom horodaté (Échap), puis le lire, le copier, en faire
+ * un GIF… Le champ prend le clavier (voir keyboardFocus dans shell.qml, pill.recRenameOpen).
  */
 CardFrame {
     id: rr
-    /** L'île (Pill) : donnée par chaque utilisation (host: pill). */
+
+    /** L'île (Pill). */
     property var host: null
+    readonly property string file: ScreenRec.renamePending
+    /** Ce que fait le bouton survolé. */
+    property string hint: ""
+
     s: host.s
     z: 10
     chrome: false
@@ -25,135 +23,99 @@ CardFrame {
     opacity: host.mode === "recrename" ? Math.pow(host.morphCloseness, 1.3) : 0
     visible: opacity > 0.01
     Behavior on opacity { NumberAnimation { duration: Motion.standard; easing.type: Motion.easeStandard } }
-    width: 300 * host.s
-    height: recRenameCol.implicitHeight + 28 * host.s
-    onVisibleChanged: if (visible && host.recRenameOpen) { recNameInput.text = ""; recNameInput.forceActiveFocus(); }
+    width: 300 * s
+    height: col.implicitHeight + 28 * s
+    onVisibleChanged: if (visible && host.recRenameOpen) { name.text = ""; name.input.forceActiveFocus(); }
+    Keys.onEscapePressed: ScreenRec.skipRename()
+
+    function act(what) {
+        if (what === "play") ScreenRec.openFile(rr.file);
+        else if (what === "folder") ScreenRec.showInFolder(rr.file);
+        else ScreenRec.clipAction(what, rr.file);
+    }
 
     Column {
-        id: recRenameCol
+        id: col
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        anchors.margins: 14 * host.s
-        spacing: 10 * host.s
+        anchors.topMargin: 15 * rr.s
+        anchors.leftMargin: 5 * rr.s
+        anchors.rightMargin: 5 * rr.s
+        spacing: 8 * rr.s
 
-        Text {
-            text: "ENREGISTREMENT TERMINÉ · " + Math.floor(ScreenRec.elapsed / 60) + ":" + ("0" + (ScreenRec.elapsed % 60)).slice(-2)
-            color: Theme.faint
-            font.family: Theme.font
-            font.pixelSize: 10 * host.s
-            font.weight: Font.DemiBold
-            font.letterSpacing: 0.6 * host.s
+        PageHead {
+            s: rr.s
+            title: "ENREGISTREMENT TERMINÉ"
+            info: Math.floor(ScreenRec.elapsed / 60) + ":" + ("0" + (ScreenRec.elapsed % 60)).slice(-2)
         }
-        Rectangle {
+        CaseChamp {
+            id: name
             width: parent.width
-            height: 32 * host.s
-            radius: 8 * host.s
-            color: Theme.frameBg
-            border.width: 1
-            border.color: recNameInput.activeFocus ? Qt.alpha(Theme.vermLit, 0.6) : Theme.frameBorder
-            TextInput {
-                id: recNameInput
-                anchors.fill: parent
-                anchors.leftMargin: 10 * host.s
-                anchors.rightMargin: 10 * host.s
-                verticalAlignment: TextInput.AlignVCenter
-                clip: true
-                color: Theme.cream
-                selectionColor: Qt.alpha(Theme.vermLit, 0.4)
-                font.family: Theme.font
-                font.pixelSize: 12 * host.s
-                Keys.onReturnPressed: ScreenRec.renameLast(text)
-                Keys.onEnterPressed: ScreenRec.renameLast(text)
-                Keys.onEscapePressed: ScreenRec.skipRename()
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: parent.text.length === 0
-                    text: {
-                        var f = ScreenRec.renamePending;
-                        return f.substring(f.lastIndexOf("/") + 1);
-                    }
-                    elide: Text.ElideMiddle
-                    width: parent.width
-                    color: Theme.faint
-                    font: parent.font
-                }
+            height: 36 * rr.s
+            s: rr.s
+            placeholder: rr.file.substring(rr.file.lastIndexOf("/") + 1)
+            onAccepted: ScreenRec.renameLast(text)
+        }
+        Row {
+            width: parent.width
+            spacing: 6 * rr.s
+            CaseChoix {
+                s: rr.s
+                width: (parent.width - parent.spacing) / 2
+                height: 36 * rr.s
+                label: "Garder ce nom"
+                onClicked: ScreenRec.skipRename()
+            }
+            CaseChoix {
+                s: rr.s
+                width: (parent.width - parent.spacing) / 2
+                height: 36 * rr.s
+                lit: true
+                label: "Renommer"
+                onClicked: ScreenRec.renameLast(name.text)
             }
         }
         Row {
             width: parent.width
-            spacing: 8 * host.s
-            Repeater {
-                model: [["Garder ce nom", false], ["Renommer", true]]
-                delegate: Rectangle {
-                    required property var modelData
-                    width: (parent.width - 8 * host.s) / 2
-                    height: 28 * host.s
-                    radius: height / 2
-                    color: modelData[1] ? Qt.alpha(Theme.vermLit, rnArea.containsMouse ? 0.30 : 0.18)
-                                        : (rnArea.containsMouse ? Theme.frameBg : "transparent")
-                    border.width: 1
-                    border.color: modelData[1] ? Qt.alpha(Theme.vermLit, 0.55) : Theme.frameBorder
-                    Text {
-                        anchors.centerIn: parent
-                        text: modelData[0]
-                        color: modelData[1] ? Theme.cream : Theme.subtle
-                        font.family: Theme.font
-                        font.pixelSize: 11 * host.s
-                        font.weight: Font.DemiBold
-                    }
-                    MouseArea {
-                        id: rnArea
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: parent.modelData[1] ? ScreenRec.renameLast(recNameInput.text) : ScreenRec.skipRename()
-                    }
-                }
-            }
-        }
-        // Actions sur le clip, comme la carte d'aperçu d'une capture : boutons tonals ronds, la ligne du bas dit ce que fait celui qu'on survole.
-        Row {
-            id: recActions
-            anchors.horizontalCenter: parent.horizontalCenter
-            spacing: 8 * host.s
+            spacing: 6 * rr.s
             Repeater {
                 model: [
                     { icon: "play-s", tip: "Lire le clip", act: "play" },
                     { icon: "folder", tip: "Ouvrir le dossier", act: "folder" },
                     { icon: "clipboard", tip: "Copier le fichier", act: "copy" },
                     { icon: "image", tip: "Convertir en GIF", act: "gif" },
-                    { icon: "trash", tip: "Mettre à la corbeille", act: "trash", bad: true }
+                    { icon: "trash", tip: "Mettre à la corbeille", act: "trash" }
                 ]
-                delegate: CardButton {
-                    id: ab
+                Case {
+                    id: tool
                     required property var modelData
-                    s: host.s
-                    variant: "tonal"
-                    icon: modelData.icon
-                    iconTint: modelData.bad ? Theme.stateBad : Theme.vermLit
-                    danger: !!modelData.bad
-                    height: 34 * host.s
-                    onClicked: {
-                        var f = ScreenRec.renamePending;
-                        if (ab.modelData.act === "play") ScreenRec.openFile(f);
-                        else if (ab.modelData.act === "folder") ScreenRec.showInFolder(f);
-                        else ScreenRec.clipAction(ab.modelData.act, f);
+                    s: rr.s
+                    width: (col.width - 24 * rr.s) / 5
+                    height: 36 * rr.s
+                    radius: 14 * rr.s
+                    clickable: true
+                    onClicked: rr.act(modelData.act)
+                    onHotChanged: rr.hint = hot ? modelData.tip : rr.hint === modelData.tip ? "" : rr.hint
+                    GlyphIcon {
+                        anchors.centerIn: parent
+                        width: 15 * rr.s
+                        height: 15 * rr.s
+                        name: tool.modelData.icon
+                        color: tool.modelData.act === "trash" && tool.hot ? Theme.stateBad : Theme.cream
+                        stroke: 1.9
                     }
-                    onHotChanged: recHint.text = hot ? modelData.tip : (recHint.text === modelData.tip ? "" : recHint.text)
                 }
             }
         }
         Text {
-            id: recHint
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
-            text: ""
-            height: 13 * host.s
-            color: Theme.faint
+            text: rr.hint || "Entrée pour renommer · Échap pour garder ce nom"
+            color: Theme.subtle
             font.family: Theme.font
-            font.pixelSize: 10 * host.s
+            font.pixelSize: 10.5 * rr.s
+            font.weight: Font.Medium
         }
     }
 }
-
