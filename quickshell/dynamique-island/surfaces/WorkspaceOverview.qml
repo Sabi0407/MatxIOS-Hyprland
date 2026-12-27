@@ -826,11 +826,22 @@ Item {
             radius: tile.radius
             color: "transparent"
 
+            /** Jamais de première capture vue fermée : une fenêtre qui s'ouvre n'a pas encore d'image, la capture échoue et
+             *  ScreencopyView en reste là (miniature vide pour toujours). Vue ouverte, un échec est relancé (shotRetry). */
             ScreencopyView {
                 id: shot
                 anchors.fill: parent
-                captureSource: tile.tl ? tile.tl.wayland : null
+                captureSource: tile.tl && !shotRetry.reset && (root.visible || shot.hasContent) ? tile.tl.wayland : null
                 live: root.visible
+            }
+            Timer {
+                id: shotRetry
+                property bool reset: false
+                property int tries: 0
+                interval: Math.min(3000, 300 * (tries + 1))
+                running: root.visible && tile.tl !== null && !shot.hasContent
+                onRunningChanged: if (!root.visible || shot.hasContent) tries = 0
+                onTriggered: { reset = true; reset = false; tries++; }
             }
 
             /** Pas (encore) d'image : un repère lisible plutôt qu'un pavé noir qui a l'air cassé. */
