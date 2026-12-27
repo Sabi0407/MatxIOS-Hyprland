@@ -139,7 +139,6 @@ Column {
 
         SettingsRow {
             info: "Animation quand le fond d'écran change."
-            flag: "wallTransition"
             name: "Effet"
             icon: "sparkles"
             ReglagesSelect {
@@ -152,12 +151,10 @@ Column {
         }
         SettingsRow {
             info: "Durée de cette animation."
-            flag: "wallSpeed"
             name: "Vitesse de la transition"
             icon: "gauge"
             last: true
-            SettingsSeg {
-plain: true
+            ReglagesSelect {
                 options: [{ label: "Rapide", value: "rapide" }, { label: "Normale", value: "normal" }, { label: "Lente", value: "lent" }]
                 value: Flags.wallSpeed
                 onPicked: (v) => Flags.wallSpeed = v
@@ -170,21 +167,18 @@ plain: true
 
         SettingsRow {
             info: "Arrondit les quatre coins de l'écran."
-            flag: "screenCorners"
             name: "Coins d'écran arrondis"
             icon: "monitor"
             LinkToggle { on: Flags.screenCorners; onToggled: Flags.screenCorners = !Flags.screenCorners }
         }
         SettingsRow {
             info: "Le fond se décale un peu quand tu changes de bureau, pour donner de la profondeur."
-            flag: "wallParallax"
             name: "Fond qui glisse entre les bureaux"
             icon: "wallpaper"
             LinkToggle { on: Flags.wallParallax; onToggled: Flags.wallParallax = !Flags.wallParallax }
         }
         SettingsRow {
             info: "Pendant la musique, l'accent prend la couleur de la pochette (quand Spotify est à l'écran)."
-            flag: "albumAccent"
             name: "Couleur de la pochette pendant la musique"
             icon: "sparkles"
             last: true
