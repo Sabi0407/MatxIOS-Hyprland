@@ -9,7 +9,7 @@ import QtQuick
  *   isOpen      : liaison vers le booléen d'ouverture de cette surface
  *   settings    : vraie pour la famille Réglages (échelle s × settingsScale)
  *   extra       : { propriété: function () { return … } } liées en plus
- *   closeSignal : relier requestClose de la surface (faux pour Vue d'ensemble et Calendrier, qui n'en ont pas besoin)
+ *   closeSignal : relier requestClose de la surface (faux pour le Calendrier, qui n'en a pas besoin)
  *   surfaceSignal : relier requestSurface (navigation entre surfaces de la famille Réglages)
  */
 Loader {
