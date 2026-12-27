@@ -339,7 +339,12 @@ Singleton {
         return tintAt((h % 100) / 100, true);
     }
 
-    // ── Groupes pliés ─────────────────────────────────────────────────
+    /** Fenêtre Réglages (sous-pages façon GNOME, 26/12/2026) : groupes rares (ReglagesGroupe.adv) masqués sur la page
+     *  principale (« hide »), seuls dans la sous-page « Plus de réglages » (« only »), affichés partout ailleurs (« all »).
+     *  Posé par ReglagesPanel ; « all » hors de la fenêtre. */
+    property string reglagesAdv: "all"
+
+    // ── Mémoire de petits états (calculatrice, raccourcis…) ─────────────
     property var folds: ({})
     property bool ready: false
     readonly property string foldPath: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/dynamique-island/reglages-folds.json"
