@@ -3,8 +3,8 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell.Io
 import Quickshell
-import Quickshell.Widgets
 import QtQuick.Layouts
+import QtQuick.Controls
 import "../Singletons"
 
 /**
@@ -108,86 +108,75 @@ Item {
     readonly property var sections: [
         { id: "apparence", block: "Personnalisation", category: "style", icon: "palette", label: "Apparence",
           blurb: "Style, couleurs et fond d'écran.",
-          tabs: [{ id: "theme", label: "Thème" }, { id: "fond", label: "Fond d'écran" }],
+          tabs: [{ id: "theme", label: "Thème" }, { id: "fond", label: "Fond d'écran" }, { id: "curseur", label: "Curseur" }, { id: "verre", label: "Verre liquide", glass: true }],
           keywords: "fond écran wallpaper rotation automatique aléatoire theme thème couleur palette matugen pywal clair sombre dynamique manuel teinte accent style material glass verre ile île forme version pilule hub épuré complet barre barre fine heure secondes échelle opacité marge masquage mémoire animations vitesse espaces de travail fenêtres masquées repos téléchargements bulle couleurs débit dock du bas boutons du dock ordre presse-papier capture ne pas déranger terminal mode cours homelab afficher masquer déplacer",
           page: apparenceMultiPage },
 
         { id: "ile", block: "Personnalisation", category: "ile", icon: "island", label: "Dynamic Island",
-          blurb: "L'île, le dock du bas, le centre de contrôle et les notifications.",
-          tabs: [{ id: "ile", label: "Île" }, { id: "dock", label: "Dock" }, { id: "controle", label: "Centre de contrôle" }, { id: "notifications", label: "Notifications" }],
-          keywords: "île ile dynamic island pilule forme version complet bubble barre heure survol dock du bas barre boutons ordre ordonner déplacer afficher masquer survol bord raccourci délai fermeture plein écran lanceur lanceurs personnalisés application commande icône presse-papier capture ne pas déranger terminal nuit alimentation volume luminosité arch homelab cours centre de contrôle carte wifi tuiles curseurs notifications calendrier notifications historique recherche toast durée ne pas déranger dnd npd programmer heure nuit urgentes critiques muet sourdine applis messages contenu masquer",
+          blurb: "L'île, le dock du bas, le centre de contrôle et la météo.",
+          tabs: [{ id: "ile", label: "Île" }, { id: "dock", label: "Dock" }, { id: "controle", label: "Centre de contrôle" }, { id: "activite", label: "Activité dans l'île" }, { id: "espaces", label: "Espaces de travail" }, { id: "meteo", label: "Météo" }],
+          keywords: "île ile dynamic island pilule forme version complet bubble barre heure survol dock du bas barre boutons ordre ordonner déplacer afficher masquer survol bord raccourci délai fermeture plein écran lanceur lanceurs personnalisés application commande icône presse-papier capture ne pas déranger terminal nuit alimentation volume luminosité arch homelab cours centre de contrôle carte wifi tuiles curseurs calendrier météo meteo ville pluie neige orage averse intensité mm vent humidité température ressenti prévisions heures unités fahrenheit celsius icône animée",
           page: ileMultiPage },
+
+        { id: "notifications", block: "Personnalisation", category: "ile", icon: "bell", label: "Notifications",
+          blurb: "Durée d'affichage, tri, Ne pas déranger et applications.",
+          tabs: [{ id: "general", label: "Notifications" }, { id: "tri", label: "Tri automatique" }, { id: "applis", label: "Applications" }],
+          keywords: "notifications historique recherche toast durée ne pas déranger dnd npd programmer heure nuit urgentes critiques muet sourdine applis messages contenu masquer",
+          page: notificationsMultiPage },
 
         { id: "fenetres", block: "Personnalisation", category: "style", icon: "windows", label: "Fenêtres",
           blurb: "Forme, transparence, animations, disposition, comportement et bureaux.",
-          tabs: [{ id: "forme", label: "Forme" }, { id: "transparence", label: "Transparence", glass: true }, { id: "animations", label: "Animations" }, { id: "disposition", label: "Disposition" }, { id: "comportement", label: "Comportement" }, { id: "bureaux", label: "Bureaux" }, { id: "scratchpad", label: "Applis cachées" }],
+          tabs: [{ id: "forme", label: "Forme et disposition" }, { id: "transparence", label: "Transparence", glass: true }, { id: "comportement", label: "Comportement" }, { id: "bureaux", label: "Bureaux et règles" }, { id: "scratchpad", label: "Applis cachées" }],
           keywords: "scratchpad special spotify signal telegram proton pass localsend qbittorrent préchargement non lu badge disposition dwindle master pile principale découpage split swallow avalé terminal bureaux bureau précédent appli règle routage discord teams fenêtres fenetres hyprland gaps espace marge bordure arrondi coins rounding flou blur opacité transparence verre vivacité contraste grain animations vitesse transition bureau workspace ouverture ombre lueur glow shadow aimantation snap smart gaps focus plein écran curseur souris groupes onglets groupbar filtre écran shader gris sépia flottante flottantes",
           page: fenetresMultiPage },
 
         { id: "reseau", block: "Appareil", category: "appareil", icon: "wifi", label: "Réseau",
           blurb: "Wi-Fi et VPN.",
-          tabs: [{ id: "wifi", label: "Wi-Fi" }, { id: "vpn", label: "VPN" }],
+          tabs: [{ id: "wifi", label: "Wi-Fi" }],
           keywords: "réseau reseau wifi wi-fi internet vpn protonvpn proton pays serveur charge home vpn wireguard débit confiance inconnu kill switch netshield qr code mot de passe partager bande 5 ghz priorité reconnexion oublier déconnecter",
           page: reseauPage },
 
         { id: "son", block: "Appareil", category: "appareil", icon: "speaker", label: "Son",
           blurb: "Sorties et volume, micro, réduction de bruit, son par appli.",
-          tabs: [{ id: "son", label: "Appareils" }, { id: "audioapps", label: "Micro et applis" }],
+          tabs: [{ id: "son", label: "Son" }, { id: "audioapps", label: "Micro et applis" }, { id: "test", label: "Tester le micro" }],
           keywords: "son audio volume sortie haut-parleurs casque hdmi écran externe micro microphone entrée bruit rnnoise test coupé muet couper activer désactiver applis application brave signal telegram écoute sons par appli volume par appli maximum 150 notification chargeur capture",
           page: sonMultiPage },
 
         { id: "ecrans", block: "Appareil", category: "appareil", icon: "monitor", label: "Écrans",
-          blurb: "Écrans, capot, filtre de nuit et présentation.",
-          tabs: [{ id: "ecrans", label: "Écrans" }, { id: "capot", label: "Capot" }, { id: "nuit", label: "Filtre de nuit" }, { id: "presentation", label: "Présentation" }, { id: "externe", label: "Écran externe" }],
+          blurb: "Écrans branchés, filtre de nuit, écran externe, capot et animations.",
+          tabs: [{ id: "ecrans", label: "Écrans" }, { id: "externe", label: "Écran externe et présentation" }, { id: "capot", label: "Capot" }, { id: "animations", label: "Animations" }],
           keywords: "écran ecran moniteur hdmi étendu externe portable capot fermeture ouverture filtre nuit hyprsunset température luminosité présentation bureau écran externe île échelle taille marge zoom dézoom animation transition",
           page: ecransMultiPage },
 
         { id: "energie", block: "Appareil", category: "appareil", icon: "battery", label: "Énergie",
           blurb: "Profil d'énergie, batterie et veille.",
-          tabs: [{ id: "profil", label: "Profil" }, { id: "batterie", label: "Batterie" }],
+          tabs: [{ id: "profil", label: "Profil" }],
           keywords: "énergie energie batterie profil économie performance charge limite santé empêcher veille",
           page: energiePage },
 
         { id: "applications", block: "Système", category: "systeme", icon: "grid", label: "Applications et raccourcis",
-          blurb: "Applis au démarrage et par défaut, raccourcis et multi-appuis, clavier.",
-          tabs: [{ id: "demarrage", label: "Démarrage" }, { id: "defaut", label: "Par défaut" }, { id: "liste", label: "Raccourcis" }, { id: "clavier", label: "Clavier" }],
+          blurb: "Applis par défaut et au démarrage, raccourcis et multi-appuis, clavier.",
+          tabs: [{ id: "defaut", label: "Par défaut" }, { id: "demarrage", label: "Démarrage" }, { id: "liste", label: "Raccourcis" }, { id: "clavier", label: "Clavier" }],
           keywords: "aide raccourcis clavier touches super lanceur notifications terminal fichiers verrouiller scratchpad groupe multi appuis double appui triple bouton power alimentation brave tor firefox raccourcis clavier touches keybinding keybindings bind super modifier changer hyprland applications applis démarrage autostart lancement session ouvrir avec par défaut navigateur lecteur vidéo pdf images terminal archives mimeapps xdg",
           page: applicationsMultiPage },
 
         { id: "verrouillage", block: "Système", category: "systeme", icon: "lock", label: "Verrouillage et vie privée",
           blurb: "Aperçu et réglages de l'écran verrouillé, inactivité, caméra, YubiKey.",
-          tabs: [{ id: "ecran", label: "Écran verrouillé" }, { id: "inactivite", label: "Inactivité" }, { id: "confidentialite", label: "Confidentialité" }],
+          tabs: [{ id: "ecran", label: "Écran verrouillé" }, { id: "confidentialite", label: "Confidentialité" }],
           keywords: "confidentialité vie privée caméra webcam yubikey clé ssh verrouillage aperçu fond flou luminosité horloge heure date champ mot de passe avatar image photo écran verrouillé hypridle inactivité veille verrouiller suspension automatique écran éteint clavier rétroéclairage délai",
           page: verrouillageMultiPage },
 
         { id: "maintenance", block: "Système", category: "systeme", icon: "refresh", label: "Maintenance",
-          blurb: "Mises à jour du PC, nettoyage et sauvegardes (clés USB, GitHub).",
-          tabs: [{ id: "maj", label: "Arch Linux" }, { id: "nettoyage", label: "Nettoyage" }, { id: "usb", label: "Clés USB" }, { id: "github", label: "GitHub" }],
-          keywords: "système mise à jour maj pacman aur flatpak nettoyage nettoyer place disque cache spotify brave firefox telegram obsidian plantage miniatures corbeille téléchargements paquets orphelins journaux sauvegarde backup saveusb saveobs usb clé chiffrée sandisk obsidian vault coffre automatique fréquence saveconfig github git dotfiles dépôt synchroniser publier",
+          blurb: "Mises à jour du PC, homelab, sauvegardes, nettoyage et outils.",
+          tabs: [{ id: "maj", label: "Mises à jour" }, { id: "homelab", label: "Homelab" }, { id: "sauvegardes", label: "Sauvegardes" }, { id: "nettoyage", label: "Nettoyage" }, { id: "outils", label: "Outils" }],
+          keywords: "homelab serveurs proxmox samba jellyfin caddy wireguard uptime kuma gotify santé injoignable apt outils enregistreur enregistrement écran vidéo qualité fps micro presse-papiers cliphist capture système mise à jour maj pacman aur flatpak nettoyage nettoyer place disque cache spotify brave firefox telegram obsidian plantage miniatures corbeille téléchargements paquets orphelins journaux sauvegarde backup saveusb saveobs usb clé chiffrée sandisk obsidian vault coffre automatique fréquence saveconfig github git dotfiles dépôt synchroniser publier",
           page: maintenanceMultiPage },
 
         { id: "apropos", block: "Système", category: "systeme", icon: "info", label: "À propos",
           blurb: "Informations sur cette machine : modèle, système, processeur, mémoire, disque et versions.",
           tabs: [],
           keywords: "à propos a propos informations infos cette machine pc ordinateur version noyau kernel modèle processeur cpu mémoire ram disque distribution arch linux quickshell hyprland île nom de la machine hostname uptime allumé depuis paquets",
-          page: aproposPage },
-
-        { id: "meteo", more: true, block: "Personnalisation", category: "ile", icon: "cloud", label: "Météo",
-          blurb: "Ville, alertes de pluie et météo dans l'île.",
-          tabs: [{ id: "ville", label: "Ville et alertes" }, { id: "ilemeteo", label: "Dans l'île" }], keywords: "météo meteo ville pluie neige orage averse intensité mm vent humidité température ressenti prévisions heures unités fahrenheit celsius icône animée",
-          page: meteoPage },
-
-        { id: "homelab", more: true, block: "Système", category: "systeme", icon: "server", label: "Homelab",
-          blurb: "Santé des serveurs et leurs mises à jour.",
-          tabs: [],
-          keywords: "homelab serveurs proxmox samba jellyfin caddy wireguard uptime kuma gotify santé injoignable apt",
-          page: homelabPage },
-
-        { id: "outils", more: true, block: "Système", category: "systeme", icon: "wrench", label: "Outils",
-          blurb: "Enregistreur d'écran et presse-papiers.",
-          tabs: [{ id: "enregistreur", label: "Enregistreur" }, { id: "presse", label: "Presse-papiers" }],
-          keywords: "outils enregistreur enregistrement écran vidéo qualité fps micro presse-papiers cliphist capture",
-          page: outilsPage }
+          page: aproposPage }
     ]
 
     property string section: "apparence"
@@ -204,6 +193,8 @@ Item {
         if (section.indexOf("/") >= 0 || root.aliases[section] !== undefined) Qt.callLater(function () { root.go(root.section); });
         else {
             root.refreshReset();
+            root.adv = false;
+            advScan.restart();
         }
     }
     property var tabOf: ({})
@@ -216,17 +207,58 @@ Item {
         return root.currentTabs.length ? root.currentTabs[0].id : "";
     }
 
+    /** Sous-pages façon GNOME (26/12/2026) : le premier onglet est la page principale ; les autres onglets, et la sous-page
+     *  « Plus de réglages » (groupes rares de la page principale), s'ouvrent depuis des lignes « › » en bas de la page. */
+    property bool adv: false
+    readonly property string mainTab: root.currentTabs.length ? root.currentTabs[0].id : ""
+    readonly property bool inSub: root.adv || root.tab !== root.mainTab
+    readonly property string subTitle: root.adv ? "Plus de réglages"
+        : ((root.currentTabs.find(function (t) { return t.id === root.tab; }) || {}).label || "")
+    function showMain() { root.adv = false; root.show(root.mainTab); }
+    function openAdv() { root.show(root.mainTab); root.adv = true; page.contentY = 0; }
+    function back() { root.showMain(); }
+    onAdvChanged: if (!swap.running) subSlide.restart()
+    /** La page principale a-t-elle des groupes rares ? (ajoute la ligne « Plus de réglages › ») */
+    property bool advAvailable: false
+    function hasAdv(item) {
+        if (!item) return false;
+        if (item.adv === true && item.shown === true && item.rows !== undefined) return true;
+        for (var i = 0; i < item.children.length; i++) if (root.hasAdv(item.children[i])) return true;
+        return false;
+    }
+    Timer { id: advScan; interval: 150; onTriggered: root.advAvailable = root.hasAdv(pageLoader.item) }
+    /** Lignes « › » de la page principale : les autres onglets, puis « Plus de réglages » s'il y a des groupes rares. */
+    readonly property var subRows: {
+        var r = root.currentTabs.slice(1).map(function (t) { return { kind: "tab", id: t.id, label: t.label }; });
+        if (root.advAvailable) r.push({ kind: "adv", id: "", label: "Plus de réglages" });
+        return r;
+    }
+    function openSub(r) { if (r.kind === "adv") root.openAdv(); else root.show(r.id); }
+    Binding { target: Ui; property: "reglagesAdv"; value: root.adv ? "only" : (root.inSub ? "all" : "hide") }
+    Shortcut { sequence: "Alt+Left"; enabled: root.inSub; onActivated: root.back() }
+
     /** Ouvre une page ; « page/onglet » ouvre directement un onglet. */
     /** Anciennes pages fusionnées : l'ancien identifiant mène au bon onglet de la nouvelle page. */
     readonly property var aliases: ({
-        systeme: "maintenance/maj", nettoyage: "maintenance/nettoyage", sauvegarde: "maintenance/usb",
+        systeme: "maintenance/maj", nettoyage: "maintenance/nettoyage", sauvegarde: "maintenance/sauvegardes",
         scratchpad: "fenetres/scratchpad", confidentialite: "verrouillage/confidentialite",
         fond: "apparence/fond", dock: "ile/dock", centre: "ile/controle",
         raccourcis: "applications/liste",
         accueil: "apparence",
-        controle: "ile/controle", notifications: "ile/notifications",
+        controle: "ile/controle", meteo: "ile/meteo",
         ecrans: "ecrans/ecrans", bureau: "ecrans/externe", son: "son/son", audioapps: "son/audioapps",
+        homelab: "maintenance/homelab", outils: "maintenance/outils",
         aide: "applications/liste", multi: "applications/liste"
+    })
+    /** Onglets fusionnés le 26/12/2026 : « page/ancien onglet » → onglet qui le contient maintenant (liens, recherche, IPC). */
+    readonly property var tabAliases: ({
+        "ecrans/presentation": "externe", "ecrans/nuit": "ecrans", "energie/batterie": "profil",
+        "reseau/vpn": "wifi", "reseau/reseaux": "wifi",
+        "maintenance/usb": "sauvegardes", "maintenance/github": "sauvegardes",
+        "fenetres/animations": "forme", "applications/multi": "liste", "applications/aide": "liste",
+        "fenetres/disposition": "forme", "verrouillage/inactivite": "ecran",
+        "maintenance/enregistreur": "outils", "maintenance/presse": "outils",
+        "ile/ville": "meteo", "ile/ilemeteo": "meteo", "ile/ile-meteo": "meteo"
     })
     function go(id) {
         if (id === "@photo") { root.pickerOpen = true; return; }
@@ -234,16 +266,17 @@ Item {
         if (parts[0] === "maintenance" && parts[1] === "machine") parts = ["apropos"];
         else if (parts[0] === "apparence" && (parts[1] === "ile" || parts[1] === "aspect" || parts[1] === "comportement")) parts = ["ile", "ile"];
         else if (parts[0] === "centre") parts = ["ile", parts[1] || "controle"];
-        else if (parts[0] === "applications" && (parts[1] === "multi" || parts[1] === "aide")) parts = ["applications", "liste"];
-        else if (parts[0] === "meteo" && parts[1] === "ile") parts = ["meteo", "ilemeteo"];
         else if (root.aliases[parts[0]] !== undefined) {
             var al = root.aliases[parts[0]].split("/");
             parts = [al[0], parts.length > 1 ? parts[1] : al[1]];
         }
+        // Notifications : page à part depuis le 26/12/2026 (avant : onglet de Dynamic Island).
+        if (parts[0] === "ile" && parts[1] === "notifications") parts = ["notifications"];
+        if (parts.length > 1 && root.tabAliases[parts[0] + "/" + parts[1]] !== undefined) parts[1] = root.tabAliases[parts[0] + "/" + parts[1]];
         if (!root.sections.some(function (e) { return e.id === parts[0]; })) return;
         root.section = parts[0];
         root.navOpen = false;
-        if (parts.length > 1) root.show(parts[1]);
+        if (parts.length > 1) root.show(parts[1]); else root.showMain();
         page.contentY = 0;
     }
     function show(t) {
@@ -265,31 +298,50 @@ Item {
     property var resetKeys: ({})
     readonly property int resetCount: Object.keys(root.resetKeys).length
     property bool resetArmed: false
-    property bool resetDone: false
     Process {
         id: resetProbe
         command: ["python3", Quickshell.env("HOME") + "/.config/Scripts/system/ile/reglages-reset.py", root.section, root.tab]
         stdout: StdioCollector { onStreamFinished: { try { var o = JSON.parse(this.text); if (o.section === root.section && (o.tab || "") === root.tab) root.resetKeys = o.keys; } catch (e) { root.resetKeys = ({}); } } }
     }
-    onTabChanged: root.refreshReset()
-    function refreshReset() { root.resetArmed = false; root.resetDone = false; root.resetKeys = ({}); resetProbe.running = false; resetStart.restart(); }
+    onTabChanged: { root.refreshReset(); root.adv = false; advScan.restart(); if (!swap.running) subSlide.restart(); }
+    function refreshReset() { root.resetArmed = false; root.resetKeys = ({}); resetProbe.running = false; resetStart.restart(); }
     Timer { id: resetStart; interval: 60; onTriggered: resetProbe.running = true }
     Timer { id: resetDisarm; interval: 4000; onTriggered: root.resetArmed = false }
-    Timer { id: resetShown; interval: 2200; onTriggered: root.resetDone = false }
     function resetPage() {
         if (!root.resetArmed) { root.resetArmed = true; resetDisarm.restart(); return; }
         root.resetArmed = false;
         var k = root.resetKeys;
         for (var key in k) Flags[key] = k[key];
-        root.resetDone = true;
-        resetShown.restart();
     }
 
-    // ── Point « modifié » des lignes : valeurs d'origine des réglages de l'île (22/12/2026) ──
+    // ── Export / import de tous les réglages de l'île (flags.json, dans ~/Documents) : menu ⋮ de l'en-tête ──
+    readonly property string ioScript: Quickshell.env("HOME") + "/.config/Scripts/system/ile/reglages-io.sh"
+    property var exports: []
+    /** Export dont l'import attend sa confirmation (second clic) ; vide sinon. */
+    property string importArmed: ""
+    Timer { id: importDisarm; interval: 4000; onTriggered: root.importArmed = "" }
     Process {
-        running: true
-        command: ["python3", Quickshell.env("HOME") + "/.config/Scripts/system/ile/reglages-reset.py", "--defaults"]
-        stdout: StdioCollector { onStreamFinished: { try { SettingsHint.defaults = JSON.parse(this.text); } catch (e) {} } }
+        id: ioList
+        command: [root.ioScript, "list"]
+        stdout: StdioCollector { onStreamFinished: root.exports = this.text.split("\n").filter(function (l) { return l.length > 0; }) }
+    }
+    Process {
+        id: ioRun
+        property string what: ""
+        stdout: StdioCollector {
+            onStreamFinished: {
+                Quickshell.execDetached(["notify-send", "-a", "Réglages", "-i", "document-save-symbolic",
+                    ioRun.what === "export" ? "Réglages exportés" : "Réglages importés", this.text.trim()]);
+                ioList.running = true;
+            }
+        }
+    }
+    function exportFlags() { ioRun.what = "export"; ioRun.command = [root.ioScript, "export"]; ioRun.running = true; }
+    function importFlags(f) {
+        if (root.importArmed !== f) { root.importArmed = f; importDisarm.restart(); return false; }
+        root.importArmed = "";
+        ioRun.what = "import"; ioRun.command = [root.ioScript, "import", f]; ioRun.running = true;
+        return true;
     }
 
     // ── Recherche par ligne : index généré par reglages-index.py ──
@@ -308,6 +360,7 @@ Item {
     property string pendingRow: ""
     function openRow(r) {
         root.pendingRow = r.name;
+        root.locateTriedAdv = false;
         root.go(r.page + (r.tab ? "/" + r.tab : ""));
         locateTimer.restart();
     }
@@ -320,41 +373,60 @@ Item {
         }
         return null;
     }
-    /** Ligne rangée dans un bloc replié : le bloc (visible dans cet onglet) qui la porte. */
-    function foldedHolder(item, name, holder) {
-        if (!item) return null;
-        if (item.foldKey !== undefined) holder = item.folded && item.visible ? item : null;
-        if (holder && item.name === name && item.flash !== undefined) return holder;
-        for (var i = 0; i < item.children.length; i++) {
-            var r = root.foldedHolder(item.children[i], name, holder);
-            if (r) return r;
-        }
-        return null;
-    }
+    property bool locateTriedAdv: false
     Timer {
         id: locateTimer
         interval: 350
         onTriggered: {
             var it = root.findRow(pageLoader.item, root.pendingRow);
-            // Bloc replié : on le déplie puis on repasse une fois l'animation finie.
-            var closed = it ? null : root.foldedHolder(pageLoader.item, root.pendingRow, null);
-            if (closed) { closed.folded = false; locateTimer.restart(); return; }
+            // Absente de la page principale : elle est sans doute dans un groupe rare (« Plus de réglages »).
+            if (!it && !root.adv && !root.locateTriedAdv && root.advAvailable) { root.locateTriedAdv = true; root.openAdv(); locateTimer.restart(); return; }
             root.pendingRow = "";
+            root.locateTriedAdv = false;
             if (!it) return;
             var y = it.mapToItem(page.contentItem, 0, 0).y;
             page.contentY = Math.max(0, Math.min(Math.max(0, page.contentHeight - page.height), y - 24));
             it.flash = true;
         }
     }
-    /** Icône de chaque onglet (Material en style Material, tracé d'origine sinon). */
-    readonly property var tabIcons: ({
-        theme: "palette", ile: "layers", aspect: "palette", comportement: "cog", forme: "layers", transparence: "image", animations: "sparkles", disposition: "grid",
-        bureaux: "windows", ecrans: "monitor", capot: "computer", nuit: "moon", wifi: "wifi", vpn: "shield", sante: "server",
-        maj: "download", ecran: "lock", inactivite: "clock", liste: "keyboard", clavier: "keyboard", enregistreur: "record",
-        presse: "clipboard", fenetres: "app-window", usb: "usb", github: "github", profil: "bolt", batterie: "battery-full", externe: "tv",
-        multi: "stopwatch", ville: "map-pin", effets: "sparkles", demarrage: "bolt", defaut: "grid"
-    })
-    function tabIcon(id) { return Ui.material ? (root.tabIcons[id] || "") : ""; }
+    /** Chevron « › » d'une ligne qui ouvre une sous-page : toute la ligne est cliquable (rowActivate, comme dans GNOME). */
+    component NavChevron: GlyphIcon {
+        id: nc
+        signal go()
+        width: 14
+        height: 14
+        name: "chevron-right"
+        color: Theme.subtle
+        stroke: 2
+        function rowActivate() { nc.go(); }
+    }
+
+    /** Ligne du menu ⋮ de l'en-tête. */
+    component MenuLine: Rectangle {
+        id: ml
+        property string label: ""
+        property bool danger: false
+        signal clicked()
+        width: parent ? parent.width : 0
+        height: 34
+        radius: Ui.shape(10)
+        color: ml.danger ? Qt.alpha(Theme.stateBad, mlArea.containsMouse ? 0.30 : 0.22) : (mlArea.containsMouse ? Ui.tonalHover : "transparent")
+        Behavior on color { ColorAnimation { duration: Motion.fast } }
+        Text {
+            anchors.left: parent.left
+            anchors.leftMargin: 12
+            anchors.right: parent.right
+            anchors.rightMargin: 12
+            anchors.verticalCenter: parent.verticalCenter
+            text: ml.label
+            elide: Text.ElideRight
+            color: ml.danger ? Theme.stateBad : Theme.cream
+            font.family: Theme.fontUi
+            font.pixelSize: 13
+        }
+        MouseArea { id: mlArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ml.clicked() }
+    }
+
     function matches(e) {
         var t = root.filter.trim().toLowerCase();
         if (t === "") return true;
@@ -363,30 +435,17 @@ Item {
             || e.tabs.map(function (x) { return x.label.toLowerCase(); }).join(" ").indexOf(t) >= 0;
     }
     readonly property bool searching: root.filter.trim() !== ""
-    /** Pages rares d'un bloc dépliées ? (ligne « Plus » ; mémorisé entre deux ouvertures) */
-    function moreOpen(block) { return Ui.foldOf("nav/plus/" + block, false); }
-    function toggleMore(block) { Ui.setFold("nav/plus/" + block, !root.moreOpen(block)); }
-    /** Lignes de la barre latérale : par bloc, un titre, les pages courantes, puis « Plus » et ses pages (la page affichée reste visible, bloc replié ou non). */
+    /** Lignes de la barre latérale (façon GNOME, 26/12/2026) : les pages à plat, un petit espace entre les blocs. */
     readonly property var sidebar: {
-        var rows = [];
-        function page(e) { rows.push({ kind: "page", label: e.label, icon: e.icon, id: e.id }); }
-        var found = root.sections.filter(function (e) { return root.matches(e); });
-        var blocks = [];
-        for (var i = 0; i < found.length; i++) if (blocks.indexOf(found[i].block) < 0) blocks.push(found[i].block);
-        for (var b = 0; b < blocks.length; b++) {
-            var mine = found.filter(function (e) { return e.block === blocks[b]; });
-            var rare = mine.filter(function (e) { return e.more; });
-            rows.push({ kind: "head", label: blocks[b] });
-            mine.filter(function (e) { return !e.more; }).forEach(page);
-            if (root.searching) { rare.forEach(page); continue; }
-            if (!rare.length) continue;
-            var open = root.moreOpen(blocks[b]);
-            rows.push({ kind: "more", block: blocks[b], open: open });
-            rare.filter(function (e) { return open || e.id === root.section; }).forEach(page);
-        }
+        var rows = [], last = "";
+        root.sections.filter(function (e) { return root.matches(e); }).forEach(function (e) {
+            if (last !== "" && e.block !== last) rows.push({ kind: "gap" });
+            last = e.block;
+            rows.push({ kind: "page", label: e.label, icon: e.icon, id: e.id });
+        });
         return rows;
     }
-    /** Pages réellement affichées dans la barre latérale (sans les titres), dans l'ordre. */
+    /** Pages réellement affichées dans la barre latérale (sans les espaces), dans l'ordre. */
     function pagesShown() { return root.sidebar.filter(function (r) { return r.kind === "page"; }); }
 
     Shortcut { sequence: "Ctrl+F"; onActivated: root.openSearch() }
@@ -603,6 +662,7 @@ Item {
                         Keys.onEscapePressed: {
                             if (search.text !== "") { search.text = ""; root.filter = ""; return; }
                             if (root.navOpen) { root.navOpen = false; return; }
+                            if (root.inSub) { root.back(); return; }
                             root.closeRequested();
                         }
                         Keys.onReturnPressed: { var p = root.pagesShown(); if (p.length) root.go(p[0].id); }
@@ -695,69 +755,15 @@ Item {
                         readonly property string kind: modelData.kind
                         readonly property bool active: kind === "page" && modelData.id === root.section
                         width: ListView.view.width
-                        height: kind === "head" ? (root.slim ? 14 : 19) : (kind === "more" ? 26 : 30)
+                        height: kind === "gap" ? 10 : 30
 
-                        // Titre de catégorie (réduit : un simple trait)
-                        Text {
-                            visible: entry.kind === "head" && !root.slim
-                            anchors.left: parent.left
-                            anchors.leftMargin: 12
-                            anchors.bottom: parent.bottom
-                            anchors.bottomMargin: 3
-                            text: (entry.modelData.label || "").toUpperCase()
-                            color: Ui.faintText
-                            font.family: Theme.fontUi
-                            font.pixelSize: 11
-                            font.weight: Font.DemiBold
-                            font.letterSpacing: 1.3
-                        }
+                        // Espace entre deux blocs (réduit : un simple trait)
                         Rectangle {
-                            visible: entry.kind === "head" && root.slim
+                            visible: entry.kind === "gap" && root.slim
                             anchors.centerIn: parent
                             width: 20
                             height: 1
                             color: Ui.cardRim
-                        }
-
-                        // Ligne « Plus » d'un bloc : déplie ses pages rares
-                        Rectangle {
-                            visible: entry.kind === "more"
-                            anchors.fill: parent
-                            radius: Ui.shape(10)
-                            color: moreArea.containsMouse ? Theme.frameBg : "transparent"
-                            Behavior on color { ColorAnimation { duration: Motion.fast } }
-                            GlyphIcon {
-                                id: moreChev
-                                x: root.slim ? (parent.width - width) / 2 : 14
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: 11
-                                height: 11
-                                name: "chevron-down"
-                                color: Ui.faintText
-                                stroke: 2
-                                rotation: entry.modelData.open ? 0 : -90
-                                Behavior on rotation { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
-                            }
-                            Text {
-                                visible: !root.slim
-                                anchors.left: moreChev.right
-                                anchors.leftMargin: 10
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: "Plus"
-                                color: Ui.faintText
-                                font.family: Theme.fontUi
-                                font.pixelSize: 11
-                            }
-                            MouseArea {
-                                id: moreArea
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                enabled: entry.kind === "more"
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.toggleMore(entry.modelData.block)
-                                onEntered: if (root.slim) { root.navTipText = "Plus"; root.navTipY = entry.mapToItem(root, 0, entry.height / 2).y; }
-                                onExited: root.navTipText = ""
-                            }
                         }
 
                         // Page
@@ -808,16 +814,6 @@ Item {
                     }
                 }
 
-                // Rappel des raccourcis (comme le pied de la barre de pocket-dots).
-                Text {
-                    visible: !root.slim
-                    Layout.fillWidth: true
-                    Layout.leftMargin: 6
-                    text: "Ctrl+K recherche · Échap ferme"
-                    color: Theme.faint
-                    font.family: Theme.fontUi
-                    font.pixelSize: 11
-                }
             }
         }
 
@@ -840,37 +836,10 @@ Item {
                     x: Math.max(12, (parent.width - width) / 2)
                     y: 14
                     spacing: Ui.pageGap
-                    // En-tête : titre et phrase (compact quand la fenêtre est basse)
+                    // En-tête (façon GNOME, 26/12/2026) : le titre de la page, et un menu ⋮ pour le reste.
                     Item {
                         width: parent.width
-                        height: Math.max(headCol.implicitHeight, 34)
-                        // Croix de fermeture (en plus d'Échap et de Ctrl+K) : même pastille que « Rétablir ».
-                        Rectangle {
-                            id: closeBtn
-                            visible: false
-                            anchors.right: parent.right
-                            anchors.top: parent.top
-                            anchors.topMargin: 2
-                            width: 0
-                            height: 30
-                            radius: 15
-                            color: closeArea.containsMouse ? Ui.tonalHover : Ui.tonal
-                            Behavior on color { ColorAnimation { duration: Motion.fast } }
-                            GlyphIcon {
-                                anchors.centerIn: parent
-                                width: 13; height: 13
-                                name: "close"
-                                color: Theme.cream
-                                stroke: 1.9
-                            }
-                            MouseArea {
-                                id: closeArea
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.closeRequested()
-                            }
-                        }
+                        height: 34
                         // Hamburger : réduit le menu latéral aux icônes, ou le rouvre.
                         Rectangle {
                             id: navBtn
@@ -885,7 +854,7 @@ Item {
                             GlyphIcon {
                                 anchors.centerIn: parent
                                 width: 14; height: 14
-                                name: "menu"
+                                name: root.inSub ? "chevron-left" : "menu"
                                 color: Theme.cream
                                 stroke: 1.9
                             }
@@ -895,161 +864,101 @@ Item {
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: {
-                                    if (root.slim) { root.navCollapsed = false; root.navOpen = true; }
+                                    if (root.inSub) root.back();
+                                    else if (root.slim) { root.navCollapsed = false; root.navOpen = true; }
                                     else { root.navOpen = false; root.navCollapsed = true; }
                                 }
                             }
                         }
-                        Column {
-                            id: headCol
-                            x: navBtn.width + 10
-                            width: parent.width - navBtn.width - 10 - closeBtn.width - 8 - (resetBtn.visible ? resetBtn.width + 12 : 0)
-                            spacing: 3
-                            Text {
-                                text: root.current.label
-                                color: Theme.bright
-                                font.family: Theme.fontUi
-                                font.pixelSize: 22
-                                font.weight: Font.Bold
-                            }
-                            Text {
-                                visible: root.height >= 560
-                                width: parent.width
-                                text: root.current.blurb
-                                elide: Text.ElideRight
-                                color: Theme.subtle
-                                font.family: Theme.fontUi
-                                font.pixelSize: 11
-                            }
+                        Text {
+                            x: navBtn.width + 12
+                            width: parent.width - x - menuBtn.width - 8
+                            anchors.verticalCenter: navBtn.verticalCenter
+                            text: root.inSub ? root.subTitle : root.current.label
+                            elide: Text.ElideRight
+                            color: Theme.bright
+                            font.family: Theme.fontUi
+                            font.pixelSize: 20
+                            font.weight: Font.Bold
                         }
-                        // Rétablir la page : un premier clic arme (4 s), le second applique.
+                        // Menu ⋮ : rétablir la page, exporter / importer les réglages de l'île.
                         Rectangle {
-                            id: resetBtn
-                            visible: root.resetCount > 0 || root.resetDone
-                            anchors.right: closeBtn.left
-                            anchors.rightMargin: 0
+                            id: menuBtn
+                            anchors.right: parent.right
                             anchors.top: parent.top
                             anchors.topMargin: 2
-                            width: resetRow.implicitWidth + 24
+                            width: 30
                             height: 30
-                            radius: height / 2
-                            color: root.resetArmed ? Qt.alpha(Theme.stateBad, resetArea.containsMouse ? 0.32 : 0.24)
-                                : (resetArea.containsMouse ? Ui.tonalHover : Ui.tonal)
-                            border.width: Ui.material ? 0 : 1
-                            border.color: root.resetArmed ? Qt.alpha(Theme.stateBad, 0.6) : Ui.cardRim
+                            radius: 15
+                            color: menuArea.containsMouse || pageMenu.opened ? Ui.tonalHover : "transparent"
                             Behavior on color { ColorAnimation { duration: Motion.fast } }
-                            Row {
-                                id: resetRow
+                            GlyphIcon {
                                 anchors.centerIn: parent
-                                spacing: 6
-                                GlyphIcon {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: 13; height: 13
-                                    name: root.resetDone ? "check" : "refresh"
-                                    color: root.resetArmed ? Theme.stateBad : Theme.cream
-                                    stroke: 1.9
-                                }
-                                Text {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: root.resetDone ? "Rétablie" : (root.resetArmed ? "Confirmer (" + root.resetCount + ")" : "Rétablir")
-                                    color: root.resetArmed ? Theme.stateBad : Theme.cream
-                                    font.family: Theme.fontUi
-                                    font.pixelSize: 12
-                                    font.weight: Font.DemiBold
-                                }
+                                width: 15; height: 15
+                                name: "more"
+                                color: Theme.cream
+                                stroke: 1.9
                             }
                             MouseArea {
-                                id: resetArea
+                                id: menuArea
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: root.resetPage()
+                                onClicked: {
+                                    if (pageMenu.opened) { pageMenu.close(); return; }
+                                    root.resetArmed = false; root.importArmed = ""; ioList.running = true;
+                                    pageMenu.open();
+                                }
                             }
-                        }
-                    }
-
-                    // Onglets réunis dans une capsule
-                    Rectangle {
-                        id: tabsBox
-                        visible: root.currentTabs.length > 1
-                        // Barre d'onglets : une seule ligne si elle tient, sinon les onglets passent à la ligne (fenêtre étroite).
-                        readonly property real natW: {
-                            if (tabsBox.tabsTick < 0) return 0;
-                            var w = 0;
-                            for (var i = 0; i < tabsRep.count; i++) { var it = tabsRep.itemAt(i); w += it ? it.width + 2 : 0; }
-                            return w;
-                        }
-                        width: Math.min(tabsBox.natW, stickCol.width - 10) + 10
-                        height: tabsRow.height + 10
-                        radius: Math.min(height / 2, 22)
-                        color: Ui.card
-                        border.width: 1
-                        border.color: "transparent"
-
-                        property int tabsTick: 0
-                        Rectangle {
-                            readonly property int tabsTick: parent.tabsTick
-                            readonly property var cur: {
-                                if (tabsTick < 0) return null;
-                                for (var i = 0; i < root.currentTabs.length; i++)
-                                    if (root.currentTabs[i].id === root.tab) return tabsRep.itemAt(i);
-                                return null;
-                            }
-                            visible: cur !== null
-                            x: cur ? tabsRow.x + cur.x : 0
-                            y: cur ? tabsRow.y + cur.y : 0
-                            width: cur ? cur.width : 0
-                            height: cur ? cur.height : 0
-                            radius: Ui.shape(14)
-                            color: Ui.activeFill
-                            Behavior on x { NumberAnimation { duration: Motion.glide; easing.type: Easing.OutCubic } }
-                            Behavior on width { NumberAnimation { duration: Motion.glide; easing.type: Easing.OutCubic } }
-                        }
-                        Flow {
-                            id: tabsRow
-                            anchors.centerIn: parent
-                            width: Math.min(tabsBox.natW, stickCol.width - 10)
-                            spacing: 2
-                            Repeater {
-                                id: tabsRep
-                                onItemAdded: tabsBox.tabsTick++
-                                model: root.currentTabs
-                                delegate: Rectangle {
-                                    id: tabBtn
-                                    required property var modelData
-                                    readonly property bool on: root.tab === tabBtn.modelData.id
-                                    width: tabText.implicitWidth + (Ui.material ? 36 : 28) + (root.tabIcon(tabBtn.modelData.id) !== "" ? 22 : 0)
-                                    height: Ui.material ? 32 : 28
-                                    radius: height / 2
-                                    color: tabBtn.on ? "transparent" : (tabArea.containsMouse ? Theme.frameBg : "transparent")
-                                    Behavior on color { ColorAnimation { duration: Motion.fast } }
-                                    GlyphIcon {
-                                        visible: root.tabIcon(tabBtn.modelData.id) !== ""
-                                        anchors.left: parent.left
-                                        anchors.leftMargin: 14
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        width: 14
-                                        height: 14
-                                        name: root.tabIcon(tabBtn.modelData.id)
-                                        color: tabBtn.on ? Ui.activeText : Theme.iconDim
-                                        stroke: 1.8
+                            Popup {
+                                id: pageMenu
+                                x: menuBtn.width - width
+                                y: menuBtn.height + 6
+                                width: 280
+                                padding: 6
+                                closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+                                enter: Transition {
+                                    NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Motion.fast }
+                                    NumberAnimation { property: "scale"; from: 0.95; to: 1; duration: Motion.fast; easing.type: Easing.OutCubic }
+                                }
+                                exit: Transition { NumberAnimation { property: "opacity"; from: 1; to: 0; duration: Motion.ms(80) } }
+                                background: Rectangle {
+                                    radius: Ui.shape(14)
+                                    color: Ui.popup
+                                    border.width: Ui.material ? 0 : 1
+                                    border.color: Ui.cardRim
+                                }
+                                contentItem: Column {
+                                    spacing: 2
+                                    MenuLine {
+                                        visible: root.resetCount > 0
+                                        label: root.resetArmed ? "Confirmer : rétablir " + root.resetCount + (root.resetCount > 1 ? " réglages" : " réglage") : "Rétablir cette page"
+                                        danger: root.resetArmed
+                                        onClicked: { var was = root.resetArmed; root.resetPage(); if (was) pageMenu.close(); }
+                                    }
+                                    Rectangle { visible: root.resetCount > 0; width: parent.width; height: 1; color: Theme.hairSoft === "transparent" ? Qt.alpha(Theme.cream, 0.08) : Theme.hairSoft }
+                                    MenuLine {
+                                        label: "Exporter les réglages de l'île"
+                                        onClicked: { root.exportFlags(); pageMenu.close(); }
                                     }
                                     Text {
-                                        id: tabText
-                                        anchors.centerIn: parent
-                                        anchors.horizontalCenterOffset: root.tabIcon(tabBtn.modelData.id) !== "" ? 10 : 0
-                                        text: tabBtn.modelData.label
-                                        color: tabBtn.on ? Ui.activeText : Theme.cream
+                                        width: parent.width
+                                        leftPadding: 12
+                                        topPadding: 6
+                                        bottomPadding: 2
+                                        text: root.exports.length ? "Importer (remplace tous les réglages de l'île)" : "Aucun export dans Documents à importer"
+                                        color: Theme.faint
                                         font.family: Theme.fontUi
                                         font.pixelSize: 11
-                                        font.weight: Font.DemiBold
                                     }
-                                    MouseArea {
-                                        id: tabArea
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: root.show(tabBtn.modelData.id)
+                                    Repeater {
+                                        model: root.exports.slice(-5).reverse()
+                                        delegate: MenuLine {
+                                            required property string modelData
+                                            label: root.importArmed === modelData ? "Confirmer l'import" : modelData.replace("reglages-ile-", "").replace(".json", "")
+                                            danger: root.importArmed === modelData
+                                            onClicked: { if (root.importFlags(modelData)) pageMenu.close(); }
+                                        }
                                     }
                                 }
                             }
@@ -1064,7 +973,7 @@ Item {
                 anchors.top: stickyHead.bottom
                 anchors.left: parent.left
                 anchors.right: parent.right
-                anchors.bottom: hintStrip.top
+                anchors.bottom: parent.bottom
                 clip: true
                 contentWidth: width
                 contentHeight: body.implicitHeight + 32
@@ -1157,6 +1066,7 @@ Item {
                             pageLoader.item.tab = Qt.binding(function () { return root.tab; });
                             if ("catalog" in pageLoader.item) pageLoader.item.catalog = root.sections;
                             if (pageLoader.item.navigate) pageLoader.item.navigate.connect(root.go);
+                            advScan.restart();
                         }
                         /** Aspect épuré (fondu enchaîné Material) : l'ancienne page s'efface vite, puis la nouvelle apparaît en grandissant un peu et en montant. */
                         SequentialAnimation {
@@ -1169,51 +1079,38 @@ Item {
                                 NumberAnimation { target: pageShift; property: "y"; to: 0; duration: Motion.ms(420); easing.type: Easing.BezierSpline; easing.bezierCurve: [0.05, 0.7, 0.1, 1, 1, 1] }
                             }
                         }
+                        // Entrée dans une sous-page (depuis la droite) ou retour (depuis la gauche), façon GNOME.
+                        ParallelAnimation {
+                            id: subSlide
+                            NumberAnimation { target: pageLoader; property: "opacity"; from: 0; to: 1; duration: Motion.ms(220); easing.type: Easing.OutCubic }
+                            NumberAnimation { target: pageShift; property: "x"; from: root.inSub ? 28 : -28; to: 0; duration: Motion.ms(320); easing.type: Easing.BezierSpline; easing.bezierCurve: [0.05, 0.7, 0.1, 1, 1, 1] }
+                        }
                         ParallelAnimation {
                             id: fade
                             NumberAnimation { target: pageLoader; property: "opacity"; from: 0; to: 1; duration: Motion.standard; easing.type: Easing.OutCubic }
                             NumberAnimation { target: pageShift; property: "y"; from: 8; to: 0; duration: Motion.standard; easing.type: Easing.OutCubic }
                         }
                     }
+
+                    // Page principale : une ligne « › » par sous-page (autres onglets, puis « Plus de réglages »).
+                    ReglagesGroupe {
+                        width: body.width
+                        shown: !root.inSub && root.subRows.length > 0
+                        Repeater {
+                            model: root.subRows
+                            delegate: SettingsRow {
+                                id: navRow
+                                required property var modelData
+                                required property int index
+                                name: navRow.modelData.label
+                                last: navRow.index === root.subRows.length - 1
+                                NavChevron { onGo: root.openSub(navRow.modelData) }
+                            }
+                        }
+                    }
                 }
             }
 
-            // Bande d'aide (comme pocket-dots) : l'explication de la ligne survolée ; sans survol, un rappel des raccourcis.
-            Rectangle {
-                id: hintStrip
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.bottom: parent.bottom
-                height: Math.max(30, hintText.implicitHeight + 16)
-                Behavior on height { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
-                color: "transparent"
-                Rectangle { anchors.top: parent.top; width: parent.width; height: 1; color: Qt.alpha(Theme.cream, 0.08) }
-                readonly property bool active: SettingsHint.text !== ""
-                GlyphIcon {
-                    id: hintIcon
-                    x: 18
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 13; height: 13
-                    name: "info"
-                    color: hintStrip.active ? Dyn.primary : Theme.faint
-                    stroke: 1.8
-                }
-                Text {
-                    id: hintText
-                    anchors.left: hintIcon.right
-                    anchors.leftMargin: 9
-                    anchors.right: parent.right
-                    anchors.rightMargin: 18
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: hintStrip.active ? SettingsHint.text : "Survole un réglage pour voir son explication"
-                    wrapMode: Text.WordWrap
-                    maximumLineCount: 2
-                    elide: Text.ElideRight
-                    color: hintStrip.active ? Theme.cream : Theme.faint
-                    font.family: Theme.fontUi
-                    font.pixelSize: 11
-                }
-            }
         }
     }
 
@@ -1238,18 +1135,24 @@ Item {
     // Pages regroupées en onglets (voir ReglagesMulti.qml).
     Component { id: ileMultiPage
         ReglagesMulti { entries: ({
-            ile: { comp: ilePage, pass: true }, aspect: { comp: ilePage, tab: "ile" }, comportement: { comp: ilePage, tab: "ile" },
-            dock: { comp: dockPage }, controle: { comp: controlePage }, notifications: { comp: notificationsPage }
+            ile: { comp: ilePage, pass: true },
+            dock: { comp: dockPage }, controle: { comp: controlePage },
+            activite: { comp: ilePage, pass: true }, espaces: { comp: ilePage, pass: true },
+            meteo: { parts: [{ comp: meteoPage, tab: "ville" }, { comp: meteoPage, tab: "ilemeteo" }] }
         }) }
+    }
+    Component { id: notificationsMultiPage
+        ReglagesMulti { entries: ({ general: { comp: notificationsPage, pass: true }, tri: { comp: notificationsPage, pass: true }, applis: { comp: notificationsPage, pass: true } }) }
     }
     Component { id: ecransMultiPage
         ReglagesMulti { entries: ({
-            ecrans: { comp: ecransPage, pass: true }, capot: { comp: ecransPage, pass: true },
-            nuit: { comp: ecransPage, pass: true }, externe: { comp: bureauPage }, presentation: { comp: ecransPage, pass: true }
+            ecrans: { comp: ecransPage, pass: true },
+            externe: { parts: [{ comp: ecransPage, tab: "presentation" }, { comp: bureauPage, tab: "" }] },
+            capot: { comp: ecransPage, pass: true }, animations: { comp: ecransPage, pass: true }
         }) }
     }
     Component { id: sonMultiPage
-        ReglagesMulti { entries: ({ son: { comp: sonPage }, audioapps: { comp: audioAppsPage } }) }
+        ReglagesMulti { entries: ({ son: { comp: sonPage, pass: true }, audioapps: { comp: audioAppsPage }, test: { comp: sonPage, pass: true } }) }
     }
     Component { id: applicationsMultiPage
         ReglagesMulti { entries: ({
@@ -1259,27 +1162,28 @@ Item {
     }
     Component { id: apparenceMultiPage
         ReglagesMulti { entries: ({
-            theme: { comp: apparencePage }, fond: { comp: fondPage }
+            theme: { comp: apparencePage }, fond: { comp: fondPage },
+            curseur: { comp: apparencePage, pass: true }, verre: { comp: apparencePage, pass: true }
         }) }
     }
     Component { id: maintenanceMultiPage
         ReglagesMulti { entries: ({
-            maj: { comp: systemePage }, nettoyage: { comp: nettoyagePage },
-            usb: { comp: sauvegardePage, pass: true }, github: { comp: sauvegardePage, pass: true },
-            machine: { comp: aproposPage }
+            maj: { comp: systemePage }, homelab: { comp: homelabPage },
+            sauvegardes: { parts: [{ comp: sauvegardePage, tab: "usb" }, { comp: sauvegardePage, tab: "github" }] },
+            nettoyage: { comp: nettoyagePage },
+            outils: { parts: [{ comp: outilsPage, tab: "enregistreur" }, { comp: outilsPage, tab: "presse" }] }
         }) }
     }
     Component { id: fenetresMultiPage
         ReglagesMulti { entries: ({
             forme: { comp: fenetresPage, pass: true }, transparence: { comp: fenetresPage, pass: true },
-            animations: { comp: fenetresPage, pass: true }, disposition: { comp: fenetresPage, pass: true },
             comportement: { comp: fenetresPage, pass: true }, bureaux: { comp: fenetresPage, pass: true },
             scratchpad: { comp: scratchpadPage }
         }) }
     }
     Component { id: verrouillageMultiPage
         ReglagesMulti { entries: ({
-            ecran: { comp: verrouillagePage, pass: true }, inactivite: { comp: verrouillagePage, pass: true },
+            ecran: { comp: verrouillagePage, pass: true },
             confidentialite: { comp: confidentialitePage }
         }) }
     }
