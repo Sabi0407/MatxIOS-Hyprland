@@ -16,6 +16,7 @@ Column {
     id: page
 
     property string tab: "profil"
+    signal navigate(string id)
 
     width: parent ? parent.width : 0
     spacing: Ui.pageGap
@@ -47,7 +48,7 @@ Column {
 
     // ═══ PROFIL ════════════════════════════════════════════════════════
     ReglagesGroupe {
-        visible: page.tab === "profil"
+        shown: page.tab === "profil"
         title: "Profil d'énergie"
 
         SettingsRow {
@@ -56,8 +57,7 @@ Column {
             status: Energy.label
             icon: Energy.glyph
             last: true
-            SettingsSeg {
-plain: true
+            ReglagesSelect {
                 options: [{ label: "Économie", value: "power-saver" }, { label: "Équilibré", value: "balanced" }, { label: "Performance", value: "performance" }]
                 value: Energy.profile
                 onPicked: (v) => Energy.set(v)
@@ -66,19 +66,12 @@ plain: true
     }
 
     ReglagesGroupe {
-        visible: page.tab === "profil"
+        shown: page.tab === "profil"
         title: "Session"
 
         SettingsRow {
-            name: "PC actif depuis " + Uptime.text
-            status: "Allumé " + Uptime.since
-            icon: "clock"
-            ReglagesTitre {
-                text: Uptime.text
-            }
-        }
-        SettingsRow {
             name: "Mode veille : ne pas verrouiller"
+            last: true
             info: "Activé : ni verrouillage ni veille automatiques (transfert long, présentation…)."
             icon: "awake"
             LinkToggle {
@@ -89,26 +82,8 @@ plain: true
     }
 
     // ═══ BATTERIE ══════════════════════════════════════════════════════
-    signal navigate(string id)
     ReglagesGroupe {
-        visible: page.tab === "profil"
-        title: "Veille et verrouillage"
-
-        SettingsRow {
-            info: "Délais d'extinction de l'écran, de verrouillage et de veille (Verrouillage › Inactivité)."
-            name: "Délais d'inactivité"
-            icon: "clock"
-            last: true
-            ReglagesBouton {
-                label: "Configurer"
-                icon: "cog"
-                onClicked: page.navigate("verrouillage/inactivite")
-            }
-        }
-    }
-
-    ReglagesGroupe {
-        visible: page.tab === "batterie"
+        shown: page.tab === "profil"
         title: "Batterie"
 
         SettingsRow {
@@ -132,11 +107,10 @@ plain: true
             info: "Arrête la charge à ce pourcentage pour ménager la batterie."
             visible: ChargeLimit.supported
             name: "Limite de charge"
-            status: ChargeLimit.error.length ? ChargeLimit.error : "Charger moins haut ménage la batterie quand le PC reste branché"
+            status: ChargeLimit.error
             icon: "leaf"
             last: true
-            SettingsSeg {
-plain: true
+            ReglagesSelect {
                 options: ChargeLimit.choices.map(function (c) { return { label: c + " %", value: c }; })
                 value: ChargeLimit.value
                 onPicked: (v) => ChargeLimit.set(v)
@@ -146,7 +120,7 @@ plain: true
 
     ReglagesGroupe {
         adv: true
-        visible: page.tab === "profil"
+        shown: page.tab === "profil"
         title: "Bouton d'alimentation"
 
         SettingsRow {
