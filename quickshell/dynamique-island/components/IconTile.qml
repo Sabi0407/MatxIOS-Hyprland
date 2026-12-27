@@ -27,6 +27,8 @@ Item {
     property color swatch: "transparent"
     property bool check: false
     property real glyphRatio: 0.52
+    /** Sans tuile derrière une icône d'appli ou un glyphe : la case qui la porte sert déjà de fond. */
+    property bool bare: false
 
     readonly property bool imageOk: img.status === Image.Ready
     readonly property bool swatchOn: swatch.a > 0
@@ -50,6 +52,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
+        visible: !tile.bare || tile.useMono || tile.swatchOn || tile.check
         radius: tile.corner >= 0 ? tile.corner * tile.s : tile.height * (Ui.material ? 0.30 : 0.27)
         color: tile.swatchOn ? tile.swatch
             : tile.check ? (Ui.material ? Qt.alpha(Theme.stateGood, 0.28) : Theme.stateGood)
@@ -75,7 +78,7 @@ Item {
     Image {
         id: img
         anchors.fill: parent
-        anchors.margins: tile.height * 0.16
+        anchors.margins: tile.bare ? 0 : tile.height * 0.16
         source: tile.source
         sourceSize.width: Math.round(tile.height * 1.5)
         sourceSize.height: Math.round(tile.height * 1.5)
