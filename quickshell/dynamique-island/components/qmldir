@@ -133,6 +133,8 @@ HomelabActions HomelabActions.qml
 ToastExtras ToastExtras.qml
 ToastActions ToastActions.qml
 ConfirmToast ConfirmToast.qml
+NotifChip NotifChip.qml
+MuteChips MuteChips.qml
 CcCard CcCard.qml
 HomelabBlock HomelabBlock.qml
 SystemBlock SystemBlock.qml
@@ -141,7 +143,6 @@ ClipBlock ClipBlock.qml
 ProgressLine ProgressLine.qml
 SparkLine SparkLine.qml
 ShotCard ShotCard.qml
-ReglagesCaptures ReglagesCaptures.qml
 QuickChooser 1.0 QuickChooser.qml
 DragOverView 1.0 DragOverView.qml
 ReglagesDockButtons 1.0 ReglagesDockButtons.qml
