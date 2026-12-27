@@ -1,10 +1,9 @@
-// Rangée « Suggestions » du lanceur (champ vide) : les applis les plus utilisées en grandes icônes, un clic ou Ctrl+1…5.
 import QtQuick
 import "../Singletons"
 
 /**
- * `model` : [{ name, src (chemin d'icône du thème, "" si inconnu), glyph }]. `picked(i)` au clic.
- * Chaque case montre sa touche (⌃1…) au survol.
+ * Suggestions du lanceur (champ vide) : une case par appli la plus utilisée, un clic ou Ctrl+1…5.
+ * `model` : [{ name, src (icône du thème, "" si inconnue), glyph }]. `picked(i)` au clic. La touche s'affiche au survol.
  */
 Item {
     id: sg
@@ -13,35 +12,35 @@ Item {
     property var model: []
     signal picked(int index)
 
-    implicitHeight: 60 * s
+    implicitHeight: 66 * s
     height: implicitHeight
 
     Row {
-        anchors.horizontalCenter: parent.horizontalCenter
+        id: row
+        spacing: 6 * sg.s
+
         Repeater {
             model: sg.model
-            delegate: Item {
+
+            Case {
                 id: cell
                 required property var modelData
                 required property int index
-                width: sg.width / 5
+                s: sg.s
+                width: (sg.width - 4 * row.spacing) / 5
                 height: sg.height
-                readonly property bool hot: area.containsMouse
+                clickable: true
+                onClicked: sg.picked(cell.index)
 
-                SelRow {
-                    anchors.fill: parent
-                    anchors.margins: 2 * sg.s
-                    s: sg.s
-                    hovered: cell.hot
-                }
                 IconTile {
                     id: tile
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.top: parent.top
-                    anchors.topMargin: 7 * sg.s
+                    anchors.topMargin: 9 * sg.s
                     s: sg.s
-                    size: 32
+                    size: 30
                     lifted: cell.hot
+                    bare: true
                     source: cell.modelData.src
                     glyph: cell.modelData.glyph || ""
                     seed: cell.modelData.name
@@ -49,33 +48,25 @@ Item {
                 }
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.top: tile.bottom
-                    anchors.topMargin: 4 * sg.s
-                    width: parent.width - 8 * sg.s
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: 8 * sg.s
+                    width: parent.width - 10 * sg.s
                     horizontalAlignment: Text.AlignHCenter
                     elide: Text.ElideRight
                     text: cell.modelData.name
-                    color: cell.hot ? Theme.cream : Ui.label2
+                    color: Theme.cream
                     font.family: Theme.font
-                    font.pixelSize: 9.5 * sg.s
+                    font.pixelSize: 10 * sg.s
+                    font.weight: Font.DemiBold
                 }
                 KeyCap {
                     anchors.top: parent.top
                     anchors.right: parent.right
-                    anchors.topMargin: 4 * sg.s
-                    anchors.rightMargin: 5 * sg.s
+                    anchors.margins: 5 * sg.s
                     s: sg.s * 0.85
                     text: "⌃" + (cell.index + 1)
                     opacity: cell.hot ? 1 : 0
                     Behavior on opacity { NumberAnimation { duration: Motion.fast } }
-                }
-                transform: PressScale { item: cell; pressed: area.pressed }
-                MouseArea {
-                    id: area
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: sg.picked(cell.index)
                 }
             }
         }
