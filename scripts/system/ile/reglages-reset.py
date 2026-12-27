@@ -10,13 +10,12 @@ COMP = os.path.join(ILE, "components")
 # écrivent aussi dans Hyprland ou des fichiers système, un « rétablir » partiel y serait trompeur.
 SECTIONS = {
     "apparence": ["Apparence", "Fond"],
-    "meteo": ["Meteo"],
+    "ile/meteo": ["Meteo"],
     "son/son": ["Son"],
-    "energie/profil": ["Energie"], "energie/batterie": ["Energie"],
-    "reseau/vpn": ["Reseau"],
+    "reseau/wifi": ["Reseau"],
     "ile/ile": ["Apparence"], "ile/dock": ["Dock"],
-    "ile/notifications": ["Notifications"],
-    "outils": ["Outils"],
+    "notifications": ["Notifications"],
+    "maintenance/outils": ["Outils"],
 }
 # État ou choix lourds : jamais rétablis par ce bouton (le style bascule via son propre interrupteur).
 EXCLUDE = re.compile(r"^(dnd|keepAwake|activeMode|recentPages|uiStyle|mainDisplay|nightLightOverride\w*|homepagePin[XY]|settingsDense|"
