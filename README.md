@@ -14,6 +14,8 @@ Config Hyprland pour Arch Linux, construite autour d'une Dynamic Island faite av
 - **Dynamic Island** : l'heure au repos, la date et la lecture en cours au survol, le centre de contrôle au clic. Trois faces : Complet, Bubble et Barre.
 - **Deux styles** : Material, inspiré d'Android, ou verre liquide, inspiré d'Apple. `Super + F11` passe de l'un à l'autre.
 - **Couleurs du fond d'écran** : l'île, GTK, Qt, kitty, Thunar et les dossiers suivent le fond choisi ; Firefox, Discord et Spotify aussi, en option.
+- **Vue d'ensemble** : `Super + Alt + Espace` montre tous les bureaux en mini-écrans, chaque fenêtre à sa vraie place. Tu la glisses d'un bureau à l'autre.
+- **Dispositions** : `Super + Y` propose cinq façons de ranger les fenêtres, à choisir bureau par bureau.
 - **Lanceur** : `#` presse-papiers, `@` fenêtres, `/` fichiers, `>` actions et calculs, `!` recherche web.
 - **Réglages** : une seule fenêtre pour l'apparence, l'île, le dock, les écrans, le son et le réseau.
 - **Verrouillage et connexion** assortis, faits eux aussi avec Quickshell.
@@ -116,9 +118,36 @@ Clavier AZERTY. La liste complète s'ouvre dans l'île avec `Super + Alt + X`.
 | `Super + E` | Thunar | `Super + C` | Presse-papiers |
 | `Super + B` | Firefox | `Super + N` | Notifications |
 | `Alt + Tab` | Fenêtres récentes | `Super + Alt + D` | Calendrier |
-| `Alt + Espace` | Vue d'ensemble | `Super + L` | Verrouiller |
+| `Super + Alt + Espace` | Vue d'ensemble | `Super + L` | Verrouiller |
+| `Super + Y` | Disposition du bureau | `Super + Y` maintenu | Retour aux cases égales |
 | `Super + X` | Fermer la fenêtre | `Super + Échap` | Menu d'alimentation |
 | `Super + F` | Plein écran | `Super + V` | Fenêtre flottante |
+
+### Vue d'ensemble : `Super + Alt + Espace`
+
+`Alt + Espace` l'ouvre aussi.
+
+| Geste | Action |
+| --- | --- |
+| Clic, ou flèches puis `Entrée` | Aller à la fenêtre |
+| `1` à `9`, `0` pour le 10 | Aller au bureau |
+| Glisser une fenêtre | La changer de bureau, ou en ouvrir un nouveau avec la case « + » |
+| `Maj + chiffre` | Envoyer la fenêtre choisie sur ce bureau, sans fermer la vue |
+| `Maj + clic` sur deux fenêtres | Les réunir sur le même bureau |
+| Icône d'un bureau | Changer sa disposition sans y aller |
+| `Suppr` | Fermer la fenêtre choisie |
+
+### Dispositions : `Super + Y`
+
+Touche `1` à `5`, flèches puis `Entrée`, ou clic. Chaque bureau garde la sienne.
+
+| Touche | Disposition | Fenêtres |
+| :---: | --- | --- |
+| `1` | Cases égales (par défaut) | Toutes de la même taille |
+| `2` | Partage | Chaque nouvelle fenêtre coupe l'espace en deux |
+| `3` | Principale + pile | Une grande, les autres empilées à droite |
+| `4` | Défilant | Des colonnes côte à côte, la vue glisse de l'une à l'autre |
+| `5` | Une à la fois | Une seule visible, `Super + U` passe à la suivante |
 
 ## Captures
 
