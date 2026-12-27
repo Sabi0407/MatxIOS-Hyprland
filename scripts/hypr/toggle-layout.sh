@@ -1,39 +1,49 @@
 #!/bin/bash
-# Fait tourner la disposition du BUREAU COURANT : dwindle → master → scrolling → monocle → grille → dwindle (Super+Y).
-# Monocle (24/12/2026) : une fenêtre à la fois sur tout l'espace ; Super+U / Super+Maj+U passent de l'une à l'autre.
-# Grille (24/12/2026) : disposition maison en Lua (hypr/configs/dispositions.lua, nom Hyprland « lua:grille »), cases égales.
+# Disposition du BUREAU COURANT (Super+Y : sélecteur de l'île ; Super+Y maintenu : retour à la disposition par défaut).
+#   toggle-layout.sh NOM      lua:grille | dwindle | master | scrolling | monocle
+#   toggle-layout.sh NOM N    même chose pour le bureau N, sans y aller et sans message (vue d'ensemble, Super+Alt+Espace)
+#   toggle-layout.sh defaut   disposition par défaut (look.lua, Réglages › Fenêtres) : le bureau suit de nouveau ce réglage
+#   toggle-layout.sh etat     affiche « bureau<TAB>disposition<TAB>disposition par défaut » (lu par Singletons/Dispositions.qml)
 # Le choix est mémorisé par bureau (hypr/configs/runtime/layouts-bureaux.tsv, relu par workspaces.lua) : il survit aux
 # rechargements de la config et aux redémarrages. Les autres bureaux gardent leur propre disposition.
 # Hyprland est configuré en Lua : « hyprctl keyword » n'existe plus, on passe par « hyprctl eval ».
 set -u
 
 MEMOIRE="$HOME/.config/hypr/configs/runtime/layouts-bureaux.tsv"
+dire() { "$HOME/.config/Scripts/hypr/osd-aide.sh" "$1" "$2"; }
 
-ws=$(hyprctl activeworkspace -j | jq -r '.id')
-actuel=$(hyprctl activeworkspace -j | jq -r '.tiledLayout')
+IFS=$'\t' read -r ws actuel < <(hyprctl activeworkspace -j | jq -r '[.id, .tiledLayout] | @tsv')
+defaut=$(hyprctl getoption general:layout -j | jq -r '.str')
+
+demande="${1:-etat}"
+[ -n "${2:-}" ] && ws="$2"
+case "$demande" in
+    etat) printf '%s\t%s\t%s\n' "$ws" "$actuel" "$defaut"; exit 0 ;;
+    defaut) nouveau="$defaut" ;;
+    lua:grille|dwindle|master|scrolling|monocle) nouveau="$demande" ;;
+    *) echo "disposition inconnue : $demande" >&2; exit 2 ;;
+esac
 
 if ! [[ "$ws" =~ ^[0-9]+$ ]] || (( ws < 1 || ws > 10 )); then
-    notify-send -a "Hyprland" -i video-display -t 2000 "Disposition" "Seuls les bureaux 1 à 10 ont une disposition propre." >/dev/null 2>&1
+    dire "Seuls les bureaux 1 à 10 ont une disposition" layers
     exit 0
 fi
-
-case "$actuel" in
-    dwindle)   nouveau=master ;;
-    master)    nouveau=scrolling ;;
-    scrolling) nouveau=monocle ;;
-    monocle)   nouveau=lua:grille ;;
-    *)         nouveau=dwindle ;;
-esac
 
 [ "$(hyprctl eval "hl.workspace_rule({ workspace = $ws, layout = '$nouveau' })" 2>/dev/null)" = "ok" ] || exit 1
 
 mkdir -p "$(dirname "$MEMOIRE")"
-{ grep -v -P "^${ws}\t" "$MEMOIRE" 2>/dev/null; printf '%s\t%s\n' "$ws" "$nouveau"; } > "$MEMOIRE.tmp"
+{
+    grep -v -P "^${ws}\t" "$MEMOIRE" 2>/dev/null
+    [ "$demande" = defaut ] || printf '%s\t%s\n' "$ws" "$nouveau"
+} > "$MEMOIRE.tmp"
 mv -f "$MEMOIRE.tmp" "$MEMOIRE"
 
+# Mêmes noms que le sélecteur (Singletons/Dispositions.qml) ; icônes dispo-* dans GlyphIcon.qml.
 case "$nouveau" in
-    monocle)    detail="monocle : une fenêtre à la fois (Super+U pour passer à la suivante)" ;;
-    lua:grille) detail="grille : toutes les fenêtres en cases égales" ;;
-    *)          detail="$nouveau" ;;
+    lua:grille) nom="Cases égales";      icone=dispo-grille ;;
+    dwindle)    nom="Partage";           icone=dispo-partage ;;
+    master)     nom="Principale + pile"; icone=dispo-principale ;;
+    scrolling)  nom="Défilant";          icone=dispo-defilant ;;
+    monocle)    nom="Une à la fois";     icone=dispo-monocle ;;
 esac
-notify-send -a "Hyprland" -i video-display -t 1800 "Disposition du bureau $ws" "$detail" >/dev/null 2>&1 || true
+[ -n "${2:-}" ] || dire "Bureau $ws  ·  $nom" "$icone"
