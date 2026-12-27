@@ -7,7 +7,7 @@
     hypr-layout-set.py rules-set JSON   → remplace la liste « appli → bureau »
 
 Disposition (réécrite à sa place dans configs/look.lua) :
-  layout          dwindle | master
+  layout          lua:grille (cases égales, configs/dispositions.lua) | dwindle | master
   force_split     0 (suit la souris) | 1 (gauche / haut) | 2 (droite / bas)
   preserve_split  true | false
   smart_split     true | false
@@ -40,7 +40,7 @@ LUA = os.path.join(CONF, "comportement.lua")
 BACKUPS = os.path.join(HOME, ".local/state/backups")
 
 LAYOUT = {
-    "layout": (r'\blayout\s*=\s*"(\w+)"', "str", ("dwindle", "master")),
+    "layout": (r'\blayout\s*=\s*"([\w:]+)"', "str", ("lua:grille", "dwindle", "master")),
     "force_split": (r"\bforce_split\s*=\s*(\d)", "int", ("0", "1", "2")),
     "preserve_split": (r"\bpreserve_split\s*=\s*(true|false)", "bool", None),
     "smart_split": (r"\bsmart_split\s*=\s*(true|false)", "bool", None),
