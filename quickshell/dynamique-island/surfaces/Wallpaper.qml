@@ -24,14 +24,17 @@ import "../components"
  * type — nothing leaves the machine. Escape or an emptied query fall back
  * to the full strip.
  *
- * Left of the refresh control a scaling-glyph chip opens the fit dropdown
- * (Cover / Contain / Stretch / Center), persisted to flags and applied in
- * place so the wallpapers on screen rescale without a transition. The dropdown
- * is keyboard-driven: arrows move the sliding selection bar, Return picks,
- * Escape closes just the menu.
+ * The title row carries the folder (click = edit), the fit menu (Remplir, Ajuster, Étirer, Centrer, applied in place) and the
+ * refresh arrow. The menu is keyboard-driven: arrows move, Return picks, Escape closes just the menu.
  */
 PillSurface {
     id: root
+
+    titled: true
+    /** Légende des écrans : seulement quand il y en a plusieurs. */
+    readonly property bool hasCaption: monMap.tiles.length > 0
+    readonly property real headH: 39 * s
+    implicitHeight: headH + 110 * s + (hasCaption ? 36 * s : 15 * s)
 
     property int focusIndex: 0
 
@@ -57,18 +60,11 @@ PillSurface {
      * `label` what the strip shows, `desc` the chip tooltip gloss.
      */
     readonly property var fitOptions: [
-        { label: "Remplir", value: "crop", desc: "Remplit l'ecran, recadre si besoin" },
-        { label: "Ajuster", value: "fit", desc: "Ajuste l'image entiere" },
-        { label: "Etirer", value: "stretch", desc: "Etire pour remplir" },
-        { label: "Centrer", value: "no", desc: "Taille native, centree" }
+        { label: "Remplir", value: "crop", desc: "Remplit l'écran, recadre si besoin" },
+        { label: "Ajuster", value: "fit", desc: "Montre l'image entière" },
+        { label: "Étirer", value: "stretch", desc: "Déforme l'image pour remplir" },
+        { label: "Centrer", value: "no", desc: "Taille d'origine, au centre" }
     ]
-
-    readonly property string fitLabel: {
-        for (var i = 0; i < fitOptions.length; i++)
-            if (String(fitOptions[i].value) === String(Flags.wallpaperFit))
-                return fitOptions[i].label;
-        return "Remplir";
-    }
 
     readonly property string fitDesc: {
         for (var i = 0; i < fitOptions.length; i++)
@@ -414,20 +410,101 @@ PillSurface {
         }
     }
 
+    // ── Titre ; à droite : dossier (clic = le changer), ajustement, actualiser
+    PageHead {
+        id: head
+        x: 17 * root.s
+        y: 15 * root.s
+        width: parent.width - 34 * root.s
+        z: 60
+        s: root.s
+        title: root.searching || root.editingDir ? "" : "FONDS D'ÉCRAN"
+
+        Row {
+            spacing: 14 * root.s
+
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: !root.editingDir && !root.searching
+                width: Math.min(implicitWidth, 320 * root.s)
+                elide: Text.ElideMiddle
+                text: Walls.wpDir.replace(Quickshell.env("HOME") + "/", "~/")
+                color: folderArea.containsMouse ? Theme.cream : Theme.subtle
+                font.family: Theme.font
+                font.pixelSize: 10.5 * root.s
+                font.weight: Font.Medium
+                Behavior on color { ColorAnimation { duration: Motion.fast } }
+
+                MouseArea {
+                    id: folderArea
+                    anchors.fill: parent
+                    anchors.margins: -6 * root.s
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        root.menuClose();
+                        root.editingDir = true;
+                        dirField.text = Flags.wallpaperDir;
+                        Qt.callLater(dirField.input.forceActiveFocus);
+                    }
+                }
+                Tooltip {
+                    s: root.s
+                    placement: "below"
+                    align: "right"
+                    title: "Changer de dossier"
+                    show: folderArea.containsMouse
+                }
+            }
+
+            /** Ajustement du fond : gardé dans les réglages et appliqué sur place. */
+            Dropdown {
+                id: dFit
+                anchors.verticalCenter: parent.verticalCenter
+                s: root.s
+                options: root.fitOptions
+                value: Flags.wallpaperFit
+                title: "Ajustement"
+                desc: root.fitDesc
+                onChipClicked: root.toggleMenu(dFit)
+                onPicked: (v) => {
+                    Flags.wallpaperFit = v;
+                    Walls.applyFit(v);
+                }
+            }
+
+            /** Régénère les aperçus manquants ou périmés, puis recentre la bande sur le fond affiché. */
+            PageRefresh {
+                id: refreshBtn
+                anchors.verticalCenter: parent.verticalCenter
+                s: root.s
+                busy: Walls.refreshing
+                onClicked: Walls.refresh()
+
+                Tooltip {
+                    s: root.s
+                    placement: "below"
+                    align: "right"
+                    title: "Régénérer les aperçus"
+                    show: refreshBtn.hot
+                }
+            }
+        }
+    }
+
+    /** Recherche par nom : la première lettre tapée l'ouvre. */
     SearchField {
         id: searchField
-        anchors.top: parent.top
-        anchors.topMargin: 8 * root.s
-        anchors.left: parent.left
-        anchors.leftMargin: 20 * root.s
-        anchors.right: dFit.left
-        anchors.rightMargin: 6 * root.s
+        x: 17 * root.s
+        y: 8 * root.s
+        width: 320 * root.s
+        height: 28 * root.s
+        z: 30
         s: root.s
-        placeholder: "Filtrer les fonds d'ecran"
         visible: root.searching
         enabled: root.searching
         horizontalNav: true
-        z: 30
+        counterText: root.query.length > 0 ? String(root.itemCount) : ""
         onTextChanged: root.query = text
         onMoved: (d) => root.move(d)
         onAccepted: root.activate()
@@ -441,203 +518,35 @@ PillSurface {
         }
     }
 
-    /**
-     * Fit-mode Dropdown with its click-away scrim; the chip is a scaling
-     * glyph; opening tints the chip's own icon/label instead of an
-     * overlay, and the current row in the menu is the vermilion legend.
-     * Picking the fit persists to flags and refits the wallpapers in place
-     * (no wave).
-     */
-    Dropdown {
-        id: dFit
-        anchors.top: parent.top
-        anchors.topMargin: 9 * root.s
-        anchors.right: refreshBtn.left
-        anchors.rightMargin: 8 * root.s
-        z: 55
+    /** Dossier des fonds : Entrée l'enregistre (vide = dossier trouvé tout seul), Échap annule. */
+    SearchField {
+        id: dirField
+        x: 17 * root.s
+        y: 8 * root.s
+        width: 420 * root.s
+        height: 28 * root.s
+        z: 30
         s: root.s
-        glyph: "scaling"
-        options: root.fitOptions
-        value: Flags.wallpaperFit
-        title: "Ajustement : " + root.fitLabel
-        desc: "Comment le fond d'ecran remplit l'ecran — " + root.fitDesc
-        onChipClicked: root.toggleMenu(dFit)
-        onPicked: (v) => {
-            Flags.wallpaperFit = v;
-            Walls.applyFit(v);
+        visible: root.editingDir
+        enabled: root.editingDir
+        placeholder: Walls.wpDir
+        showPlaceholder: true
+        onAccepted: {
+            Flags.wallpaperDir = text.trim();
+            Walls.refresh();
+            root.editingDir = false;
         }
+        onDismissed: root.editingDir = false
     }
 
-    /**
-     * Click-away scrim while either dropdown is open. Transparent and modal:
-     * the first click anywhere outside the card dismisses it, then that spot
-     * can be clicked again for its real job.
-     */
-    Rectangle {
-        id: menuScrim
+    /** Menu ouvert : le premier clic à côté le ferme, sans rien toucher d'autre. */
+    MouseArea {
         anchors.fill: parent
         z: 50
-        visible: root.menuOpen && root.active
         enabled: root.menuOpen && root.active
-        color: "transparent"
-
-        MouseArea {
-            anchors.fill: parent
-            onClicked: root.menuClose()
-        }
+        visible: enabled
+        onClicked: root.menuClose()
     }
-
-    /**
-     * Refresh control, top-right. A full re-run of the thumbnail pipeline:
-     * missing previews are generated and stale ones regenerated on demand. The
-     * strip also warms itself on open (Walls.warm) so a fresh shell or a wiped
-     * cache fills in without a click; this button is the force-refresh. The
-     * glyph spins while the pipeline is in flight and the strip re-centres on
-     * the current wallpaper when it lands.
-     */
-    Rectangle {
-        id: refreshBtn
-        anchors.top: parent.top
-        anchors.topMargin: 9 * root.s
-        anchors.right: parent.right
-        anchors.rightMargin: 14 * root.s
-        z: 40
-        width: 22 * root.s
-        height: 22 * root.s
-        radius: height / 2
-        color: refHover.hovered ? Theme.frameBg : "transparent"
-        border.width: refHover.hovered ? 1 : 0
-        border.color: Theme.hairSoft
-
-        GlyphIcon {
-            id: refIcon
-            anchors.centerIn: parent
-            width: 13 * root.s
-            height: 13 * root.s
-            name: "refresh"
-            color: refHover.hovered ? Theme.vermLit : Theme.iconDim
-            Behavior on color { ColorAnimation { duration: Motion.fast } }
-
-            RotationAnimation on rotation {
-                running: Walls.refreshing
-                from: 0
-                to: 360
-                duration: Motion.ms(900)
-                loops: Animation.Infinite
-            }
-
-            Connections {
-                target: Walls
-                function onRefreshingChanged() {
-                    if (!Walls.refreshing)
-                        refIcon.rotation = 0;
-                }
-            }
-        }
-
-        HoverHandler {
-            id: refHover
-        }
-
-        MouseArea {
-            anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
-            onClicked: Walls.refresh()
-        }
-
-        Tooltip {
-            placement: "below"
-            align: "right"
-            title: "Actualiser les vignettes"
-            desc: "Regenerer les apercus manquants"
-            show: refHover.hovered
-        }
-    }
-
-    /**
-     * Current wallpaper folder as a quiet header caption. A click swaps the
-     * label for an inline path edit seeded from flags.json: Return commits the
-     * override (empty restores autodetect), Escape cancels. The field holds
-     * focus while editing, so its keys never reach the strip's type-to-search.
-     */
-    Item {
-        id: folderRow
-        anchors.top: parent.top
-        anchors.topMargin: 6 * root.s
-        anchors.left: parent.left
-        anchors.leftMargin: 20 * root.s
-        anchors.right: dFit.left
-        anchors.rightMargin: 12 * root.s
-        height: 30 * root.s
-        visible: !root.searching
-        z: 30
-
-        Text {
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.left: parent.left
-            anchors.right: parent.right
-            visible: !root.editingDir
-            text: Walls.wpDir
-            elide: Text.ElideMiddle
-            color: folderHover.hovered ? Theme.subtle : Theme.faint
-            font.family: Theme.font
-            font.pixelSize: 10 * root.s
-            Behavior on color { ColorAnimation { duration: Motion.fast } }
-        }
-
-        TextInput {
-            id: dirField
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.left: parent.left
-            anchors.right: parent.right
-            visible: root.editingDir
-            enabled: root.editingDir
-            clip: true
-            color: Theme.cream
-            font.family: Theme.font
-            font.pixelSize: 11 * root.s
-            selectByMouse: true
-            selectionColor: Theme.verm
-            Keys.onPressed: (e) => {
-                if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) {
-                    Flags.wallpaperDir = dirField.text.trim();
-                    Walls.refresh();
-                    root.editingDir = false;
-                    e.accepted = true;
-                } else if (e.key === Qt.Key_Escape) {
-                    root.editingDir = false;
-                    e.accepted = true;
-                }
-            }
-
-            Text {
-                anchors.fill: parent
-                verticalAlignment: Text.AlignVCenter
-                visible: dirField.text.length === 0
-                text: Walls.wpDir
-                elide: Text.ElideMiddle
-                color: Theme.faint
-                font.family: Theme.font
-                font.pixelSize: 11 * root.s
-            }
-        }
-
-        HoverHandler {
-            id: folderHover
-        }
-
-        MouseArea {
-            anchors.fill: parent
-            enabled: !root.editingDir
-            cursorShape: Qt.PointingHandCursor
-            onClicked: {
-                root.editingDir = true;
-                dirField.text = Flags.wallpaperDir;
-                Qt.callLater(dirField.forceActiveFocus);
-            }
-        }
-    }
-
 
     Repeater {
         model: root.tileCount
@@ -682,9 +591,11 @@ PillSurface {
             readonly property real off: gridIndex - root.pos
             readonly property real ao: Math.abs(off)
             readonly property bool focused: !dead && gridIndex === root.focusIndex
+            /** Fond affiché en ce moment. */
+            readonly property bool shownNow: !dead && modelData.path === Walls.current
             readonly property real bright: root.slotLerp(root.slotBright, ao)
             readonly property real sat: root.slotLerp(root.slotSat, ao)
-            readonly property real corner: (8 + 2 * Math.max(0, 1 - ao)) * root.s
+            readonly property real corner: (10 + 4 * Math.max(0, 1 - ao)) * root.s
 
             readonly property real hold: trashHeat.hold
             readonly property bool committing: trashHeat.hold >= trashHeat.tapThreshold
@@ -704,7 +615,7 @@ PillSurface {
             width: root.slotLerp(root.slotW, ao) * root.s
             height: root.slotLerp(root.slotH, ao) * root.s
             x: root.width / 2 + root.offsetX(off) - width / 2
-            y: (root.height - height) / 2
+            y: root.headH + (110 * root.s - height) / 2
             z: 10 - ao
             visible: !dead && ao <= 5
             opacity: edgeFade * (ao <= 4 ? 1 : Math.max(0, 5 - ao))
@@ -789,7 +700,7 @@ PillSurface {
                 Rectangle {
                     anchors.bottom: parent.bottom
                     anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.bottomMargin: 6 * root.s
+                    anchors.bottomMargin: 7 * root.s
                     visible: tile.focused && tile.resLabel.length > 0
                     width: resText.implicitWidth + 12 * root.s
                     height: resText.implicitHeight + 5 * root.s
@@ -798,38 +709,35 @@ PillSurface {
                     Text {
                         id: resText
                         anchors.centerIn: parent
-                        text: tile.resLabel.replace("x", "×")
+                        text: tile.resLabel.replace("x", " × ")
                         color: Theme.bright
                         font.family: Theme.font
                         font.pixelSize: 10 * root.s
+                        font.weight: Font.Medium
                         font.features: { "tnum": 1 }
                     }
                 }
 
-                /** Discrète (petite pastille) mais voyante (teinte accent
-                 *  pleine) — visible sur toute tuile récente, pas seulement
-                 *  celle au focus, pour qu'elle saute aux yeux en faisant
-                 *  défiler la bande. */
+                /** Fond arrivé depuis moins de 48 h : un point d'accent ; « Nouveau » sur la vignette du centre. */
                 Rectangle {
                     anchors.top: parent.top
                     anchors.left: parent.left
-                    anchors.margins: 6 * root.s
+                    anchors.margins: 7 * root.s
                     visible: tile.isNew
-                    width: newLabel.implicitWidth + 10 * root.s
-                    height: newLabel.implicitHeight + 5 * root.s
+                    width: tile.focused ? newLabel.implicitWidth + 14 * root.s : 7 * root.s
+                    height: tile.focused ? 18 * root.s : 7 * root.s
                     radius: height / 2
-                    color: Qt.alpha(Theme.vermLit, 0.92)
+                    color: tile.focused ? Qt.rgba(0, 0, 0, 0.55) : Theme.vermLit
 
                     Text {
                         id: newLabel
                         anchors.centerIn: parent
+                        visible: tile.focused
                         text: "Nouveau"
-                        color: Theme.cream
+                        color: Theme.bright
                         font.family: Theme.font
                         font.pixelSize: 10 * root.s
                         font.weight: Font.DemiBold
-                        font.capitalization: Font.AllUppercase
-                        font.letterSpacing: 0.6 * root.s
                     }
                 }
             }
@@ -838,8 +746,9 @@ PillSurface {
                 anchors.fill: parent
                 radius: tile.corner
                 color: "transparent"
-                border.width: 1
-                border.color: tile.committing ? Theme.vermLit : Theme.border
+                // Accent : le fond affiché ; sinon contour en verre seulement.
+                border.width: tile.shownNow || tile.committing ? 2 * root.s : (Ui.flat ? 0 : 1)
+                border.color: tile.shownNow || tile.committing ? Theme.vermLit : Ui.tileEdge
                 Behavior on border.color { ColorAnimation { duration: Motion.fast } }
             }
 
@@ -885,10 +794,8 @@ PillSurface {
                 width: screenRects.width + 10 * root.s
                 height: screenRects.height + 10 * root.s
                 radius: Math.min(height / 2, 12 * root.s)
-                // Capsule de verre sombre, même rim que les cartes : tient entièrement dans la vignette.
-                color: Qt.rgba(0, 0, 0, 0.46)
-                border.width: 1
-                border.color: Ui.cardRim
+                // Capsule sombre : tient entièrement dans la vignette.
+                color: Qt.rgba(0, 0, 0, 0.55)
 
                 Item {
                     id: screenRects
@@ -908,8 +815,8 @@ PillSurface {
                             width: Math.max(2, mrect.modelData.w - 2 * root.s)
                             height: Math.max(2, mrect.modelData.h - 2 * root.s)
                             radius: Math.min(height / 2, 8 * root.s)
-                            color: monHover.hovered ? Ui.tileOn : Ui.tileOff
-                            border.width: 1
+                            color: monHover.hovered ? Ui.tileOnHover : Qt.rgba(1, 1, 1, 0.14)
+                            border.width: Ui.flat ? 0 : 1
                             border.color: monHover.hovered ? Ui.tileOnEdge : Qt.rgba(1, 1, 1, 0.14)
 
                             Text {
@@ -918,7 +825,7 @@ PillSurface {
                                 horizontalAlignment: Text.AlignHCenter
                                 elide: Text.ElideRight
                                 text: mrect.modelData.name.replace(/-.*/, "")
-                                color: monHover.hovered ? Ui.tileOnText : Ui.label2
+                                color: Theme.bright
                                 font.family: Theme.font
                                 font.pixelSize: 10 * root.s
                                 font.weight: Font.DemiBold
@@ -945,40 +852,28 @@ PillSurface {
         }
     }
 
-    Text {
-        anchors.centerIn: parent
+    EmptyState {
         visible: root.itemCount === 0
-        text: {
-            if (root.searching && root.query.length)
-                return "aucun fond d'ecran ne correspond";
-            return "Aucun fond d'ecran dans " + Walls.wpDir;
-        }
-        color: Theme.faint
-        font.family: Theme.font
-        font.pixelSize: 10.5 * root.s
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: root.headH + (110 * root.s - height) / 2
+        s: root.s
+        compact: true
+        glyph: root.searching ? "search" : "wallpaper"
+        title: root.searching ? "Aucun résultat" : "Aucun fond d'écran"
+        hint: root.searching ? "Essayez un autre mot." : "Ce dossier ne contient pas d'image."
     }
 
-    /** Légende visible seulement au survol d'un écran de la miniature : « definir sur <écran> uniquement ». */
-    Item {
+    /** Légende (plusieurs écrans) : où ira le fond. */
+    Text {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 9 * root.s
-        width: hoverCaption.width
-        height: hoverCaption.height
-        visible: root.itemCount > 0 && !root.searching
-        opacity: root.monMap.tiles.length > 0 && root.focusIndex >= 0 ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Motion.standard } }
-
-        Text {
-            id: hoverCaption
-            anchors.centerIn: parent
-            text: root.monHover.length > 0 ? "Appliquer sur " + root.monHover + " seulement" : "Vignette : tous les écrans  ·  capsule : un seul"
-            color: root.monHover.length > 0 ? Theme.vermLit : Ui.label3
-            font.family: Theme.font
-            font.pixelSize: 10 * root.s
-            font.weight: Font.DemiBold
-            font.letterSpacing: 0.4 * root.s
-        }
+        anchors.bottomMargin: 13 * root.s
+        visible: root.hasCaption && root.itemCount > 0
+        text: root.monHover.length > 0 ? "Appliquer sur " + root.monHover + " seulement" : "Sur tous les écrans, ou un seul en haut à droite de l'image"
+        color: root.monHover.length > 0 ? Theme.cream : Theme.subtle
+        font.family: Theme.font
+        font.pixelSize: 10.5 * root.s
+        font.weight: Font.Medium
     }
 
     MouseArea {
