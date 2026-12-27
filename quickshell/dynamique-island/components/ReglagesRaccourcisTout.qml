@@ -28,8 +28,7 @@ Column {
             icon: "keyboard"
             info: "Essentiels : les raccourcis à connaître, du plus utile au moins utile. Tous : la liste complète, où l'on peut changer une touche."
             last: true
-            SettingsSeg {
-                plain: true
+            ReglagesSelect {
                 options: [{ label: "Essentiels", value: false }, { label: "Tous", value: true }]
                 value: page.tous
                 onPicked: (v) => page.tous = v
