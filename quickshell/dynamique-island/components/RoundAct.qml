@@ -1,11 +1,7 @@
-// Petit bouton rond d'action sur une ligne (épingler, aperçu, texte, supprimer) : apparaît au survol de la ligne.
 import QtQuick
 import "../Singletons"
 
-/**
- * `active` : état « activé » (épingle posée), teinté d'accent. `danger` : rouge au survol. `tip` : infobulle.
- * Material = pastille tonale ; verre liquide = pastille de verre avec liseré clair, qui s'enfonce à l'appui.
- */
+/** Petit bouton d'action sur une ligne (épingler, aperçu, texte, supprimer). `active` : en accent. `danger` : rouge au survol. `tip` : infobulle. */
 Rectangle {
     id: ra
 
@@ -13,18 +9,16 @@ Rectangle {
     property string icon: ""
     property bool danger: false
     property bool active: false
+    /** Posé sur une ligne en accent : icône claire. */
+    property bool onAccent: false
     property string tip: ""
     readonly property alias hot: area.containsMouse
     signal clicked()
 
-    width: 22 * s
-    height: 22 * s
-    radius: width / 2
-    color: active ? Qt.alpha(Theme.vermLit, 0.26)
-        : area.containsMouse ? (danger ? Qt.alpha(Theme.stateBad, 0.24) : (Ui.material ? Ui.tonalHover : Qt.rgba(1, 1, 1, 0.22)))
-        : (Ui.material ? Ui.tonal : Qt.rgba(1, 1, 1, 0.11))
-    border.width: Ui.material ? 0 : 1
-    border.color: active ? Qt.alpha(Theme.vermLit, 0.5) : Qt.rgba(1, 1, 1, 0.16)
+    width: 24 * s
+    height: 24 * s
+    radius: 8 * s
+    color: danger && hot ? Qt.alpha(Theme.stateBad, 0.30) : Qt.alpha(active && !onAccent ? Theme.vermLit : Theme.cream, hot ? 0.24 : (active ? 0.30 : 0.11))
     Behavior on color { ColorAnimation { duration: Motion.fast } }
 
     GlyphIcon {
@@ -32,7 +26,7 @@ Rectangle {
         width: 12 * ra.s
         height: 12 * ra.s
         name: ra.icon
-        color: ra.active ? Theme.vermLit : (ra.danger && area.containsMouse ? Theme.stateBad : (area.containsMouse ? Theme.cream : Ui.label2))
+        color: ra.active && !ra.onAccent ? Theme.vermLit : (ra.danger && area.containsMouse ? Theme.stateBad : Theme.cream)
         stroke: 1.9
         Behavior on color { ColorAnimation { duration: Motion.fast } }
     }
