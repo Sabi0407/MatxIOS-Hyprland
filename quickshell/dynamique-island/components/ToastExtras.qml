@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Controls
 import QtQuick.Effects
 import Quickshell
 import Quickshell.Services.Notifications
@@ -17,7 +16,7 @@ Column {
     property real s: 1
     required property var notif
     /** Vrai quand le champ de réponse a le focus : le toast ne doit pas disparaître pendant la frappe. */
-    readonly property bool replying: replyField.visible && replyField.activeFocus
+    readonly property bool replying: reply.typing
     signal done()
 
     spacing: 4 * s
@@ -110,36 +109,18 @@ Column {
         spacing: 6 * root.s
         topPadding: 2 * root.s
 
-        Rectangle {
+        NotifChip {
             visible: root.otp.length > 0
-            height: Ui.chipH * root.s
-            width: otpLbl.implicitWidth + 22 * root.s
-            radius: height / 2
-            color: Qt.alpha(Theme.stateGood, otpArea.containsMouse ? 0.32 : 0.20)
-            Behavior on color { ColorAnimation { duration: Motion.fast } }
-            Text {
-                id: otpLbl
-                anchors.centerIn: parent
-                text: "Copier " + root.otp
-                color: Theme.stateGood
-                font.family: Theme.font
-                font.pixelSize: 10 * root.s
-                font.weight: Font.DemiBold
-            }
-            MouseArea {
-                id: otpArea
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    // Copié, puis effacé du presse-papiers au bout de 30 s (seulement s'il contient encore ce code).
-                    Quickshell.execDetached(["sh", "-c",
-                        "printf '%s' \"$1\" | wl-copy; ( sleep 30; [ \"$(wl-paste -n 2>/dev/null)\" = \"$1\" ] && wl-copy --clear ) >/dev/null 2>&1 &", "sh", root.otp]);
-                    root.done();
-                }
+            s: root.s
+            main: true
+            label: "Copier " + root.otp
+            onClicked: {
+                // Copié, puis effacé du presse-papiers au bout de 30 s (seulement s'il contient encore ce code).
+                Quickshell.execDetached(["sh", "-c",
+                    "printf '%s' \"$1\" | wl-copy; ( sleep 30; [ \"$(wl-paste -n 2>/dev/null)\" = \"$1\" ] && wl-copy --clear ) >/dev/null 2>&1 &", "sh", root.otp]);
+                root.done();
             }
         }
-
         NotifChip {
             visible: root.link.length > 0
             s: root.s
@@ -174,61 +155,5 @@ Column {
 
     HomelabActions { s: root.s; notif: root.notif; onUsed: root.done() }
 
-    /** Réponse en ligne pour les applis qui l'annoncent (Telegram…). */
-    Item {
-        visible: !!root.notif.hasInlineReply
-        width: parent.width
-        height: visible ? 28 * root.s : 0
-
-        TextField {
-            id: replyField
-            anchors.left: parent.left
-            anchors.right: sendIcon.left
-            anchors.rightMargin: 6 * root.s
-            anchors.verticalCenter: parent.verticalCenter
-            height: 26 * root.s
-            visible: parent.visible
-            placeholderText: root.notif.inlineReplyPlaceholder || "Répondre…"
-            color: Theme.cream
-            font.family: Theme.font
-            font.pixelSize: 10 * root.s
-            background: Rectangle {
-                radius: height / 2
-                color: Ui.tileOff
-                border.width: 1
-                border.color: replyField.activeFocus ? Theme.vermDim : Theme.border
-            }
-            leftPadding: 10 * root.s
-            rightPadding: 10 * root.s
-            onAccepted: {
-                if (text.length === 0) return;
-                root.notif.sendInlineReply(text);
-                text = "";
-                root.done();
-            }
-        }
-        GlyphIcon {
-            id: sendIcon
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            width: 16 * root.s
-            height: 16 * root.s
-            name: "return"
-            color: sendArea.containsMouse ? Theme.cream : Theme.vermLit
-            stroke: 1.8
-            MouseArea {
-                id: sendArea
-                anchors.fill: parent
-                anchors.margins: -6 * root.s
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    if (replyField.text.length === 0) return;
-                    root.notif.sendInlineReply(replyField.text);
-                    replyField.text = "";
-                    root.done();
-                }
-            }
-        }
-    }
+    ReplyField { id: reply; width: parent.width; s: root.s; notif: root.notif; onSent: root.done() }
 }
