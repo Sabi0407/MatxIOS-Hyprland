@@ -45,6 +45,11 @@ Scope {
          *  un nouvel appel pendant qu'il est ouvert fait avancer la sélection, relâcher Alt valide. */
         function windows(mon: string, dir: int): void { shell.openSwitcher(mon, dir); }
         function power(mon: string): void { shell.toggleSurface(mon, "power"); }
+        /** Super+Y : sélecteur de disposition des fenêtres ; déjà ouvert, Super+Y avance d'une case. */
+        function disposition(mon: string): void {
+            if (shell.openSurface === "disposition") Dispositions.move(1);
+            else shell.toggleSurface(mon, "disposition");
+        }
         function wifiCard(mon: string): void { shell.toggleWifiCard(mon); }
         function overview(mon: string): void { shell.toggleOverview(mon); }
         function wifiCardView(mon: string, view: string): void { shell.openWifiCardView(mon, view); }
