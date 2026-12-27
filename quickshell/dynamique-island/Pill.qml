@@ -98,7 +98,7 @@ Item {
     property bool fullscreenMon: false
     onFullscreenMonChanged: Notifs.setFullscreen(screenName, fullscreenMon)
     /** Exceptions où l'île reste visible en plein écran : toast, alerte batterie, demande d'authentification (YubiKey / mot de passe : sans elle, impossible de valider une action sans quitter le plein écran) et bandeau des fonds d'écran (Mod+W), pour changer de fond devant un mpv en plein écran. */
-    readonly property bool fullscreenAllowed: toastActive || batteryAlertPct > 0 || authOpen || wallpaperOpen
+    readonly property bool fullscreenAllowed: toastActive || batteryAlertPct > 0 || authOpen || wallpaperOpen || dispositionOpen
 
     readonly property bool held: pinned || forcePinned
     readonly property bool mixerOpen: false  // surface Mixer supprimée
@@ -108,6 +108,8 @@ Item {
     readonly property bool clipboardOpen: surface === "clipboard"
     readonly property bool wallpaperOpen: surface === "wallpaper"
     readonly property bool powerOpen: surface === "power"
+    /** Sélecteur de disposition des fenêtres (Super+Y). */
+    readonly property bool dispositionOpen: surface === "disposition"
     readonly property bool weatherOpen: surface === "weather"
     readonly property bool jellyHistOpen: surface === "jellyhist"
     readonly property bool notifOpen: surface === "notif"
@@ -540,6 +542,7 @@ Item {
         clipboard: { size: () => { const it = surfaceItem("clipboard"); return Qt.size(it && it.historyEmpty ? 360 * s : clipboardW, it && it.historyEmpty ? it.emptyH + 29 * s : clipboardH); }, ame: () => surfaceItem("clipboard") },
         wallpaper: { size: () => { surfaceItem("wallpaper"); return Qt.size(wallpaperW, wallpaperH); }, ame: () => null },
         power:     { size: () => { surfaceItem("power"); return Qt.size(powerW, powerH); }, ame: () => surfaceItem("power") },
+        disposition: { size: () => { const it = surfaceItem("disposition"); return Qt.size(it.implicitWidth + 34 * s, it.implicitHeight + 28 * s); }, ame: () => surfaceItem("disposition") },
         wifi:      { size: () => Qt.size(wifiW, surfaceItem("wifi").implicitHeight + 26 * s), ame: () => surfaceItem("wifi") },
         bt:        { size: () => Qt.size(btW, surfaceItem("bt").implicitHeight + 26 * s), ame: () => surfaceItem("bt") },
         battery:   { size: () => Qt.size(batteryW, surfaceItem("battery").implicitHeight + 26 * s), ame: () => surfaceItem("battery") },
@@ -571,6 +574,7 @@ Item {
         jellyhist:  () => ldJellyHist,
         wallpaper:  () => ldWall,
         power:      () => ldPower,
+        disposition: () => ldDisposition,
         wifi:       () => ldWifi,
         bt:         () => ldBt,
         battery:    () => ldBattery,
@@ -2924,7 +2928,7 @@ Item {
 
     /* Chaque surface est chargée par ADRESSE (setSource) et non par type : un `sourceComponent: Calendar {}` fait compiler
      * le fichier à chaque démarrage de l'île, même si la surface n'est jamais ouverte (Quickshell ne met pas le QML en cache). */
-    SurfaceLoader { id: ldOverview; host: pill; file: "OverviewSurface"; isOpen: pill.overviewOpen; closeSignal: false }
+    SurfaceLoader { id: ldOverview; host: pill; file: "OverviewSurface"; isOpen: pill.overviewOpen }
 
     SurfaceLoader { id: ldCalendar; host: pill; file: "Calendar"; isOpen: pill.calendarOpen; closeSignal: false }
 
@@ -2959,6 +2963,8 @@ Item {
     SurfaceLoader { id: ldWall; host: pill; file: "Wallpaper"; isOpen: pill.wallpaperOpen }
 
     SurfaceLoader { id: ldPower; host: pill; file: "Power"; isOpen: pill.powerOpen }
+
+    SurfaceLoader { id: ldDisposition; host: pill; file: "DispositionSurface"; isOpen: pill.dispositionOpen }
 
     SurfaceLoader { id: ldWifi; host: pill; file: "WifiSurface"; isOpen: pill.wifiOpen; extra: ({ barWindow: function () { return pill.barWindow; } }) }
 
