@@ -324,8 +324,9 @@ Singleton {
             property bool hiddenTray: true
             /** Material : intensité du voile tonal des cartes et contrôles (0 léger, 1 normal, 2 marqué). */
             property int materialDepth: 1
-            /** Réglages (Material) : une teinte par catégorie dans la barre latérale ; coupé : tout à l'accent matugen. */
-            property bool categoryColors: true
+            /** Réglages (Material) : une teinte par catégorie dans la barre latérale ; coupé : tout à l'accent matugen.
+             *  Sans ligne dans les Réglages depuis le 26/12/2026 : coupé. */
+            property bool categoryColors: false
             /** Réglages : habillage épuré (carte de profil, liste sans pastilles, transitions de page fluides) ; coupé : ancien aspect. */
             /** Material : fond d'un noir profond (surfaces quasi noires, cartes à peine plus claires) au lieu des gris teintés de l'accent. */
             property bool deepBlack: true
@@ -435,7 +436,7 @@ Singleton {
             property bool wsShowEmpty: false
             property bool wsColorful: true
             property bool wsFill: true
-            property string wsAnim: "slide"
+            property string wsAnim: "ninja"
             property string islandEdge: "top"
             property string expandTo: "media"
             property string wallTransition: "random"
@@ -493,7 +494,7 @@ Singleton {
             property bool displayFx: true
             property bool displayZoom: true
             property string displayZoomStyle: "zoom"
-            property string displaySpeed: "normal"
+            property string displaySpeed: "lent"
             property string dockLayout: "moon,power,tray,maj,more,terminal,clipboard,capture"
             /** Barre fine : coin du bas à droite avec capture d'écran et enregistrement vidéo. */
             property bool captureCorner: true
