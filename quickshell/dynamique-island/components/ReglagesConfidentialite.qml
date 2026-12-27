@@ -121,7 +121,6 @@ Column {
         note: "Une copie faite depuis Proton Pass, Vaultwarden, Bitwarden ou KeePassXC (ou annoncée comme sensible par l'application) n'entre jamais dans l'historique du presse-papier, et le presse-papier est vidé après ce délai, sauf si vous avez copié autre chose entre-temps. Un gestionnaire dans une extension de navigateur n'est reconnu que si le titre de l'onglet le montre (coffre Vaultwarden)."
         SettingsRow {
             info: "Un mot de passe copié est effacé du presse-papiers après ce délai."
-            flag: "clipSecretSec"
             name: "Vider le presse-papier après"
             status: Flags.clipSecretSec > 0 ? Flags.clipSecretSec + " secondes" : "désactivé"
             icon: "clipboard"
@@ -138,7 +137,6 @@ Column {
     ReglagesGroupe {
         adv: true
         title: "Retrait de la YubiKey"
-        folded: true
 
         SettingsRow {
             info: "Retirer la YubiKey verrouille aussitôt la session."
