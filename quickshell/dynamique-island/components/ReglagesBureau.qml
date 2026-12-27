@@ -4,8 +4,9 @@ import QtQuick
 import "../Singletons"
 
 /**
- * Onglet « Écran externe » de Réglages › Écrans : échelle et marge de l'île propres à l'écran externe (Flags.ext…) ; tant qu'on n'y
- * touche pas, l'écran externe reprend les réglages du portable (Apparence). Les secondes sont dans Apparence › Heure.
+ * Sous-page « Écran externe » de Réglages › Écrans : échelle de l'île propre à l'écran externe (Flags.extUiScale) ; tant qu'on n'y
+ * touche pas, l'écran externe reprend les réglages du portable. Sa marge du haut (Flags.extTopGap) n'a plus de ligne depuis le
+ * 26/12/2026 : elle suit le portable, et « Comme le portable » annule aussi une marge réglée avant.
  */
 Column {
     id: page
@@ -17,7 +18,6 @@ Column {
 
     readonly property string extName: Displays.external ? (Displays.external.description || Displays.external.name) : ""
     readonly property real scaleShown: Flags.extUiScale > 0 ? Flags.extUiScale : Flags.uiScale
-    readonly property real gapShown: Flags.extTopGap >= 0 ? Flags.extTopGap : Flags.topGap
     readonly property bool custom: Flags.extUiScale > 0 || Flags.extTopGap >= 0
 
     // ── DYNAMIC ISLAND ─────────────────────────────────────────────────
@@ -27,7 +27,6 @@ Column {
             : "Aucun écran externe branché : ces réglages s'appliqueront dès qu'il le sera."
 
         SettingsRow {
-            flag: "extUiScale"
             name: "Échelle"
             status: Flags.extUiScale > 0 ? "" : "Comme le portable"
             info: "Taille de l'île, du dock et des coins sur l'écran externe."
@@ -40,22 +39,9 @@ Column {
             }
         }
         SettingsRow {
-            flag: "extTopGap"
-            name: "Marge du haut"
-            status: Flags.extTopGap >= 0 ? "" : "Comme le portable"
-            info: "Distance entre l'île et le bord de l'écran externe."
-            icon: "arrow-down"
-            ReglagesSlider {
-                from: 0; to: 2; step: 0.25
-                format: function (v) { return "×" + v.toFixed(2).replace(".", ","); }
-                value: page.gapShown
-                onCommitted: (v) => Flags.extTopGap = v
-            }
-        }
-        SettingsRow {
             info: "Reprend sur l'écran externe les mêmes réglages d'île que sur le portable."
             name: "Comme le portable"
-            status: page.custom ? "Rétablit l'échelle et la marge du portable" : "Déjà identique"
+            status: page.custom ? "" : "Déjà identique"
             icon: "refresh"
             last: true
             ReglagesBouton {
