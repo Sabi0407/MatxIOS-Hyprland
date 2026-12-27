@@ -131,7 +131,13 @@ hl.bind(mainMod .. " + ALT + G",      hl.dsp.exec_cmd("qs -p ~/.config/quickshel
 hl.bind(mainMod .. " + ALT + S",      hl.dsp.exec_cmd("qs -p ~/.config/quickshell/dynamique-island ipc call dynamique-island settings"))
 hl.bind(mainMod .. " + J",            hl.dsp.layout("togglesplit"))
 hl.bind(mainMod .. " + ALT + RETURN", hl.dsp.layout("equalize"))
-hl.bind(mainMod .. " + Y",            hl.dsp.exec_cmd("~/.config/Scripts/hypr/toggle-layout.sh"))
+-- Super+Y : sélecteur de disposition du bureau dans l'île ; maintenu : retour à la disposition par défaut (cases égales).
+-- L'action normale part au relâchement, et seulement si l'appui long n'a pas agi (comme Super+F).
+local long_y = false
+local choisir_disposition = hl.dsp.exec_cmd("qs -p ~/.config/quickshell/dynamique-island ipc call dynamique-island disposition \"\"")
+local disposition_defaut  = hl.dsp.exec_cmd("~/.config/Scripts/hypr/toggle-layout.sh defaut")
+hl.bind(mainMod .. " + Y", function() if long_y then long_y = false else hl.dispatch(choisir_disposition) end end, { release = true, description = "Choisir la disposition du bureau" })
+hl.bind(mainMod .. " + Y", function() long_y = true; hl.dispatch(disposition_defaut) end, { long_press = true, description = "Disposition par défaut (cases égales)" })
 
 -- Navigation clavier
 hl.bind(mainMod .. " + left",  hl.dsp.focus({ direction = "left" }))
