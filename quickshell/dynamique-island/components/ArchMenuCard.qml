@@ -3,20 +3,20 @@ import Quickshell
 import "../Singletons"
 
 /**
- * Menu Arch dans l'île (Material 3) : cartes tonales (GitHub, Savpub, Clé USB, Mises à jour, Backrest), chacune avec
- * son conteneur d'icône, son état (en cours : barre de progression ; réussi : coche ; échec : conteneur d'erreur) et
- * une couche d'état au survol / à l'appui. « Mises à jour » ouvre le détail (Mettre à jour, Vérifier, Nettoyer).
+ * Menu Arch dans l'île, au dessin de Super+Y : quatre cases (dotfiles, dépôt public, clé USB, mises à jour), chacune avec son état
+ * (en cours : barre ; réussi : coche ; échec : alerte ; sauvegarde trop ancienne : point rouge), puis « Tout sauvegarder ».
+ * « Mises à jour » ouvre son détail : Mettre à jour, Vérifier, Nettoyer.
  */
 CardFrame {
     id: am
 
     width: 336 * s
-    height: col.implicitHeight + 24 * s
+    height: col.implicitHeight + 28 * s
 
     HoverHandler { onHoveredChanged: ArchMenu.hovered = hovered }
 
-    /** Carte d'une action. */
-    component ArchTile: Rectangle {
+    /** Case d'une action : icône, nom, état. */
+    component ArchTile: Case {
         id: at
         property string glyph: ""
         property string title: ""
@@ -24,185 +24,172 @@ CardFrame {
         property bool busy: false
         property bool bad: false
         property bool good: false
-        /** Dernière sauvegarde trop ancienne : pastille rouge sur l'icône, état en rouge. */
+        /** Dernière sauvegarde trop ancienne : point rouge, état en rouge. */
         property bool stale: false
         property int badge: 0
-        /** Tuile sur toute la largeur. */
-        property bool wide: false
-        /** Petit bouton en haut à droite (vide = aucun) : second geste de la tuile. */
-        property string chip: ""
-        signal clicked()
-        signal chipClicked()
+        /** Second geste de la case, en haut à droite (vide = aucun). */
+        property string link: ""
+        signal linked()
 
-        width: wide ? col.width : (col.width - 8 * am.s) / 2
-        height: 96 * am.s
-        radius: Ui.shape(20) * am.s
-        clip: true
-        color: at.bad ? Ui.errorContainer : Ui.card
-        Behavior on color { ColorAnimation { duration: Motion.fast } }
-        scale: atm.pressed ? 0.97 : 1
-        Behavior on scale { NumberAnimation { duration: Motion.ms(120); easing.type: Easing.OutBack } }
+        s: am.s
+        width: (col.width - 8 * am.s) / 2
+        height: 84 * am.s
+        clickable: true
 
-        // Couche d'état M3 (survol 8 %, appui 12 %), arrondie comme la tuile : sans rayon, ses coins carrés dépassaient
-        // de l'arrondi (clip ne suit pas le rayon) et dessinaient une ombre carrée au survol (26/12/2026).
-        Rectangle {
-            anchors.fill: parent
-            radius: at.radius
-            color: Qt.alpha(Theme.cream, atm.pressed ? Ui.stPress : (atm.containsMouse ? Ui.stHover : 0))
-            Behavior on color { ColorAnimation { duration: Motion.fast } }
+        GlyphIcon {
+            x: 14 * am.s
+            y: 13 * am.s
+            width: 21 * am.s
+            height: 21 * am.s
+            name: at.glyph
+            color: at.busy ? Theme.vermLit : Theme.cream
+            stroke: 1.8
         }
+        Row {
+            anchors.right: parent.right
+            anchors.rightMargin: 14 * am.s
+            y: 13 * am.s
+            height: 21 * am.s
+            spacing: 7 * am.s
 
-        // Conteneur d'icône (cercle secondaire ; accent plein pendant l'exécution)
-        Rectangle {
-            id: ic
-            anchors.left: parent.left; anchors.top: parent.top
-            anchors.leftMargin: 12 * am.s; anchors.topMargin: 12 * am.s
-            width: 38 * am.s; height: 38 * am.s; radius: width / 2
-            color: at.busy ? Ui.activeFill : (at.bad ? Qt.alpha(Theme.stateBad, 0.35) : Ui.secondaryContainer)
-            Behavior on color { ColorAnimation { duration: Motion.fast } }
-            GlyphIcon {
-                anchors.centerIn: parent
-                width: 20 * am.s; height: 20 * am.s
-                name: at.glyph
-                color: at.busy ? Ui.activeText : Theme.cream
-                stroke: 1.8
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: at.link.length > 0 && !at.busy
+                text: at.link
+                color: linkArea.containsMouse ? Theme.cream : Theme.vermLit
+                font.family: Theme.font
+                font.pixelSize: 10 * am.s
+                font.weight: Font.DemiBold
+                MouseArea {
+                    id: linkArea
+                    anchors.fill: parent
+                    anchors.margins: -5 * am.s
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: { ArchMenu.touch(); at.linked(); }
+                }
             }
             CountBadge {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: count > 0 && !at.busy
                 count: at.badge
-                anchors.right: parent.right; anchors.top: parent.top
-                anchors.rightMargin: -5 * am.s; anchors.topMargin: -4 * am.s
                 h: 17 * am.s
                 px: 10 * am.s
                 color: Theme.stateBad
                 ink: "white"
             }
-            // Pastille rouge : sauvegarde trop ancienne
-            Rectangle {
-                visible: at.stale && at.badge === 0 && !at.busy
-                anchors.right: parent.right; anchors.top: parent.top
-                anchors.rightMargin: -2 * am.s; anchors.topMargin: -2 * am.s
-                width: 12 * am.s; height: width; radius: width / 2
-                color: Theme.stateBad
-                border.width: 2 * am.s; border.color: at.bad ? Ui.errorContainer : Ui.card
+            GlyphIcon {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: !at.busy && !at.stale && (at.good || at.bad)
+                width: 14 * am.s
+                height: 14 * am.s
+                name: at.bad ? "alert" : "check"
+                color: at.bad ? Theme.stateBad : Theme.stateGood
+                stroke: 2.2
             }
-        }
-        // Coche de réussite / alerte d'échec, en haut à droite
-        GlyphIcon {
-            visible: !at.busy && (at.good || at.bad)
-            anchors.right: parent.right; anchors.top: parent.top
-            anchors.rightMargin: (at.chip !== "" ? chipBtn.width + 20 * am.s : 12 * am.s); anchors.topMargin: 14 * am.s
-            width: 16 * am.s; height: 16 * am.s
-            name: at.bad ? "alert" : "check"
-            color: at.bad ? Theme.stateBad : Theme.stateGood
-            stroke: 2
+            Rectangle {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: !at.busy && at.stale
+                width: 8 * am.s
+                height: width
+                radius: width / 2
+                color: Theme.stateBad
+            }
         }
         Column {
-            anchors.left: parent.left; anchors.right: parent.right
+            anchors.left: parent.left
+            anchors.right: parent.right
             anchors.bottom: parent.bottom
-            anchors.leftMargin: 12 * am.s; anchors.rightMargin: 10 * am.s; anchors.bottomMargin: 11 * am.s
-            spacing: 1 * am.s
-            Text { width: parent.width; elide: Text.ElideRight; text: at.title; color: Ui.label1; font.family: Theme.font; font.pixelSize: Ui.fs.labelL * am.s; font.weight: Font.Bold }
+            anchors.leftMargin: 14 * am.s
+            anchors.rightMargin: 10 * am.s
+            anchors.bottomMargin: 12 * am.s
+            spacing: 2 * am.s
+
             Text {
-                width: parent.width; elide: Text.ElideRight; text: at.sub
-                color: (at.bad || at.stale) ? Theme.stateBad : (at.busy ? Dyn.primary : Ui.label3)
-                font.family: Theme.font; font.pixelSize: Ui.fs.labelS * am.s
+                width: parent.width
+                elide: Text.ElideRight
+                text: at.title
+                color: Theme.cream
+                font.family: Theme.font
+                font.pixelSize: 11.5 * am.s
+                font.weight: Font.DemiBold
+            }
+            Text {
+                width: parent.width
+                elide: Text.ElideRight
+                text: at.sub
+                color: !at.busy && (at.bad || at.stale) ? Theme.stateBad : Theme.subtle
+                font.family: Theme.font
+                font.pixelSize: 10 * am.s
+                font.weight: Font.Medium
             }
         }
-        // Indicateur linéaire indéterminé pendant l'exécution : pilule en retrait dans la tuile. Collé au bord bas sur toute
-        // la largeur, ses bouts carrés dépassaient des coins arrondis (26/12/2026).
+        /** Durée inconnue : un trait qui passe, au pied de la case. */
         Item {
-            id: barre
+            id: track
             visible: at.busy
-            anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
-            anchors.leftMargin: 12 * am.s; anchors.rightMargin: 12 * am.s; anchors.bottomMargin: 5 * am.s
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.leftMargin: 14 * am.s
+            anchors.rightMargin: 14 * am.s
+            anchors.bottomMargin: 5 * am.s
             height: 3 * am.s
             clip: true
-            Rectangle { anchors.fill: parent; radius: height / 2; color: Qt.alpha(Theme.vermLit, 0.22) }
+            Rectangle { anchors.fill: parent; radius: height / 2; color: Ui.trackColor }
             Rectangle {
                 id: seg
-                width: barre.width * 0.35; height: barre.height; radius: height / 2
+                width: track.width * 0.35
+                height: track.height
+                radius: height / 2
                 color: Theme.vermLit
                 SequentialAnimation on x {
-                    running: at.busy; loops: Animation.Infinite
-                    NumberAnimation { from: -seg.width; to: barre.width; duration: 1100; easing.type: Easing.InOutCubic }
+                    running: at.busy
+                    loops: Animation.Infinite
+                    NumberAnimation { from: -seg.width; to: track.width; duration: 1100; easing.type: Easing.InOutCubic }
                 }
             }
         }
-        MouseArea { id: atm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { ArchMenu.touch(); at.clicked(); } }
-        Rectangle {
-            id: chipBtn
-            visible: at.chip !== "" && !at.busy
-            anchors.right: parent.right; anchors.top: parent.top
-            anchors.rightMargin: 10 * am.s; anchors.topMargin: 12 * am.s
-            width: chipTxt.implicitWidth + 18 * am.s; height: 22 * am.s; radius: height / 2
-            color: chipMa.containsMouse ? Ui.tonalHover : Ui.tonal
-            Behavior on color { ColorAnimation { duration: Motion.fast } }
-            Text { id: chipTxt; anchors.centerIn: parent; text: at.chip; color: Ui.label1; font.family: Theme.font; font.pixelSize: Ui.fs.labelS * am.s; font.weight: Font.Bold }
-            MouseArea { id: chipMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { ArchMenu.touch(); at.chipClicked(); } }
-        }
+    }
+
+    /** Phrase centrée sous les cases, comme l'explication de Super+Y. */
+    component Note: Text {
+        width: parent ? parent.width : 0
+        horizontalAlignment: Text.AlignHCenter
+        elide: Text.ElideRight
+        color: Theme.subtle
+        font.family: Theme.font
+        font.pixelSize: 10.5 * am.s
+        font.weight: Font.Medium
     }
 
     Column {
         id: col
-        anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
-        anchors.margins: 12 * am.s
-        spacing: 10 * am.s
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.leftMargin: 5 * am.s
+        anchors.rightMargin: 5 * am.s
+        anchors.topMargin: 15 * am.s
+        spacing: 8 * am.s
 
-        // ── En-tête : logo / retour, titre, fermer
-        Item {
-            width: parent.width
-            height: 40 * am.s
-            Rectangle {
-                id: hIcon
-                anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter
-                width: 38 * am.s; height: 38 * am.s; radius: width / 2
-                color: Ui.secondaryContainer
-                GlyphIcon {
-                    anchors.centerIn: parent
-                    width: 20 * am.s; height: 20 * am.s
-                    forceMaterial: true
-                    name: ArchMenu.view !== "menu" ? "chevron-left" : "arch"
-                    color: Theme.cream; stroke: 1.8
-                }
-                MouseArea { anchors.fill: parent; enabled: ArchMenu.view !== "menu"; cursorShape: Qt.PointingHandCursor; onClicked: { ArchMenu.view = "menu"; ArchMenu.touch(); } }
-            }
-            Column {
-                anchors.left: hIcon.right; anchors.leftMargin: 10 * am.s
-                anchors.right: closeBtn.left; anchors.rightMargin: 8 * am.s
-                anchors.verticalCenter: parent.verticalCenter
-                Text {
-                    width: parent.width; elide: Text.ElideRight
-                    text: ArchMenu.view === "maj" ? "Mises à jour" : "Système et sauvegardes"
-                    color: Ui.label1; font.family: Theme.font; font.pixelSize: Ui.fs.title * am.s; font.weight: Font.Bold
-                }
-                Text {
-                    width: parent.width; elide: Text.ElideRight
-                    text: ArchMenu.view === "maj"
-                        ? (Updates.running ? "Mise à jour en cours…" : (!Updates.known ? "Relevé en attente" : (Updates.count > 0 ? Updates.count + (Updates.count > 1 ? " paquets en attente" : " paquet en attente") : "Le système est à jour")))
-                        : "Arch Linux"
-                    color: Ui.label3; font.family: Theme.font; font.pixelSize: Ui.fs.labelS * am.s
-                }
-            }
-            Rectangle {
-                id: closeBtn
-                visible: false   // croix retirée : la carte se referme seule quand la souris la quitte (ArchMenu.idle)
-                anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-                width: 0; height: 32 * am.s; radius: height / 2
-                color: cm.containsMouse ? Ui.tonalHover : Ui.tonal
-                Behavior on color { ColorAnimation { duration: Motion.fast } }
-                GlyphIcon { anchors.centerIn: parent; width: 14 * am.s; height: 14 * am.s; name: "close"; color: Theme.cream; stroke: 2 }
-                MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ArchMenu.hide() }
-            }
+        PageHead {
+            s: am.s
+            title: ArchMenu.view === "maj" ? "MISES À JOUR" : "SYSTÈME ET SAUVEGARDES"
+            back: ArchMenu.view !== "menu"
+            onBacked: { ArchMenu.view = "menu"; ArchMenu.touch(); }
         }
 
-        // ── Menu : trois cartes
+        // ── Menu
         Grid {
             visible: ArchMenu.view === "menu"
             columns: 2
             spacing: 8 * am.s
+
             ArchTile {
-                glyph: "github"; title: "dotfiles-hyprland"
-                // Son propre dernier résultat (git-sync-prive.json) : une publication MatxIOS ne s'affiche plus ici.
+                glyph: "github"
+                title: "dotfiles-hyprland"
+                // Son propre dernier résultat (git-sync-prive.json) : une publication MatxIOS ne s'affiche pas ici.
                 readonly property var etat: GitSync.lastPrive
                 busy: GitSync.running && GitSync.repo !== GitSync.pubLabel
                 stale: ArchMenu.gitStale
@@ -211,26 +198,27 @@ CardFrame {
                 sub: busy ? (GitSync.step || "Synchronisation…")
                     : etat.ts > 0 ? (etat.ok ? "" : "Échec · ") + ArchMenu.ago(etat.ts * 1000)
                     : "Perso, Cours, Dotfiles"
-                onClicked: if (!GitSync.running) GitSync.sync([])
+                onClicked: { ArchMenu.touch(); if (!GitSync.running) GitSync.sync([]); }
             }
-            // Savpub : case à part (publier est un geste voulu, jamais dans « Tout sauvegarder »).
+            // Case à part : publier est un geste voulu, jamais dans « Tout sauvegarder ».
             // Export anonymisé + scan des dotfiles publics, puis un commit par fichier et l'envoi vers MatxIOS-Hyprland.
             ArchTile {
-                glyph: "github"; title: "MatxIOS"
-                // Son propre dernier résultat (git-sync-public.json).
+                glyph: "github"
+                title: "MatxIOS"
                 readonly property var etat: GitSync.lastPublic
+                readonly property var pubInfo: GitSync.repos.find(function (r) { return r.key === "public"; }) || null
                 busy: GitSync.running && GitSync.repo === GitSync.pubLabel
                 bad: !busy && etat.ts > 0 && !etat.ok
                 sub: busy ? (GitSync.step || "Publication…")
                     : bad ? "Échec · " + ArchMenu.ago(etat.ts * 1000)
                     : pubInfo && pubInfo.commits && pubInfo.commits.length > 0 ? "Publié " + pubInfo.commits[0].d : "Dépôt public"
-                readonly property var pubInfo: { var r = GitSync.repos; for (var k = 0; k < r.length; k++) if (r[k].key === "public") return r[k]; return null; }
                 Component.onCompleted: GitSync.refresh()
-                onClicked: if (!GitSync.running) GitSync.sync(["public"])
+                onClicked: { ArchMenu.touch(); if (!GitSync.running) GitSync.sync(["public"]); }
             }
             ArchTile {
-                glyph: "usb"; title: "Clé USB"
-                chip: "Backrest"
+                glyph: "usb"
+                title: "Clé USB"
+                link: "Backrest"
                 busy: BackupUsb.running
                 stale: ArchMenu.usbStale
                 bad: !BackupUsb.running && BackupUsb.ok === 0
@@ -238,95 +226,202 @@ CardFrame {
                 sub: BackupUsb.running ? (BackupUsb.label || "Sauvegarde…")
                     : BackupUsb.lastTs.length > 0 ? (BackupUsb.ok === 0 ? "Échec · " : "") + ArchMenu.days(new Date(BackupUsb.lastTs).getTime()) + " · Backrest " + ArchMenu.days(BackupUsb.backrestTs)
                     : (BackupUsb.present ? "Prête" : "Clé absente")
-                onClicked: ArchMenu.usbBackup()
-                onChipClicked: { Quickshell.execDetached(["xdg-open", "https://backup.example.com"]); ArchMenu.hide(); }
+                onClicked: { ArchMenu.touch(); ArchMenu.usbBackup(); }
+                onLinked: { Quickshell.execDetached(["xdg-open", "https://backup.example.com"]); ArchMenu.hide(); }
             }
             ArchTile {
-                visible: ArchMenu.view === "menu"
-                glyph: "arch"; title: "Mises à jour"
+                glyph: "arch"
+                title: "Mises à jour"
                 busy: Updates.running
                 good: !Updates.running && Updates.known && Updates.count === 0
                 badge: Updates.known ? Updates.count : 0
                 sub: Updates.running ? "Installation…" : (!Updates.known ? "Relevé en attente" : (Updates.count > 0 ? Updates.count + " en attente" : "À jour"))
-                onClicked: ArchMenu.view = "maj"
+                onClicked: { ArchMenu.touch(); ArchMenu.view = "maj"; }
             }
         }
-        // ── Question de la sauvegarde USB : dans le menu, qui reste ouvert
-        Column {
+
+        // Question de la sauvegarde USB : dans le menu, qui reste ouvert.
+        Case {
             visible: ArchMenu.view === "menu" && BackupUsb.confirmPending
+            s: am.s
             width: parent.width
-            spacing: 8 * am.s
-            Text {
-                width: parent.width; wrapMode: Text.Wrap
-                text: BackupUsb.confirmMsg
-                color: Ui.label1; font.family: Theme.font; font.pixelSize: Ui.fs.labelL * am.s
-            }
-            Row {
-                spacing: 8 * am.s
-                CardButton { s: am.s; variant: "filled"; icon: "check"; label: "Confirmer"; onClicked: { ArchMenu.touch(); BackupUsb.confirmYes(); } }
-                CardButton { s: am.s; variant: "tonal"; icon: "close"; label: "Annuler"; onClicked: { ArchMenu.touch(); BackupUsb.confirmNo(); } }
+            height: ask.implicitHeight + 20 * am.s
+
+            Column {
+                id: ask
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.leftMargin: 8 * am.s
+                anchors.rightMargin: 8 * am.s
+                anchors.topMargin: 12 * am.s
+                spacing: 10 * am.s
+
+                Text {
+                    width: parent.width
+                    leftPadding: 6 * am.s
+                    rightPadding: 6 * am.s
+                    wrapMode: Text.Wrap
+                    text: BackupUsb.confirmMsg
+                    color: Theme.cream
+                    font.family: Theme.font
+                    font.pixelSize: 11.5 * am.s
+                    font.weight: Font.Medium
+                }
+                Row {
+                    id: answers
+                    width: parent.width
+                    spacing: 6 * am.s
+                    CaseBouton { s: am.s; width: (answers.width - answers.spacing) / 2; label: "Annuler"; onClicked: { ArchMenu.touch(); BackupUsb.confirmNo(); } }
+                    CaseBouton { s: am.s; width: (answers.width - answers.spacing) / 2; label: "Confirmer"; main: true; onClicked: { ArchMenu.touch(); BackupUsb.confirmYes(); } }
+                }
             }
         }
-        // ── Tout sauvegarder : GitHub (avec saveconfig), puis la clé USB
-        Rectangle {
+
+        // Tout sauvegarder : GitHub (avec saveconfig), puis la clé USB.
+        Case {
             id: allBtn
+            readonly property bool running: GitSync.running || BackupUsb.running
             visible: ArchMenu.view === "menu" && !BackupUsb.confirmPending
-            width: parent.width; height: 42 * am.s; radius: height / 2
-            readonly property bool running: GitSync.running || BackupUsb.running || BackupUsb.confirmPending
-            color: running ? Ui.tonal : (abm.containsMouse ? Qt.lighter(Ui.activeFill, 1.12) : Ui.activeFill)
-            Behavior on color { ColorAnimation { duration: Motion.fast } }
-            scale: abm.pressed && !running ? 0.98 : 1
-            Behavior on scale { NumberAnimation { duration: Motion.ms(120); easing.type: Easing.OutBack } }
+            s: am.s
+            width: parent.width
+            height: 42 * am.s
+            lit: !running
+            clickable: !running
+            onClicked: { ArchMenu.touch(); ArchMenu.saveAll(); }
+
             Row {
                 anchors.centerIn: parent
                 spacing: 8 * am.s
-                GlyphIcon { anchors.verticalCenter: parent.verticalCenter; width: 18 * am.s; height: 18 * am.s; name: "backup"; color: allBtn.running ? Ui.label3 : Ui.activeText; stroke: 1.8 }
+                GlyphIcon {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 17 * am.s
+                    height: 17 * am.s
+                    name: "backup"
+                    color: allBtn.running ? Theme.subtle : Theme.cream
+                    stroke: 1.8
+                }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: ArchMenu.chain === "git" || GitSync.running ? "GitHub, puis la clé USB…" : (BackupUsb.running ? "Clé USB…" : "Tout sauvegarder")
-                    color: allBtn.running ? Ui.label3 : Ui.activeText
-                    font.family: Theme.font; font.pixelSize: Ui.fs.labelL * am.s; font.weight: Font.DemiBold
+                    color: allBtn.running ? Theme.subtle : Theme.cream
+                    font.family: Theme.font
+                    font.pixelSize: 11.5 * am.s
+                    font.weight: Font.DemiBold
                 }
             }
-            MouseArea { id: abm; anchors.fill: parent; hoverEnabled: true; cursorShape: allBtn.running ? Qt.ArrowCursor : Qt.PointingHandCursor; onClicked: { ArchMenu.touch(); ArchMenu.saveAll(); } }
         }
-        Text {
+        Note {
             visible: ArchMenu.view === "menu" && ArchMenu.hint.length > 0
-            width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
             text: ArchMenu.hint
-            color: Theme.stateBad; font.family: Theme.font; font.pixelSize: Ui.fs.labelM * am.s
+            color: Theme.stateBad
         }
 
         // ── Détail des mises à jour
-        Column {
+        Case {
+            visible: ArchMenu.view === "maj"
+            s: am.s
+            width: parent.width
+            height: 64 * am.s
+
+            Text {
+                id: pending
+                visible: Updates.known && Updates.count > 0 && !Updates.running
+                anchors.left: parent.left
+                anchors.leftMargin: 16 * am.s
+                anchors.verticalCenter: parent.verticalCenter
+                text: Updates.count
+                color: Theme.cream
+                font.family: Theme.font
+                font.pixelSize: 30 * am.s
+                font.weight: Font.DemiBold
+                font.features: { "tnum": 1 }
+            }
+            GlyphIcon {
+                id: settled
+                visible: !pending.visible
+                anchors.left: parent.left
+                anchors.leftMargin: 16 * am.s
+                anchors.verticalCenter: parent.verticalCenter
+                width: 21 * am.s
+                height: 21 * am.s
+                name: Updates.running ? "download" : (Updates.known ? "check" : "clock")
+                color: Updates.running ? Theme.vermLit : (Updates.known ? Theme.stateGood : Theme.subtle)
+                stroke: 2
+            }
+            Column {
+                anchors.left: pending.visible ? pending.right : settled.right
+                anchors.leftMargin: 12 * am.s
+                anchors.right: parent.right
+                anchors.rightMargin: 14 * am.s
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 2 * am.s
+
+                Text {
+                    width: parent.width
+                    elide: Text.ElideRight
+                    text: Updates.running ? "Mise à jour en cours…"
+                        : !Updates.known ? "Relevé en attente"
+                        : Updates.count > 0 ? (Updates.count > 1 ? "paquets en attente" : "paquet en attente")
+                        : "Le système est à jour"
+                    color: Theme.cream
+                    font.family: Theme.font
+                    font.pixelSize: 12.5 * am.s
+                    font.weight: Font.DemiBold
+                }
+                Text {
+                    visible: Updates.running && text.length > 0
+                    width: parent.width
+                    elide: Text.ElideRight
+                    text: Updates.line
+                    color: Theme.subtle
+                    font.family: Theme.font
+                    font.pixelSize: 10 * am.s
+                    font.weight: Font.Medium
+                }
+            }
+        }
+        Row {
+            id: majRow
             visible: ArchMenu.view === "maj"
             width: parent.width
-            spacing: 10 * am.s
-            Text {
-                visible: Updates.running && Updates.line.length > 0
-                width: parent.width; elide: Text.ElideRight
-                text: Updates.line
-                color: Ui.label2; font.family: Theme.font; font.pixelSize: Ui.fs.labelM * am.s
+            spacing: 8 * am.s
+            readonly property real tileW: (width - 2 * spacing) / 3
+
+            CaseAction {
+                s: am.s
+                width: majRow.tileW
+                glyph: "download"
+                label: Updates.running ? "En cours…" : (Updates.runQueued ? "En attente…" : "Mettre à jour")
+                main: true
+                dim: Updates.running || Updates.runQueued || Updates.count === 0
+                onClicked: { ArchMenu.touch(); Updates.run(); }
             }
-            Row {
-                spacing: 8 * am.s
-                CardButton { s: am.s; variant: "filled"; icon: "download"; label: Updates.running ? "En cours…" : (Updates.runQueued ? "En attente…" : "Mettre à jour"); dim: Updates.running || Updates.runQueued || Updates.count === 0; onClicked: { ArchMenu.touch(); Updates.run(); } }
-                CardButton { s: am.s; variant: "tonal"; icon: "refresh"; label: "Vérifier"; dim: Updates.busy; onClicked: { ArchMenu.touch(); Updates.check(); } }
-                CardButton { s: am.s; variant: "tonal"; icon: "trash"; label: Updates.cleaning ? "Nettoyage…" : "Nettoyer"; dim: Updates.busy || Updates.cleaning; onClicked: { ArchMenu.touch(); Updates.clean(); } }
+            CaseAction {
+                s: am.s
+                width: majRow.tileW
+                glyph: "refresh"
+                label: Updates.checking ? "Vérification…" : "Vérifier"
+                dim: Updates.busy
+                onClicked: { ArchMenu.touch(); Updates.check(); }
             }
-            Text {
-                visible: Updates.runQueued
-                width: parent.width; elide: Text.ElideRight
-                text: "Vérification en cours : la mise à jour démarre ensuite"
-                color: Dyn.primary; font.family: Theme.font; font.pixelSize: Ui.fs.labelM * am.s
+            CaseAction {
+                s: am.s
+                width: majRow.tileW
+                glyph: "trash"
+                label: Updates.cleaning ? "Nettoyage…" : "Nettoyer"
+                dim: Updates.busy || Updates.cleaning
+                onClicked: { ArchMenu.touch(); Updates.clean(); }
             }
-            Text {
-                visible: Updates.cleanMsg.length > 0 && !Updates.cleaning
-                width: parent.width; elide: Text.ElideRight
-                text: (Updates.cleanOk ? "✓ " : "") + Updates.cleanMsg
-                color: Updates.cleanOk ? Theme.stateGood : Theme.stateBad
-                font.family: Theme.font; font.pixelSize: Ui.fs.labelM * am.s
-            }
+        }
+        Note {
+            visible: ArchMenu.view === "maj" && Updates.runQueued
+            text: "Vérification en cours : la mise à jour démarre ensuite"
+        }
+        Note {
+            visible: ArchMenu.view === "maj" && Updates.cleanMsg.length > 0 && !Updates.cleaning
+            text: Updates.cleanMsg
+            color: Updates.cleanOk ? Theme.stateGood : Theme.stateBad
         }
     }
 }
