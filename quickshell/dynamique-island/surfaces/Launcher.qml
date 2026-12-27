@@ -21,9 +21,8 @@ PillSurface {
     id: root
 
     mTop: 15
-    // Coins concentriques (22/12/2026) : carte de l'île 22, marge 12, lignes 10, tuile d'icône 6.
-    mLeft: 12
-    mRight: 12
+    mLeft: 17
+    mRight: 17
     mBottom: 14
 
     property string query: ""
@@ -38,9 +37,9 @@ PillSurface {
      * que "Aucun résultat" ait de la place) plutôt que de garder tout cet
      * espace vide sous 1-2 lignes qui matchent.
      */
-    readonly property real legacyTotalH: 332 * root.s + root.homeH
+    readonly property real legacyTotalH: 356 * root.s + root.homeH
     readonly property real marginsH: (root.mTop + root.mBottom) * root.s
-    readonly property real listTopY: (root.calcActive ? calcRow.y + calcRow.height : suggestRow.y + suggestRow.height) + 6 * root.s
+    readonly property real listTopY: (root.calcActive ? calcRow.y + calcRow.height : suggestRow.y + suggestRow.height) + 8 * root.s
     /** Accueil du lanceur (champ vide, mode applis) : barre de portée des préfixes + rangée de suggestions, qui s'ajoutent à la hauteur d'origine. */
     readonly property bool homeView: root.mode === "apps" && !root.calcMode && root.query.length === 0
     readonly property real homeH: scopeBar.height + scopeBar.anchors.topMargin + suggestRow.height + suggestRow.anchors.topMargin
@@ -771,7 +770,6 @@ PillSurface {
         anchors.left: parent.left
         anchors.right: parent.right
         s: root.s
-        filled: true
         placeholder: root.calcMode ? "Calcul : 12 × 7, (3 + 4) × 2, 15 %" : root.mode !== "apps" ? root.modeLabels[root.mode] + " · Retour arrière pour revenir" : "Rechercher une appli · # presse-papiers · @ fenêtres · > actions · / fichiers · ! web · vm"
         onTextChanged: {
             // Préfixes : # presse-papiers, @ fenêtres, > actions (« > calcul » ouvre toujours la calculatrice). Le préfixe est consommé :
@@ -803,11 +801,11 @@ PillSurface {
             Rectangle {
                 id: chip
                 readonly property string modeGlyph: root.calcMode ? "calculator" : root.mode === "clip" ? "clipboard" : root.mode === "win" ? "app-window" : root.mode === "files" ? "folder" : "bolt"
-                height: 22 * root.s
+                height: 24 * root.s
                 width: crow.implicitWidth + 18 * root.s
-                radius: height / 2
-                color: Ui.material ? Ui.deepOn : Ui.tileOn
-                border.width: Ui.material ? 0 : 1
+                radius: 8 * root.s
+                color: Ui.tileOnHover
+                border.width: Ui.flat ? 0 : 1
                 border.color: Ui.tileOnEdge
                 Row {
                     id: crow
@@ -886,21 +884,11 @@ PillSurface {
         onDismissed: { if (root.switcher) root.requestClose(); else if (root.calcMode) root.leaveCalc(); else if (root.mode !== "apps") root.setMode("apps"); else root.requestClose(); }
     }
 
-    Rectangle {
-        id: divider
-        anchors.top: search.bottom
-        anchors.topMargin: 8 * root.s
-        anchors.left: parent.left
-        anchors.right: parent.right
-        height: 1
-        color: Ui.flat ? "transparent" : Theme.hair
-    }
-
     // Barre de portée : les préfixes # @ > / ! en puces avec icône et nom (champ vide seulement).
     ScopeBar {
         id: scopeBar
         s: root.s
-        anchors.top: divider.bottom
+        anchors.top: search.bottom
         anchors.topMargin: root.homeView ? 8 * root.s : 0
         anchors.left: parent.left
         anchors.right: parent.right
@@ -924,7 +912,7 @@ PillSurface {
         readonly property bool shown: root.homeView && root.suggestions.length > 0
         s: root.s
         anchors.top: scopeBar.bottom
-        anchors.topMargin: shown ? 6 * root.s : 0
+        anchors.topMargin: shown ? 8 * root.s : 0
         anchors.left: parent.left
         anchors.right: parent.right
         height: shown ? implicitHeight : 0
@@ -942,8 +930,8 @@ PillSurface {
         id: calcRow
         visible: root.calcActive
         s: root.s
-        anchors.top: divider.bottom
-        anchors.topMargin: 6 * root.s
+        anchors.top: search.bottom
+        anchors.topMargin: 8 * root.s
         anchors.left: parent.left
         anchors.right: parent.right
         height: visible ? implicitHeight : 0
@@ -970,10 +958,11 @@ PillSurface {
     ListView {
         id: list
         anchors.top: root.calcActive ? calcRow.bottom : suggestRow.bottom
-        anchors.topMargin: 6 * root.s
+        anchors.topMargin: 8 * root.s
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
+        anchors.bottomMargin: -2 * root.s
         spacing: 5 * root.s
         clip: true
         boundsBehavior: Flickable.StopAtBounds
@@ -989,8 +978,6 @@ PillSurface {
         }
 
         SelRow {
-
-            exactRadius: 10
             parent: list.contentItem
             visible: root.results.length > 0
             width: list.width
@@ -1019,12 +1006,10 @@ PillSurface {
             transform: Translate { y: (1 - root.lineIn(appRow.index)) * 10 * root.s }
 
             SelRow {
-
-                exactRadius: 10
                 anchors.fill: parent
                 s: root.s
-                visible: !appRow.selected && rowArea.containsMouse
-                hovered: true
+                visible: !appRow.selected
+                hovered: rowArea.containsMouse
             }
 
             MouseArea {
@@ -1064,8 +1049,8 @@ PillSurface {
                     id: tile
                     anchors.verticalCenter: parent.verticalCenter
                     s: root.s
-                    size: 30
-                    corner: 6
+                    size: 26
+                    bare: true
                     lifted: appRow.selected
                     forceMaterial: true
                     source: root.iconSrc(appRow.entry)
@@ -1083,7 +1068,7 @@ PillSurface {
                     visible: appRow.editing
                     stroke: 2
                     name: "trash"
-                    color: appRow.armed ? "#e0533f" : Theme.dim
+                    color: appRow.armed ? Theme.stateBad : Theme.subtle
 
                     MouseArea {
                         anchors.fill: parent
@@ -1137,7 +1122,7 @@ PillSurface {
                         text: appRow.entry && appRow.entry.tag ? appRow.entry.tag : (appRow.entry && appRow.entry.id && root.running[appRow.entry.id] && root.running[appRow.entry.id].length > 1
                             ? "×" + root.running[appRow.entry.id].length : "")
                         visible: text.length > 0
-                        color: appRow.selected ? Qt.alpha(Theme.cream, 0.75) : Theme.faint
+                        color: appRow.selected ? Qt.alpha(Theme.cream, 0.85) : Theme.subtle
                         font.family: Theme.font
                         font.pixelSize: 10 * root.s
                     }
@@ -1160,11 +1145,11 @@ PillSurface {
                     // Lettres trouvées en gras et en couleur d'accent (apps, fichiers, fenêtres, actions).
                     textFormat: Text.StyledText
                     text: appRow.entry ? Fuzzy.styled(appRow.entry.name, (root.mode === "clip" || appRow.entry.child || root.switcher || (appRow.entry.id && String(appRow.entry.id).indexOf("web:") === 0)) ? "" : root.query,
-                        String(Theme.vermLit)) : ""
+                        String(appRow.selected ? Theme.cream : Theme.vermLit)) : ""
                     color: Theme.cream
                     font.family: Theme.font
-                    font.pixelSize: 13 * root.s
-                    font.weight: appRow.selected ? Font.DemiBold : Font.Normal
+                    font.pixelSize: 12.5 * root.s
+                    font.weight: appRow.selected ? Font.DemiBold : Font.Medium
                     elide: Text.ElideRight
                 }
                 TextInput {
@@ -1178,7 +1163,7 @@ PillSurface {
                     text: appRow.entry ? appRow.entry.name : ""
                     color: Theme.bright
                     font.family: Theme.font
-                    font.pixelSize: 13 * root.s
+                    font.pixelSize: 12.5 * root.s
                     selectByMouse: true
                     clip: true
                     onVisibleChanged: if (visible) {
