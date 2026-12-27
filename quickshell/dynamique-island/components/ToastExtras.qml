@@ -9,7 +9,7 @@ import "../Singletons"
 
 /**
  * Compléments d'un toast, communs aux deux toasts (Toast et ToastStrip) : barre de progression (hint « value »), aperçu d'image,
- * « Copier le code », « Répondre », boutons d'alerte homelab et champ de réponse en ligne. Ne dessine aucun fond.
+ * « Copier le code », « Répondre », « Couper » la conversation, boutons d'alerte homelab et champ de réponse en ligne. Ne dessine aucun fond.
  */
 Column {
     id: root
@@ -98,9 +98,15 @@ Column {
         }
     }
 
-    Row {
+    /** Choix de la durée ouvert : il prend la place des puces, la bulle ne change pas de hauteur. */
+    property bool muting: false
+    readonly property string conv: Notifs.convKey(notif)
+    onConvChanged: muting = false
+
+    Flow {
         id: chips
-        visible: root.otp.length > 0 || root.openReply || root.link.length > 0
+        visible: !root.muting && (root.otp.length > 0 || root.openReply || root.link.length > 0 || root.conv.length > 0)
+        width: parent.width
         spacing: 6 * root.s
         topPadding: 2 * root.s
 
@@ -134,78 +140,36 @@ Column {
             }
         }
 
-        Rectangle {
+        NotifChip {
             visible: root.link.length > 0
-            height: Ui.chipH * root.s
-            width: lkRow.implicitWidth + 22 * root.s
-            radius: height / 2
-            color: Qt.alpha(Theme.vermLit, lkArea.containsMouse ? 0.25 : 0.14)
-            border.width: 1
-            border.color: Qt.alpha(Theme.vermLit, 0.45)
-            Behavior on color { ColorAnimation { duration: Motion.fast } }
-            Row {
-                id: lkRow
-                anchors.centerIn: parent
-                spacing: 5 * root.s
-                GlyphIcon {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 10 * root.s; height: 10 * root.s
-                    name: "link"; color: Theme.vermLit; stroke: 1.8
-                }
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "Ouvrir le lien"
-                    color: Theme.cream
-                    font.family: Theme.font
-                    font.pixelSize: 10 * root.s
-                    font.weight: Font.DemiBold
-                }
-            }
-            MouseArea {
-                id: lkArea
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: { Qt.openUrlExternally(root.link); root.done(); }
-            }
+            s: root.s
+            icon: "link"
+            label: "Ouvrir le lien"
+            onClicked: { Qt.openUrlExternally(root.link); root.done(); }
         }
-
-        Rectangle {
+        NotifChip {
             visible: root.openReply
-            height: Ui.chipH * root.s
-            width: orRow.implicitWidth + 22 * root.s
-            radius: height / 2
-            color: Qt.alpha(Theme.vermLit, orArea.containsMouse ? 0.25 : 0.14)
-            border.width: 1
-            border.color: Qt.alpha(Theme.vermLit, 0.45)
-            Behavior on color { ColorAnimation { duration: Motion.fast } }
-            Row {
-                id: orRow
-                anchors.centerIn: parent
-                spacing: 5 * root.s
-                GlyphIcon {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 10 * root.s; height: 10 * root.s
-                    name: "return"; color: Theme.vermLit; stroke: 1.8
-                }
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "Répondre"
-                    color: Theme.cream
-                    font.family: Theme.font
-                    font.pixelSize: 10 * root.s
-                    font.weight: Font.DemiBold
-                }
-            }
-            MouseArea {
-                id: orArea
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                // Ouvre la conversation (Signal n'accepte pas la réponse en ligne) et met l'appli au premier plan.
-                onClicked: { Notifs.activateNotif(root.notif); root.done(); }
-            }
+            s: root.s
+            icon: "return"
+            label: "Répondre"
+            // Ouvre la conversation (Signal n'accepte pas la réponse en ligne) et met l'appli au premier plan.
+            onClicked: { Notifs.activateNotif(root.notif); root.done(); }
         }
+        NotifChip {
+            visible: root.conv.length > 0
+            s: root.s
+            icon: "speaker-off"
+            label: "Couper"
+            onClicked: root.muting = true
+        }
+    }
+    MuteChips {
+        visible: root.muting
+        width: parent.width
+        topPadding: 2 * root.s
+        s: root.s
+        conv: root.conv
+        onDone: root.muting = false
     }
 
     HomelabActions { s: root.s; notif: root.notif; onUsed: root.done() }
