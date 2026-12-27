@@ -33,8 +33,6 @@ Item {
         font.family: Theme.font
         font.pixelSize: root.pixelSize
         font.weight: root.weight
-        elide: root.overflowing ? Text.ElideNone : Text.ElideRight
-        width: root.overflowing ? implicitWidth : root.width
 
         onTextChanged: root.sync()
     }
