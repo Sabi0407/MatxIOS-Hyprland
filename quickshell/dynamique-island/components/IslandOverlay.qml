@@ -445,8 +445,17 @@ PanelWindow {
         onOverWifiZoneChanged: syncPillHovered()
         onOverMediaZoneChanged: syncPillHovered()
         onOverJellyZoneChanged: syncPillHovered()
+        /** Chiffre d'une touche, 1 à 9 et 10 pour le 0 ; 0 = autre touche. Lu par position (codes 10 à 19) : en AZERTY, la rangée du
+         *  haut donne & é " ' ( … sans Maj. Pavé numérique : par la touche. */
+        function digit(e) {
+            if (e.nativeScanCode >= 10 && e.nativeScanCode <= 19) return e.nativeScanCode - 9;
+            if (e.key >= Qt.Key_0 && e.key <= Qt.Key_9) return e.key === Qt.Key_0 ? 10 : e.key - Qt.Key_0;
+            return 0;
+        }
         Keys.onEscapePressed: {
-            if (pill.wallpaperMenuOpen) {
+            if (overlay.overviewSurface && pill.surfaceItem("overview") && pill.surfaceItem("overview").ov.cancel()) {
+                // le choix de disposition d'un bureau vient de se refermer
+            } else if (pill.wallpaperMenuOpen) {
                 pill.wallpaperMenuClose();
             } else if (pill.quickChoosing) {
                 ScreenRec.quickChoosing = false;
@@ -477,6 +486,7 @@ PanelWindow {
             else if (pill.mixerOpen) { pill.mixerFocusMove(-1); e.accepted = true; }
             else if (pill.wallpaperOpen) { pill.wallpaperMove(-1); e.accepted = true; }
             else if (pill.powerOpen) { pill.powerMove(-1); e.accepted = true; }
+            else if (pill.dispositionOpen) { Dispositions.move(-1); e.accepted = true; }
             else if (pill.recorderOpen) { e.accepted = pill.recorderStep(-5); }
             else if (pill.settingsLike || pill.subSettingsLike) { pill.settingsAdjust(-1); e.accepted = true; }
         }
@@ -485,6 +495,7 @@ PanelWindow {
             else if (pill.mixerOpen) { pill.mixerFocusMove(1); e.accepted = true; }
             else if (pill.wallpaperOpen) { pill.wallpaperMove(1); e.accepted = true; }
             else if (pill.powerOpen) { pill.powerMove(1); e.accepted = true; }
+            else if (pill.dispositionOpen) { Dispositions.move(1); e.accepted = true; }
             else if (pill.recorderOpen) { e.accepted = pill.recorderStep(5); }
             else if (pill.settingsLike || pill.subSettingsLike) { pill.settingsAdjust(1); e.accepted = true; }
         }
@@ -497,13 +508,13 @@ PanelWindow {
          * is swallowed for everything else so a held key never re-fires.
          */
         Keys.onPressed: (e) => {
-            // Vue d'ensemble ouverte : 1-9 saute direct au bureau
-            // correspondant (même numérotation que les touches
-            // principales), sans avoir à cliquer une vignette.
-            if (overlay.overviewSurface && e.key >= Qt.Key_1 && e.key <= Qt.Key_9) {
-                var wsNum = e.key - Qt.Key_0;
-                Hyprland.dispatch("hl.dsp.focus({ workspace = " + wsNum + " })");
-                shell.closeOverview();
+            // Vue d'ensemble ouverte : un chiffre va au bureau (0 = bureau 10), Maj+chiffre y envoie la fenêtre choisie.
+            var chiffre = focusScope.digit(e);
+            if (overlay.overviewSurface && chiffre > 0 && pill.surfaceItem("overview")) {
+                if (!e.isAutoRepeat) {
+                    if (e.modifiers & Qt.ShiftModifier) pill.surfaceItem("overview").ov.sendSelected(chiffre);
+                    else pill.surfaceItem("overview").ov.focusWorkspace(chiffre);
+                }
                 e.accepted = true;
                 return;
             }
@@ -515,10 +526,10 @@ PanelWindow {
              * empiriquement : focusScope.forceActiveFocus() ne
              * délègue qu'à focusScope lui-même ici, jamais à un item
              * chargé dynamiquement par le Loader) — même mécanisme
-             * que le raccourci 1-9 juste au-dessus, qui marche
+             * que les chiffres juste au-dessus, qui marche
              * précisément parce qu'il vit ici et pas dans l'item
-             * chargé. overviewLoader.item expose selectedIndex/
-             * allTiles/moveSelection/activateSelected/closeSelectedTile.
+             * chargé. L'item expose moveSelection / activateSelected /
+             * closeSelectedTile / sendSelected / focusWorkspace / cancel.
              */
             if (overlay.overviewSurface && pill.surfaceItem("overview")) {
                 var ov = pill.surfaceItem("overview").ov;
@@ -528,6 +539,17 @@ PanelWindow {
                 if (e.key === Qt.Key_Up) { ov.moveSelection(0, -1); e.accepted = true; return; }
                 if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) { ov.activateSelected(); e.accepted = true; return; }
                 if (e.key === Qt.Key_Delete) { ov.closeSelectedTile(); e.accepted = true; return; }
+            }
+            // Sélecteur de disposition (Super+Y) : 1 à 5 choisit, Y ou Tab avance, Entrée valide.
+            if (pill.dispositionOpen && pill.surfaceItem("disposition")) {
+                var dispo = pill.surfaceItem("disposition");
+                if (chiffre >= 1 && chiffre <= 5) { if (!e.isAutoRepeat) dispo.pick(chiffre - 1); e.accepted = true; return; }
+                if (e.key === Qt.Key_Y || e.key === Qt.Key_Tab) { dispo.move(1); e.accepted = true; return; }
+                if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter || e.key === Qt.Key_Space) {
+                    if (!e.isAutoRepeat) dispo.activate();
+                    e.accepted = true;
+                    return;
+                }
             }
             if (pill.wallpaperMenuOpen) {
                 if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter || e.key === Qt.Key_Space) {
