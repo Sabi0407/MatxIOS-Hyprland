@@ -125,6 +125,10 @@ Clavier AZERTY. La liste complète s'ouvre dans l'île avec `Super + Alt + X`.
 
 ### Vue d'ensemble : `Super + Alt + Espace`
 
+| Material | Verre liquide |
+| :---: | :---: |
+| ![Vue d'ensemble en Material](screenshots/material/vue-ensemble.webp) | ![Vue d'ensemble en verre liquide](screenshots/liquide/vue-ensemble.webp) |
+
 `Alt + Espace` l'ouvre aussi.
 
 | Geste | Action |
@@ -138,6 +142,10 @@ Clavier AZERTY. La liste complète s'ouvre dans l'île avec `Super + Alt + X`.
 | `Suppr` | Fermer la fenêtre choisie |
 
 ### Dispositions : `Super + Y`
+
+| Material | Verre liquide |
+| :---: | :---: |
+| ![Dispositions en Material](screenshots/material/dispositions.webp) | ![Dispositions en verre liquide](screenshots/liquide/dispositions.webp) |
 
 Touche `1` à `5`, flèches puis `Entrée`, ou clic. Chaque bureau garde la sienne.
 
@@ -212,8 +220,6 @@ Les captures du haut montrent l'île en face Complet, celle par défaut. Les tro
 | | Material | Verre liquide |
 | --- | :---: | :---: |
 | **Lanceur** | ![Lanceur en Material](screenshots/material/lanceur.webp) | ![Lanceur en verre liquide](screenshots/liquide/lanceur.webp) |
-| **Vue d'ensemble** | ![Vue d'ensemble en Material](screenshots/material/vue-ensemble.webp) | ![Vue d'ensemble en verre liquide](screenshots/liquide/vue-ensemble.webp) |
-| **Dispositions** | ![Dispositions en Material](screenshots/material/dispositions.webp) | ![Dispositions en verre liquide](screenshots/liquide/dispositions.webp) |
 | **Sélecteur de fonds** | ![Sélecteur de fonds en Material](screenshots/material/selecteur-fond.webp) | ![Sélecteur de fonds en verre liquide](screenshots/liquide/selecteur-fond.webp) |
 | **Réglages de l'île** | ![Réglages de l'île en Material](screenshots/material/reglages-ile.webp) | ![Réglages de l'île en verre liquide](screenshots/liquide/reglages-ile.webp) |
 
