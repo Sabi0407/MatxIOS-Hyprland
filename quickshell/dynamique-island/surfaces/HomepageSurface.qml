@@ -4,12 +4,17 @@ import "../Singletons"
 import "../components"
 
 // Version publique vide : même forme que l'originale (mêmes propriétés et fonctions), sans données ni logique.
-SettingsSurface {
+PillSurface {
+    property int cols: 0
     property real gap: 0
-    property real bubD: 0
+    property real cell: 0
     property var hiddenNames: ({})
-    property var flatRows: ({})
-    property int visibleTotal: 0
-    property int visibleUp: 0
-    property int visibleDown: 0
+    property var services: null
+    property int up: 0
+    property bool allUp: false
+    function openHome() { return 0; }
+    function openService(svc) { return 0; }
+    function kbMove(dir) { return 0; }
+    function kbAdjust(dir) { return 0; }
+    function kbActivate() { return 0; }
 }
