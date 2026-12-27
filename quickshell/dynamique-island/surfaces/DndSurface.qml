@@ -16,12 +16,7 @@ PillSurface {
 
     function hhmm(ms) { return Qt.formatTime(new Date(ms), "HH:mm"); }
     /** Prochain 8 h 00 (aujourd'hui avant 8 h, sinon demain). */
-    readonly property real morning: {
-        var d = new Date();
-        if (d.getHours() >= 8) d.setDate(d.getDate() + 1);
-        d.setHours(8, 0, 0, 0);
-        return d.getTime();
-    }
+    readonly property real morning: DndHold.nextMorning()
     /** Événement du calendrier en cours (cours, TP…), ou null. */
     readonly property var current: {
         var now = Date.now(), list = Agenda.timed || [];
