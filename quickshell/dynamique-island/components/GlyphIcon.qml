@@ -74,6 +74,12 @@ Item {
         "scaling": { d: "M3 7V3h4 M17 3h4v4 M21 17v4h-4 M7 21H3v-4 M9 12h6", fill: false },
         "waves": { d: "M2 8c2.5-3 5-3 7.5 0s5 3 7.5 0 M2 16c2.5-3 5-3 7.5 0s5 3 7.5 0", fill: false },
         "sparkles": { d: "M12 3l1.7 5.1 5.1 1.7-5.1 1.7L12 16.6l-1.7-5.1-5.1-1.7 5.1-1.7z M5 15.5l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z", fill: false },
+        // Dispositions des fenêtres (Super+Y) : cases égales, partage, principale + pile, défilant, une à la fois.
+        "dispo-grille": { d: "M4 4h6.5v6.5H4z M13.5 4H20v6.5h-6.5z M4 13.5h6.5V20H4z M13.5 13.5H20V20h-6.5z", fill: false },
+        "dispo-partage": { d: "M3 4.5h18v15H3z M12 4.5v15 M12 12h9 M16.5 12v7.5", fill: false },
+        "dispo-principale": { d: "M3 4.5h18v15H3z M14 4.5v15 M14 9.5h7 M14 14.5h7", fill: false },
+        "dispo-defilant": { d: "M2.5 6v12 M7 4.5h10v15H7z M21.5 6v12", fill: false },
+        "dispo-monocle": { d: "M4 8.5h16v11H4z M7 4.5h10", fill: false },
         "app-window": { d: "M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z M2 9.5h20 M5.5 7h.01 M8 7h.01 M10.5 7h.01", fill: false },
         "equalizer": { d: "M18 10v8 M12 4v14 M6 14v4", fill: false },
         "tray": { d: "M5 4h3a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z M16 4h3a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z M5 15h3a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1z M17.5 13.5l3 3a1 1 0 0 1 0 1.4l-3 3a1 1 0 0 1-1.4 0l-3-3a1 1 0 0 1 0-1.4l3-3a1 1 0 0 1 1.4 0z", fill: false },
