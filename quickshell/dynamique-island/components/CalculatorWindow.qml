@@ -427,7 +427,7 @@ Rectangle {
             x: conv.ip
             y: 10 * win.s
             spacing: 8 * win.s
-            ReglagesSelect {
+            ReglagesSelect { flat: false;
                 s: win.s
                 options: win.convCats.map(function (c) { return { label: c.label, value: c.value }; })
                 value: win.convCat
@@ -446,9 +446,9 @@ Rectangle {
             x: conv.ip
             y: conv.height - height - 10 * win.s
             spacing: 6 * win.s
-            ReglagesSelect { s: win.s; options: win.unitOpts; value: win.convFrom; onPicked: (v) => win.setUnits(v, win.convTo) }
+            ReglagesSelect { flat: false; s: win.s; options: win.unitOpts; value: win.convFrom; onPicked: (v) => win.setUnits(v, win.convTo) }
             WinBtn { s: win.s; anchors.verticalCenter: parent.verticalCenter; width: 26 * win.s; height: 26 * win.s; icon: "swap"; tip: "Inverser"; tipAt: "above"; onClicked: win.setUnits(win.convTo, win.convFrom) }
-            ReglagesSelect { s: win.s; options: win.unitOpts; value: win.convTo; onPicked: (v) => win.setUnits(win.convFrom, v) }
+            ReglagesSelect { flat: false; s: win.s; options: win.unitOpts; value: win.convTo; onPicked: (v) => win.setUnits(win.convFrom, v) }
         }
         // Résultat de la conversion : clic = copier ; flèche = l'utiliser dans le calcul
         Column {
