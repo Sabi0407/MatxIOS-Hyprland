@@ -7,10 +7,9 @@ import Quickshell.Widgets
 import "../Singletons"
 
 /**
- * Page « À propos » de la fenêtre Réglages : la machine (modèle, processeur,
- * mémoire, noyau, disque), les versions (Hyprland, Quickshell, paquets), la
- * vie du système (allumé depuis, dernière mise à jour, dernières
- * sauvegardes) et des liens (doc Obsidian, dépôt dotfiles, dossier de l'île).
+ * Page « À propos » de la fenêtre Réglages : une seule carte (photo, nom, système, quatre chiffres clés, puis modèle,
+ * processeur, batterie, paquets, dernières mise à jour et sauvegardes en petites lignes), puis les liens (doc Obsidian,
+ * dépôt dotfiles). Export / import des réglages de l'île : menu ⋮ de l'en-tête de la fenêtre (ReglagesPanel).
  */
 Column {
     id: page
@@ -178,97 +177,49 @@ Column {
                     }
                 }
             }
-        }
-    }
 
-    ReglagesGroupe {
-        title: "Machine"
-        SettingsRow { name: "Modèle"; icon: "computer"; Val { text: (page.v("vendor") + " " + page.v("model")).trim() } }
-        SettingsRow { name: "Processeur"; icon: "gauge"; Val { text: page.v("cpu") } }
-        SettingsRow { name: "Mémoire"; icon: "layers"; Val { text: page.v("ram") } }
-        SettingsRow { name: "Disque système"; icon: "drive"; Val { text: page.v("disk") } }
-        SettingsRow { name: "Batterie"; icon: "battery"; visible: Battery.present; last: true
-            Val { text: Battery.designSupported ? "santé " + Math.round(100 * Battery.capacityWh / Math.max(1, Battery.energyFullDesign)) + " %" : Battery.pct + " %" } }
-    }
-
-    ReglagesGroupe {
-        title: "Logiciels"
-        SettingsRow { name: "Noyau"; icon: "terminal"; Val { text: page.v("kernel") } }
-        SettingsRow { name: "Paquets"; icon: "download"; last: true
-            Val { text: page.v("pkgs") + " · " + page.v("aur") + " AUR · " + page.v("flatpak") + " Flatpak" } }
-    }
-
-    ReglagesGroupe {
-        title: "Entretien"
-        SettingsRow { name: "Allumé depuis"; icon: "clock"; Val { text: page.v("up") } }
-        SettingsRow { name: "Dernière mise à jour"; icon: "refresh"; Val { text: page.sinceIso(Updates.runTs) } }
-        SettingsRow { name: "Dernière sauvegarde USB"; icon: "usb"; Val { text: page.since(BackupUsb.lastOk) } }
-        SettingsRow { name: "Dernier saveconfig"; icon: "git"; last: true
-            Val { text: page.info.save ? page.sinceIso(page.info.save.replace(" ", "T")) : "jamais" } }
-    }
-
-    // ── Export / import des réglages de l'île (flags.json) ──
-    readonly property string ioScript: Quickshell.env("HOME") + "/.config/Scripts/system/ile/reglages-io.sh"
-    property var exports: []
-    property string pick: ""
-    Process {
-        id: ioList
-        running: true
-        command: [page.ioScript, "list"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                page.exports = this.text.split("\n").filter(function (l) { return l.length > 0; });
-                if (page.exports.indexOf(page.pick) < 0) page.pick = page.exports.length ? page.exports[0] : "";
-            }
-        }
-    }
-    Process {
-        id: ioRun
-        property string what: ""
-        stdout: StdioCollector {
-            onStreamFinished: {
-                var t = this.text.trim();
-                Quickshell.execDetached(["notify-send", "-a", "Réglages", "-i", "document-save-symbolic",
-                    ioRun.what === "export" ? "Réglages exportés" : "Réglages importés", t]);
-                ioList.running = true;
-            }
-        }
-    }
-    ReglagesGroupe {
-        title: "Réglages de l'île"
-        folded: true
-        note: "Enregistre ou restaure tous les réglages de l'île (flags.json) dans ~/Documents."
-
-        SettingsRow {
-            info: "Enregistre tous les réglages de l'île dans un fichier, pour les garder ou les remettre sur un autre PC."
-            name: "Exporter"
-            icon: "download"
-            ReglagesBouton {
-                label: "Exporter"
-                icon: "download"
-                onClicked: { ioRun.what = "export"; ioRun.command = [page.ioScript, "export"]; ioRun.running = true; }
-            }
-        }
-        SettingsRow {
-            name: "Importer"
-            info: "Remplace les réglages actuels ; l'état d'avant est gardé dans flags.json.avant-import."
-            status: page.exports.length ? "Remplace les réglages actuels" : "Aucun export trouvé dans Documents"
-            icon: "drive"
-            last: true
-            Row {
-                spacing: 8
-                ReglagesSelect {
-                    visible: page.exports.length > 0
-                    width: 210
-                    options: page.exports.map(function (f) { return { label: f.replace("reglages-ile-", "").replace(".json", ""), value: f }; })
-                    value: page.pick
-                    onPicked: (v) => page.pick = v
-                }
-                ReglagesBouton {
-                    enabled: page.pick.length > 0
-                    label: "Importer"
-                    icon: "drive"
-                    onClicked: { ioRun.what = "import"; ioRun.command = [page.ioScript, "import", page.pick]; ioRun.running = true; }
+            // Le reste en petites lignes (26/12/2026 : remplace les groupes Machine, Logiciels et Entretien, qui répétaient la carte).
+            Grid {
+                id: facts
+                width: parent.width
+                columns: width < 520 ? 1 : 2
+                columnSpacing: 28
+                rowSpacing: 7
+                readonly property real cw: (width - columnSpacing * (columns - 1)) / columns
+                Repeater {
+                    model: [
+                        { l: "Modèle", v: (page.v("vendor") + " " + page.v("model")).trim() },
+                        { l: "Processeur", v: page.v("cpu") },
+                        { l: "Batterie", v: !Battery.present ? "" : Battery.designSupported
+                            ? "santé " + Math.round(100 * Battery.capacityWh / Math.max(1, Battery.energyFullDesign)) + " %" : Battery.pct + " %" },
+                        { l: "Paquets", v: page.v("pkgs") + " · " + page.v("aur") + " AUR · " + page.v("flatpak") + " Flatpak" },
+                        { l: "Dernière mise à jour", v: page.sinceIso(Updates.runTs) },
+                        { l: "Sauvegarde USB", v: page.since(BackupUsb.lastOk) },
+                        { l: "Dernier saveconfig", v: page.info.save ? page.sinceIso(page.info.save.replace(" ", "T")) : "jamais" }
+                    ].filter(function (x) { return x.v.length > 0; })
+                    delegate: Item {
+                        id: fact
+                        required property var modelData
+                        width: facts.cw
+                        height: 18
+                        Text {
+                            id: factL
+                            anchors.left: parent.left
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: fact.modelData.l
+                            color: Theme.subtle
+                            font.family: Theme.fontUi
+                            font.pixelSize: 11
+                        }
+                        Val {
+                            anchors.left: factL.right
+                            anchors.leftMargin: 12
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: fact.modelData.v
+                            elide: Text.ElideRight
+                        }
+                    }
                 }
             }
         }
@@ -276,11 +227,10 @@ Column {
 
     ReglagesGroupe {
         title: "Liens"
-        folded: true
+        adv: true
         SettingsRow {
             info: "Ouvre ton vault Obsidian Perso (notes du homelab et de la configuration)."
             name: "Ma documentation"
-            status: "Vault Obsidian ~/Documents/Perso"
             icon: "obsidian"
             ReglagesBouton { label: "Ouvrir"; onClicked: Quickshell.execDetached(["obsidian", Quickshell.env("HOME") + "/Documents/Perso/"]) }
         }
