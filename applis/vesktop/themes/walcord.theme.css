@@ -17,93 +17,93 @@
 
 .theme-dark {
 	/* Accent Colors */
-	--accentcolor: 229,197,248;
-	--accentcolor2: 229,197,248;
-	--linkcolor: 143,213,176;
-	--mentioncolor: 229,197,248;
+	--accentcolor: 248,191,228;
+	--accentcolor2: 248,191,228;
+	--linkcolor: 174,209,141;
+	--mentioncolor: 248,191,228;
 	--successcolor: 59,165,92;
 	--warningcolor: 250,166,26;
 	--dangercolor: 237,66,69;
 
 	/* Text Colors */
-	--textbrightest: 231,224,232;
-	--textbrighter: 231,224,232;
-	--textbright: 231,224,232;
-	--textdark: 231,224,232;
-	--textdarker: 231,224,232;
-	--textdarkest: 229,197,248;
+	--textbrightest: 241,222,220;
+	--textbrighter: 241,222,220;
+	--textbright: 241,222,220;
+	--textdark: 241,222,220;
+	--textdarker: 241,222,220;
+	--textdarkest: 248,191,228;
 
 	/* Background Colors */
-	--backgroundaccent: 21,18,24;
-	--backgroundprimary: 21,18,24;
-	--backgroundsecondary: 21,18,24;
-	--backgroundsecondaryalt: 21,18,24;
-	--backgroundtertiary: 21,18,24;
-	--backgroundfloating: 21,18,24;
+	--backgroundaccent: 26,17,16;
+	--backgroundprimary: 26,17,16;
+	--backgroundsecondary: 26,17,16;
+	--backgroundsecondaryalt: 26,17,16;
+	--backgroundtertiary: 26,17,16;
+	--backgroundfloating: 26,17,16;
 }
 
 .theme-light {
 	/* Accent Colors */
-	--accentcolor: 148,143,153;
-	--accentcolor2: 148,143,153;
-	--linkcolor: 229,197,248;
-	--mentioncolor: 21,18,24;
+	--accentcolor: 160,140,138;
+	--accentcolor2: 160,140,138;
+	--linkcolor: 248,191,228;
+	--mentioncolor: 26,17,16;
 	--successcolor: 59,165,92;
 	--warningcolor: 250,166,26;
 	--dangercolor: 237,66,69;
 
 	/* Text Colors */
-	--textbrightest: 231,224,232;
-	--textbrighter: 231,224,232;
-	--textbright: 231,224,232;
-	--textdark: 231,224,232;
-	--textdarker: 231,224,232;
-	--textdarkest: 229,197,248;
+	--textbrightest: 241,222,220;
+	--textbrighter: 241,222,220;
+	--textbright: 241,222,220;
+	--textdark: 241,222,220;
+	--textdarker: 241,222,220;
+	--textdarkest: 248,191,228;
 
 	/* Background Colors */
-	--backgroundaccent: 143,213,176;
-	--backgroundprimary: 143,213,176;
-	--backgroundsecondary: 143,213,176;
-	--backgroundsecondaryalt: 143,213,176;
-	--backgroundtertiary: 21,18,24;
-	--backgroundfloating: 21,18,24;
+	--backgroundaccent: 174,209,141;
+	--backgroundprimary: 174,209,141;
+	--backgroundsecondary: 174,209,141;
+	--backgroundsecondaryalt: 174,209,141;
+	--backgroundtertiary: 26,17,16;
+	--backgroundfloating: 26,17,16;
 }
 
 
 /* >>> PYWAL-GRADIENT-START >>> */
 .theme-dark,
 .theme-light {
-    --accentcolor: 163,221,190;
+    --accentcolor: 189,217,162;
     --accentcolor2: 197,192,255;
-    --linkcolor: 163,221,190;
-    --mentioncolor: 163,221,190;
-    --textbrightest: 231,224,232;
-    --textbrighter: 231,224,232;
-    --backgroundprimary: 21,18,24;
-    --backgroundsecondary: 21,18,24;
-    --backgroundsecondaryalt: 21,18,24;
-    --backgroundtertiary: 21,18,24;
-    --backgroundfloating: 21,18,24;
-    --brand-500: rgb(163,221,190);
+    --linkcolor: 189,217,162;
+    --mentioncolor: 189,217,162;
+    --textbrightest: 241,222,220;
+    --textbrighter: 241,222,220;
+    --backgroundprimary: 26,17,16;
+    --backgroundsecondary: 26,17,16;
+    --backgroundsecondaryalt: 26,17,16;
+    --backgroundtertiary: 26,17,16;
+    --backgroundfloating: 26,17,16;
+    --brand-500: rgb(189,217,162);
     --brand-560: rgb(197,192,255);
     --button-filled-brand-background: linear-gradient(
         90deg,
-        rgba(163,221,190, 0.92),
+        rgba(189,217,162, 0.92),
         rgba(197,192,255, 0.88)
     );
     --button-filled-brand-background-hover: linear-gradient(
         90deg,
-        rgba(163,221,190, 1),
+        rgba(189,217,162, 1),
         rgba(197,192,255, 0.94)
     );
     --button-filled-brand-background-active: linear-gradient(
         90deg,
-        rgba(163,221,190, 0.82),
+        rgba(189,217,162, 0.82),
         rgba(197,192,255, 0.78)
     );
-    --background-modifier-selected: rgba(163,221,190, 0.20);
-    --background-modifier-active: rgba(163,221,190, 0.16);
-    --background-modifier-hover: rgba(163,221,190, 0.12);
+    --background-modifier-selected: rgba(189,217,162, 0.20);
+    --background-modifier-active: rgba(189,217,162, 0.16);
+    --background-modifier-hover: rgba(189,217,162, 0.12);
 }
 
 .theme-dark button[data-button-look="filled"][data-button-color="brand"],
@@ -112,10 +112,10 @@
 .theme-light button[class*="lookFilled"][class*="colorBrand"] {
     background: linear-gradient(
         90deg,
-        rgba(163,221,190, 0.92),
+        rgba(189,217,162, 0.92),
         rgba(197,192,255, 0.88)
     ) !important;
-    color: rgb(21,18,24) !important;
+    color: rgb(26,17,16) !important;
 }
 
 /* <<< PYWAL-GRADIENT-END <<< */
