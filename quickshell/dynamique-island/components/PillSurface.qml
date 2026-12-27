@@ -25,6 +25,11 @@ Item {
 
     signal requestClose()
 
+    /** Page qui a son propre titre (PageHead). Dans la carte du centre de contrôle (`inCard`, mis par elle), ce titre porte la flèche de retour. */
+    property bool titled: false
+    property bool inCard: false
+    signal requestBack()
+
     /**
      * Ame anchor. Each surface declares the flame's form and dock point (in
      * surface-local coords) for its open state; the host maps the point into
