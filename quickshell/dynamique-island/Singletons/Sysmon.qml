@@ -76,12 +76,8 @@ Singleton {
     onOpenChanged: if (open) primeAll()
 
     function fmtUptime(sec) {
-        var d = Math.floor(sec / 86400);
-        var h = Math.floor((sec % 86400) / 3600);
-        var m = Math.floor((sec % 3600) / 60);
-        var hh = h < 10 ? "0" + h : "" + h;
-        var mm = m < 10 ? "0" + m : "" + m;
-        return "UP " + d + "D " + hh + ":" + mm;
+        const d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60);
+        return d > 0 ? d + " j " + h + " h" : h > 0 ? h + " h " + (m < 10 ? "0" : "") + m : m + " min";
     }
 
     Component.onCompleted: detectProc.running = true
