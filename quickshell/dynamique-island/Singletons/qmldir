@@ -23,6 +23,7 @@ singleton Surfaces Surfaces.qml
 singleton Players Players.qml
 singleton JellyNow JellyNow.qml
 singleton OsdMsg OsdMsg.qml
+singleton Dispositions Dispositions.qml
 singleton NightLight NightLight.qml
 singleton Jellysync Jellysync.qml
 singleton Config Config.qml
@@ -77,7 +78,6 @@ singleton Presentation Presentation.qml
 singleton Cours Cours.qml
 singleton SshKeys SshKeys.qml
 singleton Preview Preview.qml
-singleton SettingsHint SettingsHint.qml
 singleton AudioApps AudioApps.qml
 singleton Holidays Holidays.qml
 singleton Agenda Agenda.qml
@@ -87,7 +87,6 @@ singleton MaterialGlyphs MaterialGlyphs.qml
 singleton CcLayout CcLayout.qml
 singleton SeriesRename SeriesRename.qml
 singleton SleepAuto SleepAuto.qml
-singleton Uptime Uptime.qml
 singleton FocusMon FocusMon.qml
 singleton Modes Modes.qml
 singleton LauncherCtl LauncherCtl.qml
