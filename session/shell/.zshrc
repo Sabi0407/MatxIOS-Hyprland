@@ -13,10 +13,10 @@ if [[ $- == *i* && -t 1 && ! -e ~/.local/state/fastfetch.disabled && -z $KITTY_P
   autoload -Uz add-zsh-hook
   __fastfetch_precmd() {
     add-zsh-hook -d precmd __fastfetch_precmd
-    # Icônes à la couleur d'accent du fond d'écran (matugen) ; sinon cyan ANSI par défaut.
+    # Titre et icônes à la couleur d'accent du fond d'écran (matugen) ; sinon cyan ANSI par défaut.
     local __ff_accent __ff_args=()
     __ff_accent="$(command jq -r '.primary // empty' ~/.cache/dynamique-island/colors.json 2>/dev/null)"
-    [[ "$__ff_accent" =~ '^#[0-9a-fA-F]{6}$' ]] && __ff_args=(--color-keys "$__ff_accent")
+    [[ "$__ff_accent" =~ '^#[0-9a-fA-F]{6}$' ]] && __ff_args=(--color "$__ff_accent")
     # Style « verre » (terminal-glass.sh) : lignes du modèle ; coupé : ta config d'origine.
     local __ff_cfg=~/.config/fastfetch/config.jsonc
     if [[ ! -e ~/.local/state/terminal-glass.disabled ]]; then
@@ -77,6 +77,14 @@ alias dotfiles='cd "$DOTFILES_DIR"'
 
 # Charge la configuration du prompt Powerlevel10k si elle existe
 [[ -f ~/.p10k.zsh ]] && source ~/.p10k.zsh
+
+# Prompt en pastilles aux couleurs de l'île (style « verre » du terminal). Chargé ici et pas dans ~/.p10k.zsh :
+# « p10k configure » réécrit ce fichier. Rappelé quand la palette change (__pywal_apply_colors).
+__prompt_pastilles() {
+  [[ ! -e ~/.local/state/terminal-glass.disabled && -r ~/.config/aliases/prompt-pastilles.zsh ]] || return 0
+  source ~/.config/aliases/prompt-pastilles.zsh
+}
+__prompt_pastilles
 
 # Suggestions grisées tirées de l'historique (→ ou Fin pour accepter) ; à charger AVANT syntax-highlighting
 [[ -f /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh ]] && \
@@ -216,8 +224,10 @@ __pywal_apply_colors() {
   accent_hex="$(__pywal_best_contrast "$bg_hex" "${color12:-}" "${color4:-}" "$fg_hex")"
   # L'accent de l'île (matugen) l'emporte : les commandes tapées prennent la
   # même couleur que l'île, GTK et Qt.
-  local matugen_accent=""
-  matugen_accent="$(jq -r '.primary // empty' "${XDG_CACHE_HOME:-$HOME/.cache}/dynamique-island/colors.json" 2>/dev/null)"
+  local matugen_accent="" matugen_dim=""
+  read -r matugen_accent matugen_dim < <(jq -r '"\(.primary // "") \(.dim // "")"' "${XDG_CACHE_HOME:-$HOME/.cache}/dynamique-island/colors.json" 2>/dev/null)
+  # Suggestions tirées de l'historique : gris de l'île, lisible mais nettement en retrait.
+  [[ "$matugen_dim" =~ ^#[0-9a-fA-F]{6}$ ]] && typeset -g ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE="fg=$matugen_dim"
   [[ "$matugen_accent" =~ ^#[0-9a-fA-F]{6}$ ]] && accent_hex="$matugen_accent"
   ok_hex="$(__pywal_best_contrast "$bg_hex" "${color10:-}" "${color2:-}" "$fg_hex")"
   warn_hex="$(__pywal_best_contrast "$bg_hex" "${color11:-}" "${color3:-}" "$fg_hex")"
@@ -242,8 +252,9 @@ __pywal_apply_colors() {
   export PYWAL_WARN_COLOR="$warn_hex"
   export PYWAL_ERR_COLOR="$err_hex"
   export PYWAL_DIM_COLOR="${color8:-$fg_hex}"
-  # LS_COLORS dynamique avec contraste élevé pour éviter un `ls` illisible.
-  export LS_COLORS="rs=0:fi=0:di=01;38;2;${ls_dir_rgb}:ln=01;38;2;${ls_link_rgb}:pi=01;38;2;${ls_pipe_rgb}:so=01;38;2;${warn_rgb}:bd=01;38;2;${ls_blk_rgb}:cd=01;38;2;${ls_chr_rgb}:or=01;38;2;${err_rgb}:mi=01;38;2;${err_rgb}:ex=01;38;2;${ls_exec_rgb}:su=37;41:sg=30;43:tw=30;42:ow=34;42:st=37;44"
+  # LS_COLORS dynamique avec contraste élevé pour éviter un `ls` illisible. Dossiers ouverts à tous (tw, ow, st) :
+  # soulignés, sans le fond vert d'origine.
+  export LS_COLORS="rs=0:fi=0:di=01;38;2;${ls_dir_rgb}:ln=01;38;2;${ls_link_rgb}:pi=01;38;2;${ls_pipe_rgb}:so=01;38;2;${warn_rgb}:bd=01;38;2;${ls_blk_rgb}:cd=01;38;2;${ls_chr_rgb}:or=01;38;2;${err_rgb}:mi=01;38;2;${err_rgb}:ex=01;38;2;${ls_exec_rgb}:su=37;41:sg=30;43:tw=01;04;38;2;${ls_dir_rgb}:ow=01;04;38;2;${ls_dir_rgb}:st=01;04;38;2;${ls_dir_rgb}"
 
   # Déclaré sans condition : zsh-syntax-highlighting ne crée ZSH_HIGHLIGHT_STYLES
   # qu'au premier prompt et ne remplit ensuite que les clés VIDES (`:=`). Avec
@@ -259,6 +270,7 @@ __pywal_apply_colors() {
 
   if (( $+functions[p10k] )) && (( _PYWAL_RELOADING == 0 )); then
     _PYWAL_RELOADING=1
+    __prompt_pastilles
     p10k reload >/dev/null 2>&1
     _PYWAL_RELOADING=0
   fi
