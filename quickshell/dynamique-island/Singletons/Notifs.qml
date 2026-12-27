@@ -15,7 +15,6 @@ Singleton {
     property var expandedApps: ({})
     property var history: []
     property var userDismissed: ({})
-    property var expireAt: ({})
     property var hookedIds: ({})
     /** Apps mises en sourdine (voir toggleMuteApp) : ne coupe que le toast,
      *  la notif reste suivie/visible dans le centre — même logique que DND,
@@ -58,9 +57,6 @@ Singleton {
         root.fullscreenMons = f;
     }
 
-    /** Dernière arrivée affichée (animation de l'île) : couleur, horodatage,
-     *  importance (message ou alerte critique → onde concentrique). */
-    property var arrival: ({ ms: 0, color: "", important: false })
     /** Une goutte par appli non lue : [{ app, color }] (la plus récente d'abord). */
     readonly property var unreadApps: {
         var seen = {}, out = [];
@@ -118,36 +114,168 @@ Singleton {
     Timer { interval: 20000; running: true; repeat: true; triggeredOnStart: true; onTriggered: if (!lockProbe.running) lockProbe.running = true }
     Timer { id: lockDebounce; interval: 300; onTriggered: if (!lockProbe.running) lockProbe.running = true }
 
-    // ── Reporter à plus tard ───────────────────────────────────────────────
-    /** [{ app, summary, body, icon, until }] — re-publiées à l'échéance. */
-    property var snoozed: []
-    property bool snoozedLoaded: false
+    // ── Conversations : rafales et sourdine (27/12/2026) ───────────────────────────────────────────────
+    /** Groupe Signal : le titre est « Paul dans Famille ». Renvoie [expéditeur, groupe], sinon ["", titre]. */
+    function convParts(n) {
+        var t = String((n && n.summary) || "").replace(/[\u200e\u200f\u2066-\u2069]/g, "");
+        var m = /signal/i.test((n.desktopEntry || "") + " " + (n.appName || n.app || "")) ? /^(.+?) dans (.+)$/.exec(t) : null;
+        return m ? [m[1], m[2]] : ["", t];
+    }
+    /** Nom de la conversation d'un message ("" si ce n'est pas une messagerie). */
+    function convOf(n) { return root.isMessenger(n) ? root.convParts(n)[1] : ""; }
+    /** Clé « appli<US>conversation » ("" si ce n'est pas une messagerie). */
+    function convKey(n) {
+        var c = root.convOf(n);
+        return c ? ((n.appName || n.app || "System") + "\u001f" + c) : "";
+    }
+
+    /** Messages d'affilée d'une même conversation : clé → { id, count, ms, sound, closed }. Une seule bulle, un seul son. */
+    property var bursts: ({})
+    readonly property int burstGap: 20000
+    /** Messages comptés par la bulle de cette notification (1 = message seul). */
+    function burstCount(n) {
+        var b = n ? root.bursts[root.convKey(n)] : undefined;
+        return b && b.id === n.id ? b.count : 1;
+    }
+    /** Texte de la bulle : en rafale, le titre devient le nom du groupe, donc l'expéditeur passe devant le message. */
+    function burstBody(n) {
+        var who = root.burstCount(n) > 1 ? root.convParts(n)[0] : "";
+        return (who ? who + " : " : "") + n.body;
+    }
+    /** Range un message dans la rafale de sa conversation. Renvoie vrai s'il doit sonner. */
+    function burstAdd(n) {
+        var key = root.convKey(n);
+        if (!key) return true;
+        var now = Date.now(), b = root.bursts[key];
+        var shown = root.popups.some(function (p) { return p.id !== n.id && root.convKey(p) === key; });
+        // Fermée par l'appli depuis plus de 1,5 s sans suite : le message a été lu ailleurs, la rafale est finie.
+        var follow = !!b && (shown || (now - b.ms < root.burstGap && !(b.closed > 0 && now - b.closed > 1500)));
+        var sound = !follow || now - b.sound > 60000;   // discussion qui n'arrête pas : un son par minute au plus
+        var all = {};
+        for (var k in root.bursts) if (now - root.bursts[k].ms < 600000) all[k] = root.bursts[k];
+        all[key] = { id: n.id, count: follow ? b.count + (b.id === n.id ? 0 : 1) : 1, ms: now, sound: sound ? now : b.sound, closed: 0 };
+        root.bursts = all;
+        return sound;
+    }
+    /** La conversation a été vue (clic, effacement, appli ouverte) : le prochain message repart de 1. */
+    function burstEnd(n) {
+        var key = root.convKey(n);
+        if (!key || root.bursts[key] === undefined) return;
+        var all = Object.assign({}, root.bursts);
+        delete all[key];
+        root.bursts = all;
+    }
+    /** Bulle survolée ou en cours de réponse : aucune copie (une par écran) ne disparaît tant qu'elle est tenue. */
+    property QtObject toastHolder: null
+    /** Signal ferme sa notification juste avant d'afficher la suivante : la bulle est gardée 0,6 s pour être mise à jour sur place. */
+    property var held: []
+    Component { id: heldLock; RetainableLock { locked: true } }
+    function holdPopup(n) {
+        root.held = root.held.concat([{ n: n, lock: heldLock.createObject(root, { object: n }) }]);
+        heldTimer.restart();
+    }
+    Timer {
+        id: heldTimer
+        interval: 600
+        onTriggered: {
+            var l = root.held;
+            root.held = [];
+            for (var i = 0; i < l.length; i++) { root.removePopup(l[i].n); l[i].lock.destroy(); }
+        }
+    }
+
+    /** Conversations coupées : clé → heure de fin en ms (0 = toujours). Ni bulle ni son ; les messages restent dans le centre. */
+    property var mutedConvs: ({})
+    property bool mutedConvsLoaded: false
+    function isConvMuted(key) {
+        var u = root.mutedConvs[key];
+        return u !== undefined && (u === 0 || u > Date.now());
+    }
+    /** Un appel entrant passe toujours, même si la conversation est coupée. */
+    function isCall(n) { return /\bappel\b.*\bentrant|\bincoming\b.*\bcall/i.test((n.summary || "") + " " + (n.body || "")); }
+    /** `until` : heure de fin en ms, 0 = toujours, -1 = rétablir. */
+    function setConvMute(key, until) {
+        if (!key) return;
+        var m = Object.assign({}, root.mutedConvs);
+        if (until < 0) delete m[key]; else m[key] = until;
+        root.mutedConvs = m;
+        if (until < 0) return;
+        root.popups = root.popups.filter(function (p) { return root.convKey(p) !== key; });
+        // L'OSD retire les bulles en attente : il ne s'affiche que s'il n'en reste aucune.
+        if (root.popups.length > 0) return;
+        OsdMsg.text = "Conversation coupée " + root.muteLabel(key); OsdMsg.icon = "speaker-off"; OsdMsg.target = ""; OsdMsg.pulse();
+    }
+    /** « jusqu'à 15:32 », « jusqu'à demain 08:00 », « pour toujours ». */
+    function muteLabel(key) {
+        var u = root.mutedConvs[key];
+        if (!u) return "pour toujours";
+        var d = new Date(u);
+        return "jusqu'à " + (d.toDateString() === new Date().toDateString() ? "" : "demain ") + Qt.formatTime(d, "HH:mm");
+    }
     Timer {
         interval: 20000
-        running: root.snoozed.length > 0
         repeat: true
+        running: Object.keys(root.mutedConvs).some(function (k) { return root.mutedConvs[k] > 0; })
+        triggeredOnStart: true
         onTriggered: {
-            var now = Date.now(), keep = [];
-            for (var i = 0; i < root.snoozed.length; i++) {
-                var z = root.snoozed[i];
-                if (z.until <= now)
-                    Quickshell.execDetached(["notify-send", "-a", z.app, "-i", z.icon || "appointment-soon-symbolic",
-                        "⏰ " + z.summary, z.body]);
-                else keep.push(z);
-            }
-            if (keep.length !== root.snoozed.length) root.snoozed = keep;
+            var m = {}, n = 0;
+            for (var k in root.mutedConvs) if (root.isConvMuted(k)) m[k] = root.mutedConvs[k]; else n++;
+            if (n > 0) root.mutedConvs = m;
         }
     }
     FileView {
-        id: snoozedFile
-        path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/dynamique-island/notif-snoozed.json"
+        id: mutedConvsFile
+        path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/dynamique-island/notif-muted-convs.json"
         blockLoading: true
         atomicWrites: true
         printErrors: false
-        onLoaded: { try { var d = JSON.parse(snoozedFile.text()); if (Array.isArray(d)) root.snoozed = d; } catch (e) {} root.snoozedLoaded = true; }
-        onLoadFailed: function(error) { root.snoozedLoaded = true; if (error === FileViewError.FileNotFound) snoozedFile.setText("[]"); }
+        onLoaded: {
+            try { var d = JSON.parse(mutedConvsFile.text()); if (d && typeof d === "object") root.mutedConvs = d; } catch (e) { /* fichier vide ou corrompu */ }
+            root.mutedConvsLoaded = true;
+        }
+        onLoadFailed: root.mutedConvsLoaded = true
     }
-    onSnoozedChanged: if (root.snoozedLoaded) snoozedFile.setText(JSON.stringify(root.snoozed))
+    onMutedConvsChanged: if (root.mutedConvsLoaded) mutedConvsFile.setText(JSON.stringify(root.mutedConvs))
+
+    // ── Clic sur une alerte du homelab : le service concerné (27/12/2026) ──────────────────────────────
+    /** [motif, entrée d'application (~/.local/share/applications), nom] ; la première qui correspond gagne. */
+    readonly property var services: [
+        [/jellyfin/, "homelab-jellyfin", "Jellyfin"], [/sonarr/, "homelab-sonarr", "Sonarr"], [/radarr/, "homelab-radarr", "Radarr"],
+        [/prowlarr/, "homelab-prowlarr", "Prowlarr"], [/seerr/, "homelab-seerr", "Seerr"], [/qbittorrent/, "homelab-qbittorrent", "qBittorrent"],
+        [/syncthing/, "homelab-syncthing", "Syncthing"], [/vaultwarden/, "homelab-vaultwarden", "Vaultwarden"], [/anchor/, "homelab-anchor", "Anchor"],
+        [/readeck/, "homelab-readeck", "Readeck"], [/freshrss/, "homelab-freshrss", "FreshRSS"], [/backrest|sauvegarde/, "homelab-backrest", "Backrest"],
+        [/homepage/, "homepage-homelab", "Homepage"], [/proxmox|noyau/, "proxmox-web", "Proxmox"], [/kuma/, "homelab-kuma", "Uptime Kuma"], [/gotify/, "homelab-gotify", "Gotify"]
+    ]
+    function serviceIn(text) {
+        for (var i = 0; i < root.services.length; i++)
+            if (root.services[i][0].test(text) && DesktopEntries.byId(root.services[i][1])) return { id: root.services[i][1], label: root.services[i][2] };
+        return null;
+    }
+    /** Ce qu'ouvre un clic sur un message Gotify : { label, id | film | homelab }, ou null (autre notification). */
+    function targetOf(n) {
+        if (!n || (n.appName || n.app) !== "Gotify") return null;
+        var title = (n.summary || "").toLowerCase(), body = (n.body || "").toLowerCase();
+        // Dernière ligne = appli Gotify qui a envoyé le message (ajoutée par gotify-notify.py).
+        var from = body.trim().split("\n").pop();
+        if (/^gotify : \d/.test(title)) return root.serviceIn("gotify");
+        if (/à mettre à jour|^maj homelab|nettoyage du homelab|mise à jour disponible/.test(title)) return { homelab: true, label: "Homelab" };
+        var film = /^importé/.test(title) ? /→ (.+?)(?: · saison \d+| \(\d{4}\)|,|\n|$)/.exec(n.body) : null;
+        if (film) return { film: film[1], label: "Jellyfin" };
+        if (/^(conteneur|disque|optane|proxmox|redémarrage)/.test(title)) return root.serviceIn("proxmox");
+        if (/^sauvegarde/.test(title)) return root.serviceIn("backrest");
+        var hit = root.serviceIn(title.replace("uptime kuma", " ")) || (/téléchargements/.test(from) ? root.serviceIn(body) || root.serviceIn("qbittorrent") : null);
+        if (hit) return hit;
+        if (/mises à jour/.test(from)) return { homelab: true, label: "Homelab" };
+        return root.serviceIn(/services/.test(from) ? "kuma" : /système|wireguard/.test(from) ? "proxmox" : from) || root.serviceIn("gotify");
+    }
+    function openTarget(n) {
+        var t = root.targetOf(n);
+        if (!t) return false;
+        if (t.homelab) Homelab.openWindow();
+        else if (t.film) Quickshell.execDetached([Quickshell.env("HOME") + "/.config/Scripts/jellyfin/jellyfin-open.sh", "--titre", t.film]);
+        else DesktopEntries.byId(t.id).execute();
+        return true;
+    }
 
     /** Messagerie scratchpad (Telegram, Signal) dont `key` (id, titre ou
      *  classe) parle et qui a du non lu : sa couleur, sinon "" (point des
@@ -345,8 +473,10 @@ Singleton {
     }
     function openNewest() { var n = newest(); if (n) { activateNotif(n); removePopup(n); } }
     /** Clic sur un toast (corps ou croix) : « vu » = la notification disparaît pour de bon (toast, centre, pastille non lue).
-     *  Exception : un message (Signal, Telegram…) ou une notification à réponse intégrée reste dans le centre, pour ne pas perdre une conversation. */
+     *  Exception : un message (Signal, Telegram…) ou une notification à réponse intégrée reste dans le centre, pour ne pas perdre une conversation.
+     *  Alerte du homelab : ouvre d'abord le service concerné. */
     function dismissToast(n) {
+        if (n) { openTarget(n); burstEnd(n); }
         removePopup(n);
         if (!n || isMessenger(n) || n.hasInlineReply) return;
         var d = Object.assign({}, userDismissed); d[n.id] = true; root.userDismissed = d;
@@ -382,7 +512,7 @@ Singleton {
         // Messageries : un groupe par conversation (« Signal · Maman », 24/12/2026), sauf quand le contenu est masqué (le nom
         // de l'expéditeur en ferait partie). Clé « appli<US>conversation », redécoupée plus bas.
         var hide = root.hideContent;
-        function keyOf(app, n) { return (!hide && n.summary && root.isMessenger(n)) ? app + "\u001f" + n.summary : app; }
+        function keyOf(app, n) { return (!hide && root.convKey(n)) || app; }
         for (var i = 0; i < tracked.length; i++) {
             var n = tracked[i];
             var app = (n.appName && n.appName.length) ? n.appName : "System";
@@ -688,7 +818,7 @@ Singleton {
      * then jump to the app's window, mirroring stock notification-center behavior.
      */
     function activateNotif(n) {
-        if (!n) return;
+        if (!n || openTarget(n)) return;
         var acts = n.actions || [];
         for (var i = 0; i < acts.length; i++) {
             if (acts[i].identifier === "default") {
@@ -721,13 +851,13 @@ Singleton {
     function dismissGroup(app, conv) {
         if (!conv) { dismissApp(app); return; }
         var doomed = tracked.filter(function(n) {
-            return ((n.appName && n.appName.length) ? n.appName : "System") === app && n.summary === conv;
+            return ((n.appName && n.appName.length) ? n.appName : "System") === app && root.convOf(n) === conv;
         });
         var d = Object.assign({}, userDismissed);
         for (var i = 0; i < doomed.length; i++) d[doomed[i].id] = true;
         root.userDismissed = d;
         for (var j = 0; j < doomed.length; j++) doomed[j].dismiss();
-        root.history = root.history.filter(function(h) { return !(h.app === app && h.summary === conv); });
+        root.history = root.history.filter(function(h) { return !(h.app === app && root.convOf(h) === conv); });
     }
 
     /** N3 (24/12/2026) : première adresse web d'une notification ("" sinon, ou si son contenu est masqué). */
@@ -849,6 +979,9 @@ Singleton {
         hooked[n.id] = true;
         root.hookedIds = hooked;
         n.closed.connect(function(reason) {
+            var seen = !!root.userDismissed[n.id], bk = root.bursts[root.convKey(n)];
+            if (seen) root.burstEnd(n);
+            else if (bk && bk.id === n.id) bk.closed = Date.now();
             if (!root.userDismissed[n.id])
                 root.history = [{
                     app: (n.appName && n.appName.length) ? n.appName : "System",
@@ -866,13 +999,11 @@ Singleton {
                 delete du[n.id];
                 root.userDismissed = du;
             }
-            root.removePopup(n);
+            if (!seen && reason === NotificationCloseReason.CloseRequested && root.isMessenger(n) && root.popups.indexOf(n) >= 0) root.holdPopup(n);
+            else root.removePopup(n);
             var b = Object.assign({}, root.arrivalMs);
             delete b[n.id];
             root.arrivalMs = b;
-            var c = Object.assign({}, root.expireAt);
-            delete c[n.id];
-            root.expireAt = c;
             var h = Object.assign({}, root.hookedIds);
             delete h[n.id];
             root.hookedIds = h;
@@ -1075,9 +1206,6 @@ Singleton {
             // Message d'une appli dont la fenêtre est déjà au premier plan : lu d'office après 1,2 s (sinon il restait dans le centre,
             // la lecture automatique ne se déclenchait qu'au moment où la fenêtre prend le focus).
             readTimer.restart();
-            var e = Object.assign({}, root.expireAt);
-            e[n.id] = Date.now() + root.toastSec(n) * 1000;   // 5 s pour toutes les notifs (critiques et météo comprises), 3 s pour le VPN connecté / déconnecté
-            root.expireAt = e;
             n.tracked = true;
             root.hookClosed(n);
             // Confirmations de copie (ClipSmart.snack) : toast comme une notif, mais ni historique, ni pastille « non lu », ni son.
@@ -1091,7 +1219,7 @@ Singleton {
                 }
             }
             var critical = n.urgency === NotificationUrgency.Critical;
-            var muted = root.isAppMuted((n.appName && n.appName.length) ? n.appName : "System");
+            var muted = root.isAppMuted((n.appName && n.appName.length) ? n.appName : "System") || (root.isConvMuted(root.convKey(n)) && !root.isCall(n));
             var coursHid = root.coursHide(n.appName, n.summary, n.body);
             if (!clipMsg) {
                 if (Flags.notifDedup) root.mergeIncident(n);
@@ -1100,14 +1228,16 @@ Singleton {
             var lowPrio = !clipMsg && root.priorityOf(n) === 0;
             var held = root.bootHold && n.appName !== "YubiKey";   // silence jusqu'à la fin de l'étape YubiKey au démarrage
             if (((!Flags.dnd && !muted) || (critical && Flags.notifCritical)) && !lowPrio && !coursHid && !held) {
-                root.arrival = { ms: Date.now(), color: root.colorFor(n.appName, n.desktopEntry), important: critical || root.isMessenger(n) };
+                var ring = root.burstAdd(n);
                 // Une appli qui remplace une notif existante (meme id : barre
                 // de progression, appel entrant qui se met a jour...) ne doit
-                // pas empiler un second toast a cote de l'ancien.
-                var kept = root.popups.filter(function(p) { return p.id !== n.id; });
+                // pas empiler un second toast a cote de l'ancien. Meme regle pour
+                // la conversation : son dernier message remplace le precedent.
+                var ck = root.convKey(n);
+                var kept = root.popups.filter(function(p) { return p.id !== n.id && !(ck && root.convKey(p) === ck); });
                 root.popups = kept.concat([n]).slice(-3);
                 // Changement de mode (« Mode cours ») : le toast s'affiche, mais sans bruit.
-                if ((!clipMsg || root.isMessenger(n)) && n.appName !== "Mode cours" && root.progressOf(n) < 0) Sounds.notify(root.isMessenger(n));   // pas de son à chaque palier d'une barre de progression
+                if ((!clipMsg || root.isMessenger(n)) && n.appName !== "Mode cours" && root.progressOf(n) < 0 && ring) Sounds.notify(root.isMessenger(n));   // pas de son à chaque palier d'une barre de progression
             }
         }
     }
