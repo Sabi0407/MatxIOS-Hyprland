@@ -21,19 +21,17 @@ Column {
         Flags.ccBlocks = JSON.stringify(l);
     }
     ReglagesGroupe {
-        visible: page.v2
+        shown: page.v2
         title: "Blocs de Dynamic V2"
         note: "« Même carte que Bubble » : le centre de contrôle de Complet reprend la disposition de la carte Wi-Fi de Bubble. Désactivé, il garde la grille de Dynamic V2 avec les blocs ci-dessous."
         SettingsRow {
             info: "Le centre de contrôle de Complet reprend la carte de Bubble au lieu de sa grille de 4 colonnes."
-            flag: "ccSimpleContent"
             name: "Même carte que Bubble"
             icon: "wifi"
             LinkToggle { on: Flags.ccSimpleContent; onToggled: Flags.ccSimpleContent = !Flags.ccSimpleContent }
         }
         SettingsRow {
             info: "Ajoute le bloc Calendrier au centre de contrôle."
-            flag: "ccCalendar"
             name: "Calendrier"
             icon: "calendar"
             LinkToggle { on: Flags.ccCalendar; onToggled: Flags.ccCalendar = !Flags.ccCalendar }
@@ -67,15 +65,13 @@ Column {
 
     // ── Aspect (versions Bubble et Barre)
     ReglagesGroupe {
-        visible: !page.v2
+        shown: !page.v2
         title: "Aspect"
         SettingsRow {
             info: "Où s'affichent les notifications : dans la carte, ou dans un panneau à gauche ou à droite."
-            flag: "ccSide"
             name: "Notifications"
             icon: "bell"
-            SettingsSeg {
-                plain: true
+            ReglagesSelect {
                 options: [{ label: "Dans la carte", value: "" }, { label: "À gauche", value: "left" }, { label: "À droite", value: "right" }]
                 value: Flags.ccSide
                 onPicked: (v) => Flags.ccSide = v
@@ -83,7 +79,6 @@ Column {
         }
         SettingsRow {
             info: "Curseurs de volume et de luminosité en forme de pilule (sans effet dans la grille de Complet)."
-            flag: "ccPillSliders"
             name: "Curseurs en pilule"
             icon: "sun"
             last: true
