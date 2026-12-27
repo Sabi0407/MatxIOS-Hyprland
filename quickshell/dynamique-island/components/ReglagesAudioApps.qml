@@ -48,7 +48,7 @@ Column {
         SettingsRow {
             visible: page.listeners.length === 0
             name: "Aucune appli n'utilise le micro"
-            status: "Elles apparaissent ici dès qu'elles l'ouvrent"
+            info: "Elles apparaissent ici dès qu'elles l'ouvrent."
             icon: "mic-off"
             last: true
         }
@@ -59,7 +59,7 @@ Column {
                 required property var modelData
                 required property int index
                 name: page.appName(lrow.modelData)
-                status: lrow.modelData.audio && lrow.modelData.audio.muted ? "Micro coupé pour cette appli" : "Elle vous entend"
+                status: lrow.modelData.audio && lrow.modelData.audio.muted ? "Micro coupé pour cette appli" : ""
                 icon: lrow.modelData.audio && lrow.modelData.audio.muted ? "mic-off" : "mic"
                 last: lrow.index === page.listeners.length - 1
                 Row {
@@ -89,7 +89,7 @@ Column {
         SettingsRow {
             visible: page.players.length === 0
             name: "Aucune appli ne joue de son"
-            status: "Elles apparaissent ici dès qu'elles en jouent"
+            info: "Elles apparaissent ici dès qu'elles en jouent."
             icon: "speaker-off"
             last: true
         }
