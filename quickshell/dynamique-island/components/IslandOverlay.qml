@@ -759,103 +759,12 @@ PanelWindow {
             y: Math.round((overlay.height - height) / 2)
         }
 
-        /**
-         * Batterie critique (voir shell.battCheck, seuils 15/10/5/3%) :
-         * carte centrée persistante —
-         * remplace les anciens toasts (qui pouvaient disparaître avant
-         * d'être vus) et le rappel qui se répétait toutes les 10min.
-         * Reste affichée tant que le niveau tient, se referme au clic
-         * dehors/Échap/croix, et réapparaît au prochain seuil franchi
-         * même si celui d'avant a été fermé.
-         */
-        Rectangle {
+        AlerteBatterie {
             id: battAlert
             anchors.centerIn: parent
-            visible: opacity > 0.01
-            opacity: overlay.battAlertShown ? 1 : 0
-            scale: overlay.battAlertShown ? 1 : 0.94
-            width: 300 * pill.s
-            height: battAlertContent.implicitHeight + 26 * pill.s
-            radius: Ui.shape(22) * pill.s
-            border.width: 1.5
-            border.color: Ui.liquid ? "transparent" : "black"
-            GlassRim {}
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: Ui.liquid ? Ui.cardGlassTop : Ui.fillTop }
-                GradientStop { position: 1.0; color: Ui.liquid ? Ui.cardGlassBot : Ui.fillBot }
-            }
-            Behavior on opacity { NumberAnimation { duration: Motion.fast } }
-            Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Motion.easeStandard } }
-
-            Item {
-                anchors.top: parent.top
-                anchors.right: parent.right
-                anchors.margins: 10 * pill.s
-                width: 20 * pill.s
-                height: 20 * pill.s
-                z: 1
-
-                GlyphIcon {
-                    anchors.fill: parent
-                    name: "close"
-                    color: battAlertCloseArea.containsMouse ? Theme.cream : Theme.faint
-                    stroke: 1.8
-                }
-                MouseArea {
-                    id: battAlertCloseArea
-                    anchors.fill: parent
-                    anchors.margins: -6 * pill.s
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: shell.battAlertDismissed = true
-                }
-            }
-
-            Column {
-                id: battAlertContent
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.top: parent.top
-                anchors.margins: 18 * pill.s
-                spacing: 12 * pill.s
-
-                Rectangle {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    width: 40 * pill.s
-                    height: 40 * pill.s
-                    radius: width / 2
-                    color: Qt.alpha(Theme.vermLit, 0.18)
-
-                    GlyphIcon {
-                        anchors.centerIn: parent
-                        width: 20 * pill.s
-                        height: 20 * pill.s
-                        name: "bolt"
-                        color: Theme.vermLit
-                        stroke: 1.8
-                    }
-                }
-
-                Text {
-                    width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
-                    text: "Batterie critique"
-                    color: Theme.cream
-                    font.family: Theme.font
-                    font.pixelSize: 13 * pill.s
-                    font.weight: Font.DemiBold
-                }
-                Text {
-                    width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.WordWrap
-                    text: Battery.pct + "% restant — branche le chargeur."
-                    color: Theme.subtle
-                    font.family: Theme.font
-                    font.pixelSize: 10.5 * pill.s
-                    lineHeight: 1.3
-                }
-            }
+            s: pill.s
+            shown: overlay.battAlertShown
+            onDismissed: shell.battAlertDismissed = true
         }
 
         /**
