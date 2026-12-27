@@ -30,21 +30,18 @@ Singleton {
     property bool busy: false
     property bool locked: false
     property bool known: false
-    property var pkgLines: []
     property int pending: 0
     property int images: 0
     property var toUpdateNames: []
     property int toUpdate: 0
     property var pve: ({})
     property int down: 0
-    property var notUpToDateNames: null
     property bool starting: false
     property int staleMinutes: 0
     property var qml: null
     function openWindow() { return 0; }
     function closeWindow() { return 0; }
     function check() { return 0; }
-    function checkPending() { return 0; }
     function clean() { return 0; }
     function run(opts) { return 0; }
     function runPending() { return 0; }
