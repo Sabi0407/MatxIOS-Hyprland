@@ -4,11 +4,13 @@
   "logo": { "type": "none" },
   "display": { "showErrors": false, "separator": " ", "key": { "width": 3 } },
   "modules": [
-    { "type": "title", "format": "{user-name}@{host-name}" },
+    { "type": "title", "format": "{#title}{user-name}@{host-name}{#}" },
+    { "type": "separator", "string": "─", "outputColor": "2" },
     { "type": "os",       "key": " ", "format": "{2}" },
     { "type": "kernel",   "key": " " },
     { "type": "packages", "key": "󰏖 ", "combined": true },
     { "type": "wm",       "key": " ", "format": "{1}" },
-    { "type": "colors", "symbol": "circle", "paddingLeft": 0 }
+    // Palette de l'île (generate-material-apps.sh) ; sans elle, couleurs du terminal.
+    { "type": "command", "key": " ", "text": "cat ~/.cache/dynamique-island/fastfetch-palette 2>/dev/null || for i in 1 2 3 4 5 6 7; do printf '\\033[3%dm● ' $i; done" }
   ]
 }
