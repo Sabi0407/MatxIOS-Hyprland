@@ -10,8 +10,8 @@ import "../components"
  * with critical ember dot, optional body text and action pills. Draws no
  * background of its own; the pill body behind it provides the washi material.
  * Clicking anywhere dismisses the toast and the notification (messages stay in the inbox);
- * action pills consume their own clicks. Auto-expires via Notifs.expireAt
- * unless the notification is critical.
+ * a homelab alert opens its service first. Action pills consume their own clicks.
+ * Auto-expires after Notifs.toastSec, counted again for each new notification.
  */
 Item {
     id: root
@@ -26,6 +26,10 @@ Item {
     readonly property bool hidden: Notifs.hiddenFor(notif.appName)
     /** Doublons absorbés (même incident vu par Kuma, Gotify et les alertes Proxmox) : ×N et sources. */
     readonly property var dup: Notifs.dupInfo[notif.id]
+    /** Messages d'affilée de la même conversation, réunis dans cette bulle. */
+    readonly property int burst: Notifs.burstCount(notif)
+    /** Service ouvert par un clic (alerte du homelab), ou null. */
+    readonly property var target: hidden ? null : Notifs.targetOf(notif)
     /** Couleur de la marque (liseré devant le nom de l'appli). */
     readonly property string brand: Notifs.colorFor(notif.appName, notif.desktopEntry)
     /** Notification mineure (urgence basse, sans action) : une seule ligne. */
@@ -40,13 +44,23 @@ Item {
     property real iconIn: 0
     property real textIn: 0
     property int shownId: -1
+    property string shownConv: ""
     function playIn() {
-        if (!notif || notif.id === shownId) return;
-        shownId = notif.id;
+        if (!notif) return;
+        // Durée comptée pour CETTE notification : sans ça, elle héritait de l'heure de fin de la précédente et partait trop tôt.
+        deadline = Date.now() + Notifs.toastSec(notif) * 1000;
+        if (lifeTimer.running) lifeTimer.restart();
         life = 1;
         Qt.callLater(lifeStart);
-        enterAnim.restart();
+        if (notif.id === shownId) return;
+        var conv = Notifs.convKey(notif), follow = conv.length > 0 && conv === shownConv;
+        shownId = notif.id;
+        shownConv = conv;
+        // Rafale : seul le texte change, la bulle et la photo restent en place.
+        if (follow) { enterAnim.complete(); followAnim.restart(); }
+        else { followAnim.stop(); enterAnim.restart(); }
     }
+    NumberAnimation { id: followAnim; target: root; property: "textIn"; from: 0.35; to: 1; duration: Motion.ms(260); easing.type: Easing.OutCubic }
     onNotifChanged: playIn()
     ParallelAnimation {
         id: enterAnim
@@ -63,17 +77,16 @@ Item {
     readonly property real preferredW: compact
         ? iconTile.width + (10 + 22 + (critical ? 13 : 0)) * s + summaryText.implicitWidth : 0
 
-    /**
-     * Deadline is snapshotted once: binding the interval to Notifs.expireAt
-     * restarts the timer (and drifts the lifetime) every time an unrelated
-     * notification replaces the map.
-     */
+    /** Heure de fin d'affichage, posée par playIn(). */
     property double deadline: 0
-    Component.onCompleted: { deadline = Notifs.expireAt[notif.id] || (Date.now() + 5000); playIn(); }
+    Component.onCompleted: playIn()
 
     // ── Durée restante : fine ligne qui se vide, figée tant qu'on survole ou qu'on répond.
     property real life: 1
-    readonly property bool lifeRuns: deadline > 0 && live && !Notifs.toastStays(notif) && !extras.replying && !keepHover.hovered
+    readonly property bool lifeRuns: deadline > 0 && live && !Notifs.toastStays(notif) && !Notifs.toastHolder
+    readonly property bool holding: extras.replying || keepHover.hovered
+    onHoldingChanged: if (holding) Notifs.toastHolder = root; else if (Notifs.toastHolder === root) Notifs.toastHolder = null
+    Component.onDestruction: if (Notifs.toastHolder === root) Notifs.toastHolder = null
     function lifeStart() {
         lifeAnim.stop();
         if (!lifeRuns) return;
@@ -97,11 +110,11 @@ Item {
     }
 
     Timer {
+        id: lifeTimer
         /** En pause tant qu'on tape une réponse : sans ça, le toast (5 s par
          *  défaut) disparaissait sous les doigts avant d'avoir fini d'écrire. */
         interval: Math.max(300, root.deadline - Date.now())
-        running: root.deadline > 0 && root.live && !Notifs.toastStays(root.notif)
-            && !extras.replying && !keepHover.hovered
+        running: root.lifeRuns
         onTriggered: Notifs.removePopup(root.notif)
     }
 
@@ -204,7 +217,7 @@ Item {
                 color: root.brand
             }
             Text {
-                width: parent.width - (root.brand.length > 0 ? 11 * root.s : 0)
+                width: parent.width - (root.brand.length > 0 ? 11 * root.s : 0) - (targetLbl.visible ? targetLbl.implicitWidth + 5 * root.s : 0)
                 text: ((root.notif.appName && root.notif.appName.length) ? root.notif.appName : "System")
                     + "  ·  " + Qt.formatTime(new Date(), "HH:mm")
                     + (root.dup ? "  ·  " + (root.dup.resolved ? "RÉSOLU" : "×" + root.dup.count)
@@ -216,6 +229,16 @@ Item {
                 font.capitalization: Font.AllUppercase
                 font.letterSpacing: 1.4 * root.s
                 elide: Text.ElideRight
+            }
+            // Ce qu'ouvre un clic sur la bulle.
+            Text {
+                id: targetLbl
+                visible: !!root.target
+                text: root.target ? root.target.label + " ›" : ""
+                color: Theme.vermLit
+                font.family: Theme.font
+                font.pixelSize: 10 * root.s
+                font.weight: Font.DemiBold
             }
         }
 
@@ -248,8 +271,10 @@ Item {
 
             Text {
                 id: summaryText
-                width: parent.width - (root.critical ? 13 * root.s : 0)
-                text: root.hidden ? (root.isMessenger ? "Nouveau message" : "Nouvelle notification")
+                width: burstLbl.visible ? Math.min(Math.ceil(nameM.advanceWidth) + 1, parent.width - burstLbl.implicitWidth - (root.critical ? 18 : 5) * root.s)
+                    : parent.width - (root.critical ? 13 * root.s : 0)
+                text: root.hidden ? (root.burst > 1 ? root.burst + " nouveaux messages" : root.isMessenger ? "Nouveau message" : "Nouvelle notification")
+                    : root.burst > 1 ? Notifs.convOf(root.notif)
                     : root.compact && root.notif.body.length ? root.notif.summary + "  ·  " + root.notif.body : root.notif.summary
                 color: Theme.cream
                 font.family: Theme.font
@@ -258,12 +283,24 @@ Item {
                 maximumLineCount: 1
                 elide: Text.ElideRight
             }
+            TextMetrics { id: nameM; font: summaryText.font; text: summaryText.text }
+            Text {
+                id: burstLbl
+                visible: root.burst > 1 && !root.hidden
+                anchors.baseline: summaryText.baseline
+                text: "·  " + root.burst + " messages"
+                color: Theme.vermLit
+                font.family: Theme.font
+                font.pixelSize: 10.5 * root.s
+                font.weight: Font.DemiBold
+                font.features: { "tnum": 1 }
+            }
         }
 
         Text {
             width: parent.width
             visible: root.notif.body.length > 0 && !root.compact
-            text: root.hidden ? "Contenu masqué" : root.notif.body
+            text: root.hidden ? "Contenu masqué" : Notifs.burstBody(root.notif)
             color: Theme.dim
             font.family: Theme.font
             font.pixelSize: 10.5 * root.s
