@@ -203,7 +203,6 @@ Column {
         title: "Affichage"
         note: "Masqué, un dock se réduit à une petite forme sombre au bord bas et s'ouvre quand la souris la touche. Super+Maj+H l'ouvre au clavier."
         SettingsRow {
-            flag: "bottomDock"
             name: "Dock du bas"
             icon: "power"
             info: "Disponible avec les trois styles d'île (Complet, Bubble, Barre) : collé au bord de l'écran, un seul coin arrondi."
@@ -211,13 +210,11 @@ Column {
         }
         SettingsRow {
             info: "Affiche le coin de capture et d'enregistrement en bas à gauche."
-            flag: "captureCorner"
             name: "Capture d'écran en bas"
             icon: "camera"
             LinkToggle { on: Flags.captureCorner; onToggled: Flags.captureCorner = !Flags.captureCorner }
         }
         SettingsRow {
-            flag: "dockOpenOnHover"
             name: "Ouvrir au survol du bord"
             icon: "cursor"
             info: "Désactivé : le dock ne s'ouvre qu'avec le raccourci clavier."
@@ -225,7 +222,6 @@ Column {
         }
         SettingsRow {
             info: "Taille du dock et de ses icônes."
-            flag: "dockScale"
             name: "Taille du dock"
             icon: "scaling"
             last: true
@@ -243,21 +239,18 @@ Column {
         note: "Désactivé, le dock reste affiché sur l'écran choisi plus bas (ou le seul écran allumé) et les fenêtres lui laissent la place. Les deux coins deviennent une petite capsule qui s'ouvre au survol."
         SettingsRow {
             info: "Activé : le dock se cache et revient au survol du bas de l'écran. Désactivé : il reste affiché."
-            flag: "dockPinned"
             name: "Dock central"
             icon: "power"
             LinkToggle { on: !Flags.dockPinned; onToggled: Flags.dockPinned = !Flags.dockPinned }
         }
         SettingsRow {
             info: "Activé : le coin capture se cache et revient au survol. Désactivé : il reste affiché."
-            flag: "capturePinned"
             name: "Capture et enregistrement"
             icon: "camera"
             LinkToggle { on: !Flags.capturePinned; onToggled: Flags.capturePinned = !Flags.capturePinned }
         }
         SettingsRow {
             info: "Activé : le coin son se cache et revient au survol. Désactivé : il reste affiché."
-            flag: "soundPinned"
             name: "Son et luminosité"
             icon: "speaker"
             last: Quickshell.screens.length <= 1
@@ -265,13 +258,11 @@ Column {
         }
         SettingsRow {
             info: "Écran où restent les docks dont le masquage automatique est désactivé. Les autres docks suivent l'écran actif."
-            flag: "dockPinScreen"
             name: "Écran des docks permanents"
             icon: "monitor"
             visible: Quickshell.screens.length > 1
             last: true
-            SettingsSeg {
-                plain: true
+            ReglagesSelect {
                 options: [{ label: "Interne", value: "interne" }, { label: "Externe", value: "externe" }]
                 value: Flags.dockPinScreen
                 onPicked: (v) => Flags.dockPinScreen = v
