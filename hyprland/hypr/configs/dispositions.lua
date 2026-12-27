@@ -1,7 +1,7 @@
 -- DISPOSITIONS MAISON EN LUA (24/12/2026, hl.layout.register de Hyprland 0.57)
 -- « grille » (nom pour Hyprland : lua:grille) : toutes les fenêtres tuilées en cases égales, 2×2, 3×2, 3×3…, la dernière rangée
 -- se partageant toute la largeur. Pratique pour un bureau de supervision (Kuma, terminaux SSH du homelab, journaux).
--- Choisie comme les autres avec Super+Y (dwindle → master → scrolling → monocle → grille), mémorisée par bureau.
+-- Disposition par défaut (look.lua, Réglages › Fenêtres) ; les autres se choisissent avec Super+Y, mémorisées par bureau.
 -- Doit être chargé AVANT workspaces.lua, qui rejoue la disposition mémorisée de chaque bureau.
 
 hl.layout.register("grille", {
