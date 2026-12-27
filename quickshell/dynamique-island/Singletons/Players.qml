@@ -249,7 +249,8 @@ Singleton {
     readonly property string album: has ? (active.trackAlbum || "") : ""
     readonly property string trackUrl: urlOf(active)
     readonly property string artUrl: artUrlFor(active)
-    readonly property real lengthSec: has && active.length > 0 ? active.length : 0
+    /** Sans durée annoncée (radio, direct), `length` renvoie la position : à ne pas prendre pour une durée. */
+    readonly property real lengthSec: has && active.lengthSupported && active.length > 0 ? active.length : 0
     /** A bogus near-INT64 length is how live streams report "no end". Un direct YouTube dans un navigateur
      *  annonce souvent une durée finie qui suit le direct (fenêtre de retour en arrière) : on le reconnaît
      *  (1) à une durée qui GRANDIT pendant la lecture, (2) à un titre « LIVE » / « EN DIRECT » / 🔴 avec la
