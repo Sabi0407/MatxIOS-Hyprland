@@ -102,7 +102,7 @@ Column {
 
     // ═══ ÉCRAN VERROUILLÉ ══════════════════════════════════════════════
     ReglagesGroupe {
-        visible: page.tab === "ecran"
+        shown: page.tab === "ecran"
         title: "Aperçu en direct"
 
         Item {
@@ -163,7 +163,7 @@ Column {
     }
 
     ReglagesGroupe {
-        visible: page.tab === "ecran"
+        shown: page.tab === "ecran"
         title: "Écran de verrouillage"
         note: "L'écran Quickshell suit le style de l'île (Material ou verre liquide)."
 
@@ -197,7 +197,8 @@ Column {
     }
 
     ReglagesGroupe {
-        visible: page.tab === "ecran" && page.view.layout === "encoche"
+        adv: true
+        shown: page.tab === "ecran" && page.view.layout === "encoche"
         title: "Encoche"
         note: "Chaque ajout reste dans l'encoche, rien d'autre n'apparaît à l'écran. Appliqué au prochain verrouillage ; l'aperçu se recharge tout seul."
 
@@ -241,7 +242,7 @@ Column {
     }
 
     ReglagesGroupe {
-        visible: page.tab === "ecran"
+        shown: page.tab === "ecran"
         title: "Fond"
         note: "Appliqué au prochain verrouillage."
 
@@ -250,8 +251,7 @@ Column {
             name: "Image de fond"
             icon: "image"
             last: true
-            SettingsSeg {
-                plain: true
+            ReglagesSelect {
                 options: [{ label: "Capture floutée", value: "screenshot" }, { label: "Fond d'écran", value: "wallpaper" }]
                 value: page.view.bg
                 onPicked: (v) => page.setOpt("bg", v)
@@ -259,26 +259,9 @@ Column {
         }
     }
 
-    ReglagesGroupe {
-        visible: page.tab === "ecran"
-        title: "Sécurité"
-
-        SettingsRow {
-            info: "Ouvre Verrouillage › Confidentialité."
-            name: "Caméra, YubiKey"
-            icon: "camera"
-            last: true
-            ReglagesBouton {
-                label: "Ouvrir"
-                icon: "shield"
-                onClicked: page.navigate("confidentialite")
-            }
-        }
-    }
-
     // ═══ INACTIVITÉ ════════════════════════════════════════════════════
     ReglagesGroupe {
-        visible: page.tab === "inactivite"
+        shown: page.tab === "ecran"
         title: "Quand tu t'absentes"
 
         SettingsRow {
