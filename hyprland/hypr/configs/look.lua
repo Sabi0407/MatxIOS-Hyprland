@@ -135,7 +135,7 @@ hl.config({ cursor = { warp_on_monitor_change = 1 } })
 -- Zoom net (Super+=, pincement à 3 doigts) : pixels non lissés, plus lisible pour déchiffrer un petit texte (22/12/2026).
 hl.config({ cursor = { zoom_disable_aa = true } })
 
--- Layout scrolling (Super+Y le propose dans la rotation) : colonnes d'une demi-largeur ; Super+; / Super+, les font passer
+-- Layout scrolling (« Défilant » dans le sélecteur Super+Y) : colonnes d'une demi-largeur ; Super+; / Super+, les font passer
 -- de 1/3 à 1/2, 2/3 puis pleine largeur (voir keybindings.lua).
 hl.config({ scrolling = { column_width = 0.5, explicit_column_widths = "0.333, 0.5, 0.667, 1.0" } })
 
@@ -179,7 +179,7 @@ hl.config({
 
         resize_on_border = false,
         allow_tearing    = false,
-        layout           = "dwindle",
+        layout           = "lua:grille",
     },
 })
 
