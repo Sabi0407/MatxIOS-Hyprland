@@ -6,10 +6,10 @@ import Quickshell.Io
 import "../Singletons"
 
 /**
- * Page « Réseau » de la fenêtre Réglages, en deux onglets (Wi-Fi, VPN).
+ * Page « Réseau » de la fenêtre Réglages (Wi-Fi et VPN sur une seule page depuis le 26/12/2026).
  *  - Wi-Fi : radio on/off, réseau connecté et signal (nmcli, relu toutes les
- *    5 s), test de débit, partage (mot de passe, QR code), bande, priorité,
- *    reconnexion auto, oubli ; choix d'un réseau dans la carte Wi-Fi de l'île.
+ *    5 s), partage (mot de passe, QR code) ; dans « Plus de réglages » : test de
+ *    débit, bande, oubli. Choix d'un réseau dans la carte Wi-Fi de l'île.
  *  - VPN : ProtonVPN (marche/arrêt, pays, serveur et charge, serveur plus
  *    léger) et Home VPN en split tunnel (Vpn.qml, comme la carte de l'île).
  */
@@ -62,10 +62,8 @@ Column {
     }
     function ipc(args) { IleBus.call(args[0], args.slice(1)); }
 
-    // ── Profil enregistré du réseau connecté (bande, priorité, reconnexion, secret) ──
+    // ── Profil enregistré du réseau connecté (bande, sécurité) ──
     property bool hasProfile: false
-    property bool profAuto: true
-    property int profPrio: 0
     property string profBand: ""
     property string keyMgmt: ""
     /** Le réseau émet sur 2,4 ET 5 GHz : on peut forcer une bande. */
@@ -91,7 +89,7 @@ Column {
         command: ["sh", "-c",
             "g() { nmcli -g \"$1\" connection show id \"$2\" 2>/dev/null; }; "
             + "a=$(g connection.autoconnect \"$1\") || exit 0; "
-            + "printf 'A %s\\nP %s\\nM %s\\nK %s\\n' \"$a\" \"$(g connection.autoconnect-priority \"$1\")\" "
+            + "printf 'A %s\\nM %s\\nK %s\\n' \"$a\" "
             + "\"$(g 802-11-wireless.band \"$1\")\" \"$(g 802-11-wireless-security.key-mgmt \"$1\")\"; "
             + "LC_ALL=C.UTF-8 nmcli -t -f BAND,SSID dev wifi list --rescan no",
             "sh", profileProc.ssid]
@@ -104,7 +102,7 @@ Column {
                 var v = {}, g = false, a = false;
                 var l = this.text.split("\n");
                 for (var i = 0; i < l.length; i++) {
-                    if (/^[APMK] /.test(l[i])) {
+                    if (/^[AMK] /.test(l[i])) {
                         v[l[i][0]] = l[i].slice(2).trim();
                         continue;
                     }
@@ -115,8 +113,6 @@ Column {
                     else if (l[i].indexOf("5") === 0) a = true;
                 }
                 page.hasProfile = v.A !== undefined;
-                page.profAuto = v.A !== "no";
-                page.profPrio = parseInt(v.P) || 0;
                 page.profBand = v.M || "";
                 page.keyMgmt = v.K || "";
                 page.bandsBoth = g && a;
@@ -243,7 +239,7 @@ Column {
     // ═══ WI-FI ═════════════════════════════════════════════════════════
     ReglagesGroupe {
         title: "Wi-Fi"
-        visible: page.tab === "wifi"
+        shown: page.tab === "wifi"
 
         SettingsRow {
             name: "Wi-Fi"
@@ -282,18 +278,9 @@ Column {
             }
         }
         SettingsRow {
-            info: "Mesure ta vitesse de connexion."
-            visible: page.wifiOn && page.ssid.length > 0
-            name: "Test de débit"
-            icon: "gauge"
-            ReglagesBouton {
-                label: "Lancer"
-                onClicked: page.ipc(["wifiCardView", "", "nettest"])
-            }
-        }
-        SettingsRow {
             visible: page.wifiOn && page.hasProfile
             name: "Partager ce réseau"
+            last: !page.passwordRead && page.qrPath.length === 0   // séparateur seulement au-dessus du mot de passe ou du QR code
             info: "Demande la YubiKey ou le mot de passe de session. Le QR code se scanne avec l'appareil photo du téléphone."
             icon: "lock"
             Row {
@@ -343,13 +330,27 @@ Column {
                 }
             }
         }
+    }
+    ReglagesGroupe {
+        adv: true
+        shown: page.tab === "wifi"
+        title: "Wi-Fi · avancé"
+        SettingsRow {
+            info: "Mesure ta vitesse de connexion."
+            visible: page.wifiOn && page.ssid.length > 0
+            name: "Test de débit"
+            icon: "gauge"
+            ReglagesBouton {
+                label: "Lancer"
+                onClicked: page.ipc(["wifiCardView", "", "nettest"])
+            }
+        }
         SettingsRow {
             visible: page.wifiOn && page.hasProfile && (page.bandsBoth || page.profBand !== "")
             name: "Bande"
             info: "Changer de bande reconnecte le Wi-Fi."
             icon: "wifi"
-            SettingsSeg {
-                plain: true
+            ReglagesSelect {
                 options: [{ label: "Auto", value: "" }, { label: "5 GHz", value: "a" }, { label: "2,4 GHz", value: "bg" }]
                 value: page.profBand
                 onPicked: (v) => {
@@ -360,37 +361,11 @@ Column {
             }
         }
         SettingsRow {
-            visible: page.wifiOn && page.hasProfile
-            name: "Réseau prioritaire"
-            info: "Choisi en premier quand plusieurs réseaux connus sont à portée."
-            icon: "wifi"
-            LinkToggle {
-                on: page.profPrio > 0
-                onToggled: {
-                    page.profPrio = page.profPrio > 0 ? 0 : 10;
-                    page.profModify("connection.autoconnect-priority", String(page.profPrio), false);
-                }
-            }
-        }
-        SettingsRow {
-            info: "Se reconnecte tout seul aux réseaux enregistrés."
-            visible: page.wifiOn && page.hasProfile
-            name: "Se reconnecter automatiquement"
-            icon: "refresh"
-            LinkToggle {
-                on: page.profAuto
-                onToggled: {
-                    page.profAuto = !page.profAuto;
-                    page.profModify("connection.autoconnect", page.profAuto ? "yes" : "no", false);
-                }
-            }
-        }
-        SettingsRow {
             info: "Voir et oublier les réseaux Wi-Fi mémorisés."
             visible: page.wifiOn
             name: "Réseaux enregistrés"
-            icon: "computer"
             last: true
+            icon: "computer"
             Row {
                 spacing: 8
                 ReglagesBouton {
@@ -413,7 +388,7 @@ Column {
     // ═══ VPN ═══════════════════════════════════════════════════════════
     ReglagesGroupe {
         title: "ProtonVPN"
-        visible: page.tab === "vpn"
+        shown: page.tab === "wifi"
         note: "Internet passe par ProtonVPN ; qBittorrent n'a de réseau qu'à travers lui."
 
         SettingsRow {
@@ -432,59 +407,11 @@ Column {
             info: "Pays du serveur ProtonVPN."
             name: "Pays"
             icon: "map-pin"
-            Row {
-                spacing: 6
-                Repeater {
-                    model: Vpn.shownCountries
-                    delegate: Rectangle {
-                        id: cc
-                        required property var modelData
-                        readonly property bool on: Vpn.activeCountry === cc.modelData.code
-                        width: ccText.implicitWidth + 20
-                        height: 26
-                        radius: Ui.shape(12)
-                        color: cc.on ? Qt.alpha(Theme.vermLit, 0.18) : (ccArea.containsMouse ? Theme.frameBg : "transparent")
-                        border.width: 1
-                        border.color: cc.on ? Qt.alpha(Theme.vermLit, 0.55) : "transparent"
-                        Text {
-                            id: ccText
-                            anchors.centerIn: parent
-                            text: cc.modelData.name
-                            color: cc.on ? Theme.vermLit : Theme.cream
-                            font.family: Theme.fontUi
-                            font.pixelSize: 11
-                        }
-                        MouseArea {
-                            id: ccArea
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            enabled: !Vpn.protonToggling
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: Vpn.useCountry(cc.modelData.code)
-                        }
-                    }
-                }
-            }
-        }
-        SettingsRow {
-            info: "Passe sur un serveur moins chargé du même pays."
-            visible: Vpn.protonConnected
-            name: "Serveur plus léger"
-            icon: "refresh"
-            ReglagesBouton {
-                label: "Changer"
+            ReglagesSelect {
                 enabled: !Vpn.protonToggling
-                onClicked: Vpn.reconnectLighter()
-            }
-        }
-        SettingsRow {
-            flag: "protonAutoReconnect"
-            name: "Reconnexion automatique"
-            info: "Relance ProtonVPN ~20 s après une coupure (au plus une fois toutes les 5 min). Couper depuis l'île n'est jamais relancé."
-            icon: "refresh"
-            LinkToggle {
-                on: Flags.protonAutoReconnect
-                onToggled: Flags.protonAutoReconnect = !Flags.protonAutoReconnect
+                options: Vpn.shownCountries.map(function (c) { return { label: c.name, value: c.code }; })
+                value: Vpn.activeCountry
+                onPicked: (v) => Vpn.useCountry(v)
             }
         }
         SettingsRow {
@@ -501,14 +428,58 @@ Column {
             name: "NetShield"
             info: "Bloque les sites malveillants, les publicités et les traqueurs (DNS de Proton)."
             icon: "shield"
+            last: true
             LinkToggle {
                 on: Vpn.netshield !== "off"
                 opacity: Vpn.killSwitchBusy || Vpn.protonToggling ? 0.5 : 1
                 onToggled: Vpn.setNetshield(Vpn.netshield !== "off" ? "off" : "malware-ads-trackers")
             }
         }
+    }
+
+    ReglagesGroupe {
+        title: "Home VPN"
+        shown: page.tab === "wifi"
+        note: "Split tunnel : seul le homelab (10.0.0.x, .example.lan) passe par la maison. Coupé automatiquement sur le Wi-Fi de la maison."
+
         SettingsRow {
-            flag: "vpnAutoUntrusted"
+            name: Vpn.homeToggling ? "Changement…" : Vpn.homeConnected ? "Connecté" : "Déconnecté"
+            status: Vpn.onHomeLan && !Vpn.homeConnected ? "Inutile ici : tu es sur le réseau de la maison" : ""
+            icon: "computer"
+            last: true
+            LinkToggle {
+                on: Vpn.homeConnected
+                onToggled: Vpn.toggleHome()
+            }
+        }
+    }
+
+    // Automatismes de ProtonVPN : groupe rare, replié en bas de la page (26/12/2026 : 9 lignes → 4 visibles).
+    ReglagesGroupe {
+        title: "ProtonVPN · automatismes"
+        adv: true
+        shown: page.tab === "wifi"
+        SettingsRow {
+            info: "Passe sur un serveur moins chargé du même pays."
+            visible: Vpn.protonConnected
+            name: "Serveur plus léger"
+            icon: "refresh"
+            ReglagesBouton {
+                label: "Changer"
+                enabled: !Vpn.protonToggling
+                onClicked: Vpn.reconnectLighter()
+            }
+        }
+        SettingsRow {
+            name: "Reconnexion automatique"
+            info: "Relance ProtonVPN ~20 s après une coupure (au plus une fois toutes les 5 min). Couper depuis l'île n'est jamais relancé."
+            icon: "refresh"
+            LinkToggle {
+                on: Flags.protonAutoReconnect
+                onToggled: Flags.protonAutoReconnect = !Flags.protonAutoReconnect
+            }
+        }
+        SettingsRow {
             name: "VPN sur Wi-Fi inconnu"
             info: "À chaque connexion à un Wi-Fi qui n'est ni celui de la maison ni un réseau de confiance, ProtonVPN démarre tout seul (même s'il avait été coupé), dès que l'accès Internet est complet : sur un portail captif, il attend que tu te sois connecté. Couper à la main sur ce réseau n'est pas relancé."
             icon: "shield"
@@ -545,7 +516,6 @@ Column {
             }
         }
         SettingsRow {
-            flag: "protonAutoLoad"
             visible: Vpn.protonConnected
             name: "Changement automatique"
             info: "Charge relevée toutes les 30 s ; deux relevés au-dessus du seuil déclenchent le changement (au plus un toutes les 5 min)."
@@ -555,23 +525,6 @@ Column {
                 options: [{ label: "Désactivé", value: 0 }, { label: "Dès 50 %", value: 50 }, { label: "Dès 65 %", value: 65 }, { label: "Dès 80 %", value: 80 }]
                 value: Flags.protonAutoLoad
                 onPicked: (v) => Flags.protonAutoLoad = v
-            }
-        }
-    }
-
-    ReglagesGroupe {
-        title: "Home VPN"
-        visible: page.tab === "vpn"
-        note: "Split tunnel : seul le homelab (10.0.0.x, .example.lan) passe par la maison. Coupé automatiquement sur le Wi-Fi de la maison."
-
-        SettingsRow {
-            name: Vpn.homeToggling ? "Changement…" : Vpn.homeConnected ? "Connecté" : "Déconnecté"
-            status: Vpn.onHomeLan && !Vpn.homeConnected ? "Inutile ici : tu es sur le réseau de la maison" : "Jellyfin, Samba depuis l'extérieur"
-            icon: "computer"
-            last: true
-            LinkToggle {
-                on: Vpn.homeConnected
-                onToggled: Vpn.toggleHome()
             }
         }
     }
