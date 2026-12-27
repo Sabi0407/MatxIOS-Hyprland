@@ -11,7 +11,7 @@ import "../Singletons"
  *  - onglet « Serveurs » : l'avancement de la mise à jour du homelab (Arr, Kuma…) et le journal de update-homelab.sh.
  * Chaque étape ou serveur montre sa durée, l'avancement et le temps restant estimé (UpdateEta) ; un clic dessus ne montre que sa partie du journal ; « Tout le journal » montre tout. Le journal se met à jour
  * tout seul et reste calé en bas tant qu'on ne remonte pas (bouton « Bas » pour y revenir). Le journal du homelab est mis en forme (✓/✗ par serveur,
- * bilan) au lieu des lignes brutes du script ; erreurs en rouge, avertissements en orange. Inactif, la fenêtre propose Rechercher / Mettre à jour. Échap ferme.
+ * bilan) au lieu des lignes brutes du script ; erreurs en rouge, avertissements en orange. Inactif, la fenêtre propose Vérifier / Mettre à jour. Échap ferme.
  */
 Rectangle {
     id: win
@@ -42,6 +42,11 @@ Rectangle {
     Timer { id: reloadDebounce; interval: 250; onTriggered: logFile.reload() }
     readonly property string rawLog: { void logFile.path; return (logFile.text() || "").replace(/\x1b\[[0-9;?]*[A-Za-z]/g, "").replace(/\r/g, "\n"); }
 
+    /** « 1 paquet », « 3 paquets » (au lieu de « paquet(s) »). */
+    function pl(n, w) { n = +n || 0; return n + " " + w + (n > 1 ? "s" : ""); }
+    /** Codes d'échec des scripts, en clair. */
+    readonly property var whyFr: ({ TIMEOUT: "délai dépassé", UPGRADE_FAILED: "échec d'apt", SANTE_KO: "santé KO", ERREUR: "erreur",
+        SAUVEGARDE_EN_COURS: "sauvegarde vzdump en cours", SUPPRESSIONS_PREVUES: "suppressions prévues" })
     /** Ligne brute du script homelab (« DONE|Arr|ok|11|… ») en phrase ; null = ligne technique à cacher (« SRV|… »). */
     function humanHl(l) {
         if (l.indexOf("SRV|") === 0 || l === "LOCKED") return l === "LOCKED" ? "✗ Clé SSH verrouillée : aucun serveur utilisable" : null;
@@ -49,12 +54,12 @@ Rectangle {
         if (p[0] === "NOTE") return "    " + p[1] + " · " + p.slice(2).join(" · ");
         if (p[0] === "DONE") {
             var ok = p[2] === "ok", res = p[4] || "";
-            return (ok ? "✓ " : "✗ ") + p[1] + " — " + (p[3] || 0) + " paquet(s)"
-                + (res === "REBOOT_REQUIRED" ? ", redémarrage requis" : !ok ? " · " + (res || "échec") : "") + (p[5] ? " · " + p[5] : "");
+            return (ok ? "✓ " : "✗ ") + p[1] + " — " + win.pl(p[3], "paquet")
+                + (res === "REBOOT_REQUIRED" ? ", redémarrage requis" : !ok ? " · " + (win.whyFr[res] || res || "échec") : "") + (p[5] ? " · " + p[5] : "");
         }
         if (p[0] === "SUMMARY") {
-            if (p[1] === "run") return "━━ Bilan : " + p[2] + " serveur(s) mis à jour · " + p[3] + " paquet(s)"
-                + (+p[4] > 0 ? " · " + p[4] + " injoignable(s)" : "") + (+p[5] > 0 ? " · " + p[5] + " en échec" : "");
+            if (p[1] === "run") return "━━ Bilan : " + win.pl(p[2], "serveur") + " mis à jour · " + win.pl(p[3], "paquet")
+                + (+p[4] > 0 ? " · " + win.pl(p[4], "injoignable") : "") + (+p[5] > 0 ? " · " + p[5] + " en échec" : "");
             return null;
         }
         if (p[0] === "CLEAN") return (p[1] === "ok" ? "✓ Nettoyage : " : "✗ Nettoyage : ") + p.slice(2).join(" ");
@@ -180,8 +185,8 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 8 * win.s
             Chip {
-                label: "Rechercher"
-                hint: "Cherche les mises à jour disponibles"
+                label: "Vérifier"
+                hint: "Vérifie toutes les mises à jour disponibles"
                 enabled: win.pc ? !Updates.busy : !Homelab.busy
                 onClicked: { if (win.pc) Updates.check(); else Homelab.check(); }
             }
@@ -374,14 +379,25 @@ Rectangle {
                 font.pixelSize: 11 * win.s
                 font.features: { "tnum": 1 }
             }
+            // Avancement de l'étape en cours : fine barre arrondie DANS la carte, comme la barre générale (26/12/2026 : l'ancien trait
+            // collé au bord dépassait des coins arrondis et restait sous les étapes finies ; la pastille et le texte suffisent pour elles).
             Rectangle {
-                anchors.left: parent.left
+                visible: row.modelData.state === "running"
+                anchors.left: rdot.right
+                anchors.leftMargin: 12 * win.s
+                anchors.right: parent.right
+                anchors.rightMargin: 14 * win.s
                 anchors.bottom: parent.bottom
+                anchors.bottomMargin: 5 * win.s
                 height: 3 * win.s
-                width: parent.width * row.fr
-                color: row.modelData.state === "failed" ? Theme.stateBad : Theme.vermLit
-                opacity: row.modelData.state === "pending" ? 0 : 0.9
-                Behavior on width { NumberAnimation { duration: 900; easing.type: Easing.OutCubic } }
+                radius: height / 2
+                color: Theme.threadBg
+                BarFill {
+                    width: parent.width * row.fr
+                    height: parent.height
+                    radius: parent.radius
+                    Behavior on width { NumberAnimation { duration: 900; easing.type: Easing.OutCubic } }
+                }
             }
             MouseArea {
                 id: rowArea
