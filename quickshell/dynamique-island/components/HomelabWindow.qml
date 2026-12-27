@@ -12,7 +12,10 @@ Rectangle {
     property string expanded: ""
     property var runOpts: ({})
     property bool dockerPending: false
+    property var loudList: null
+    property var calmList: null
     function progOf(name) { return 0; }
+    function calm(sv) { return 0; }
     function recent() { return 0; }
     function ago(ts) { return 0; }
     function noteColor(t) { return 0; }
