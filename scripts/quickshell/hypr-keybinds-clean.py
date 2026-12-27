@@ -9,7 +9,7 @@
 # Depuis le 24/12/2026, l'extraction passe par hypr-keybinds-data.py (index écrit par Hyprland + `hyprctl binds`, ~0,1 s ;
 # son secours exécute keybindings.lua avec un faux hl, hypr-keybinds-faux-hl.lua) : il ajoute les modes à touches (champ « mode ») et les raccourcis
 # d'autres fichiers (champ « source »), déjà rangés, qui passent ici tels quels.
-import json, re, subprocess, sys
+import json, os, re, subprocess, sys
 from pathlib import Path
 
 RAW = Path.home() / ".config/Scripts/quickshell/hypr-keybinds-data.py"
@@ -57,6 +57,62 @@ SUPER_F = {"F1": "Couper / remettre le son", "F2": "Volume −", "F3": "Volume +
            "F7": "Rétroéclairage du clavier (cycle)", "F9": "Couper / activer le micro",
            "F10": "Activer / désactiver la caméra", "F11": "Basculer Material ↔ verre liquide"}
 SUPER_F_SUB = {"F1": "Son", "F2": "Son", "F3": "Son", "F9": "Son"}
+
+# Commandes que l'extraction ne sait pas nommer (« Qs », « Sh », nom du script) : morceau de la commande → ce qu'elle fait.
+NOMS = [
+    (r"thunar ~/Téléchargements", "Thunar sur Téléchargements"),
+    (r"dynamique-island launcher", "Lanceur d'applications"),
+    (r"focus-last\.sh", "Revenir à la fenêtre précédente"),
+    (r"call dock homelab", "Homelab (dock)"), (r"call dock clavier", "Parcourir le dock au clavier"),
+    (r"call dock ecrans", "Mode des écrans (dock)"), (r"call son toggle", "Volume et luminosité"),
+    (r"ouvrir-service\.sh .*'(.+?)'", r"\1"),
+    (r"tidy-desktop\.sh", "Ranger les fenêtres flottantes"), (r"clipboardWipe", "Vider le presse-papiers"),
+    (r'page \\?"\\?" disques', "Disques du serveur"), (r'page \\?"\\?" raccourcis', "Raccourcis"),
+    (r"videoMergeWindow", "Fusionner des vidéos"), (r"renameSeries", "Renommer une série"), (r"archiveWindow", "Archiver ou extraire"),
+    (r"dynamique-island settings", "Réglages"), (r"unplugScreen", "Débrancher l'écran externe"),
+    (r"wifiCardView .*homepage", "Services du homelab"), (r"notifCenter", "Notifications"),
+    (r"dynamique-island overview", "Vue d'ensemble"), (r"dynamique-island windows .* 1\b", "Choisir une fenêtre"),
+    (r"dynamique-island windows .* -1\b", "Choisir une fenêtre (sens inverse)"), (r"dynamique-island calendar", "Calendrier"),
+    (r"dynamique-island sysmon", "Système"), (r"dynamique-island presentation", "Mode présentation"),
+    (r"toggle_show_desktop\.sh", "Montrer le bureau"), (r"hypr-annuler\.sh", "Annuler le dernier réglage des fenêtres"),
+    (r'layout\("togglesplit"\)', "Changer le sens de la séparation"), (r'layout\("equalize"\)', "Égaliser les fenêtres"),
+    (r"xdg-open https?://([\w.-]+)", r"Ouvrir \1"), (r"video-externe\.sh", "Vidéo sur l'écran externe"),
+    (r"scratchpad-comms\.sh restore", "Rouvrir la dernière appli fermée"), (r"toggle-sleep-inhibit\.sh --force-off", "Autoriser la mise en veille"),
+    (r"sos-affichage\.sh", "Réparer l'affichage"), (r"restart-island\.sh", "Redémarrer l'île"),
+    (r"gestion-capot-ecrans\.sh toggle", "Basculer le mode capot"),
+    (r"flou-variante\.sh suivante", "Variante de flou suivante"), (r"flou-variante\.sh precedente", "Variante de flou précédente"),
+]
+TAPS = {"superb": ["firefox", "brave"], "superaltb": ["firefox-private", "brave-tor"], "superesc": ["menu", "lock", "sleep", "reboot", "off"]}
+TAP_NOMS = {"firefox": "Firefox", "firefox-private": "Firefox privé", "brave": "Brave", "brave-tor": "Brave Tor", "terminal": "Terminal",
+            "files": "Thunar", "launcher": "Lanceur", "settings": "Réglages", "menu": "Alimentation", "lock": "verrouiller",
+            "sleep": "veille", "reboot": "redémarrer", "off": "éteindre"}
+
+
+def multi_appui(ident):
+    """« Firefox · ×2 Brave » : les actions choisies dans Réglages, sinon celles de multi-tap.sh."""
+    try:
+        etat = os.environ.get("XDG_STATE_HOME") or str(Path.home() / ".local/state")
+        choix = json.loads(json.loads(Path(etat, "dynamique-island/flags.json").read_text()).get("multiTap") or "{}").get(ident) or []
+    except Exception:
+        choix = []
+    defaut = TAPS.get(ident, [])
+    faits = [(choix[i] if i < len(choix) and choix[i] else defaut[i] if i < len(defaut) else "none") for i in range(5)]
+    return " · ".join((f"×{i + 1} " if i else "") + TAP_NOMS[a] for i, a in enumerate(faits) if a in TAP_NOMS)
+
+
+def nommer(raw, action):
+    m = re.search(r"multi-tap\.sh (\w+)", raw)
+    if m:
+        return multi_appui(m.group(1)) or action
+    for motif, nom in NOMS:
+        m = re.search(motif, raw)
+        if m:
+            return m.expand(nom)
+    for a, b in (("workspace r+1", "le bureau suivant"), ("workspace r-1", "le bureau précédent"), ("Aller au workspace", "Aller au bureau"),
+                 ("Envoyer vers workspace", "Envoyer vers le bureau"), ("Workspace ", "Bureau ")):
+        action = action.replace(a, b)
+    return action
+
 
 out = []
 for e in data:
@@ -131,7 +187,7 @@ for e in data:
                 sub = clean
                 break
     if combo == "Super + Shift + P":
-        action, sec, sub = "Panneau audio (pavucontrol)", "Lancements rapides", ""
+        sec, sub = "Lancements rapides", ""
     if combo == "Super + Ctrl + P":
         sec, sub = "Apparence & backups", ""
     if combo in ("Super + Shift + O",):
@@ -158,15 +214,13 @@ for e in data:
         action = "Nouveau Thunar à côté du précédent"
     elif "thunar-ici.sh" in raw:
         action = "Thunar (ramener au premier plan)"
-    if combo == "Super + Shift + T":
-        action = "Autoriser la mise en veille"
     if combo in ("Super + Alt + Enter", "Super + Y", "Super + Shift + Y", "Super + J"):
         sec, sub = "Fenêtres & layout", "Disposition"
     if combo.startswith("Super + Ctrl + Shift +") and combo.split()[-1] in ("Left", "Right", "Up", "Down"):
         sub = "Snap (½ écran)"
     if combo in ("Super + G", "Super + Shift + G", "Alt + H", "Alt + L"):
         sub = "Groupes / onglets"
-    e = dict(e, section=sec, subsection=sub, combo=combo, action=action)
+    e = dict(e, section=sec, subsection=sub, combo=combo, action=nommer(raw, action))
     out.append(e)
 
 # Touches sans affectation, pour que la carte F1-F12 soit complète
