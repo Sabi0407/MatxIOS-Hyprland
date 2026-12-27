@@ -55,13 +55,15 @@ Column {
             icon: "download"
             Row {
                 spacing: 8
+                // « En direct » seulement pendant une mise à jour (le journal ne sert qu'à ce moment-là).
                 ReglagesBouton {
+                    visible: Updates.running
                     label: "En direct"
                     icon: "terminal"
                     onClicked: Updates.openLive("pc", "")
                 }
                 ReglagesBouton {
-                    label: "Rechercher"
+                    label: "Vérifier"
                     icon: "refresh"
                     enabled: !Updates.busy
                     onClicked: Updates.check()
@@ -112,7 +114,7 @@ Column {
 
     // ── DÉTAIL DES PAQUETS EN ATTENTE ──────────────────────────────────
     ReglagesGroupe {
-        visible: Updates.count > 0
+        shown: Updates.count > 0
         title: "Paquets en attente"
         note: "Version installée → nouvelle version, par source."
 
