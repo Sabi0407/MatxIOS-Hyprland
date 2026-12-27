@@ -102,6 +102,11 @@ Capsule {
     TapHandler {
         enabled: tb.shown
         cursorShape: Qt.PointingHandCursor
-        onTapped: ArchMenu.toggle(tb.pill ? tb.pill.screenName : "")
+        // Tâche homelab (glyphe « server », en cours ou terminée) : la page Homelab des Réglages ; les autres (GitHub, clé USB,
+        // mises à jour du PC) : le menu « Système et sauvegardes ».
+        onTapped: {
+            if (ArchMenu.tagGlyph === "server") IleBus.call("settingsPage", ["maintenance/homelab"]);
+            else ArchMenu.toggle(tb.pill ? tb.pill.screenName : "");
+        }
     }
 }
