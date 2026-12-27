@@ -2,138 +2,63 @@ import QtQuick
 import "../Singletons"
 
 /**
- * Groupe de la fenêtre Réglages : un petit titre en capitales au-dessus d'une
- * carte arrondie qui porte les lignes (SettingsRow, comme dans l'île). Les
- * enfants vont dans la colonne de la carte.
- *
- * Menu dépliant : clic sur le titre = plier/déplier. `folded: true` le fait
- * démarrer plié (groupes secondaires, pour ne pas surcharger la page). La
- * note ne s'affiche que groupe ouvert.
+ * Groupe de la fenêtre Réglages : un petit titre au-dessus d'une carte arrondie qui porte les lignes (SettingsRow).
+ * Les enfants vont dans la colonne de la carte. Façon GNOME (26/12/2026) : plus de repli ; un groupe rare (`adv`)
+ * ne paraît que dans la sous-page « Plus de réglages » de son onglet (règle Ui.reglagesAdv, posée par ReglagesPanel).
+ * La page règle `shown` (pas `visible`, qui y ajoute la règle des groupes rares).
  */
 Column {
     id: grp
 
     property string title: ""
     property string note: ""
-    property bool folded: false
-    /** Groupe rare : placé en bas de la page, replié, sous le séparateur « Plus de réglages ». */
+    /** Groupe rare : seulement dans la sous-page « Plus de réglages » (et dans les autres sous-pages de la page). */
     property bool adv: false
-    /** Premier groupe rare visible de la page : c'est lui qui porte le séparateur. */
-    readonly property bool leadsMore: {
-        if (!grp.adv || !grp.parent) return false;
-        var kids = grp.parent.children;
-        for (var i = 0; i < kids.length; i++) {
-            if (kids[i] === grp) return true;
-            if (kids[i].adv === true && kids[i].visible) return false;
-        }
-        return false;
-    }
-    /** Groupe indisponible dans le style actuel : grisé et inerte, `disabledHint` explique pourquoi (sous le titre). */
+    /** Visibilité voulue par la page (onglet, style…). */
+    property bool shown: true
+    /** Groupe indisponible dans le style actuel : grisé et inerte, `disabledHint` explique pourquoi (sous la carte). */
     property bool disabled: false
     property string disabledHint: ""
     default property alias rows: body.data
 
-    /** Clé de mémorisation du pliage : page + titre. */
-    readonly property string foldKey: Ui.section + "/" + grp.title
-    property bool restored: false
-    readonly property bool hasStored: Ui.folds[grp.foldKey] !== undefined
-    Component.onCompleted: {
-        if (grp.adv) grp.folded = true;
-        if (grp.title.length > 0)
-            grp.folded = Ui.foldOf(grp.foldKey, grp.folded);
-        grp.restored = true;
-    }
-    onFoldedChanged: if (grp.restored && grp.title.length > 0) Ui.setFold(grp.foldKey, grp.folded)
-
+    visible: grp.shown && (grp.adv ? Ui.reglagesAdv !== "hide" : Ui.reglagesAdv !== "only")
     width: parent ? parent.width : 0
     spacing: Ui.groupGap
 
-    Item {
-        visible: grp.leadsMore
-        width: grp.width
-        height: 26
-
-        Text {
-            id: moreLabel
-            anchors.left: parent.left
-            anchors.leftMargin: Ui.material ? 12 : 6
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: 2
-            text: "PLUS DE RÉGLAGES"
-            color: Ui.faintText
-            font.family: Theme.fontUi
-            font.pixelSize: 11
-            font.weight: Font.DemiBold
-            font.letterSpacing: 1.3
-        }
-        // Plus de trait à droite de l'étiquette (22/12/2026) : l'étiquette seule suffit, la page reste sobre.
-    }
-
-    Item {
+    Text {
         visible: grp.title.length > 0
         width: grp.width
-        height: Ui.material ? 24 : 18
-
-        Text {
-            id: head
-            anchors.left: parent.left
-            anchors.leftMargin: Ui.material ? 12 : 6
-            anchors.verticalCenter: parent.verticalCenter
-            text: Ui.material ? grp.title : grp.title.toUpperCase()
-            color: headArea.containsMouse ? Theme.cream : (Ui.material ? Qt.alpha(Ui.accent, 0.95) : Theme.subtle)
-            font.family: Theme.fontUi
-            font.pixelSize: Ui.material ? 12.5 : 11
-            font.weight: Ui.material ? Font.Medium : Font.DemiBold
-            font.letterSpacing: Ui.material ? 0.1 : 1.4
-            Behavior on color { ColorAnimation { duration: Motion.fast } }
-        }
-        GlyphIcon {
-            anchors.left: head.right
-            anchors.leftMargin: 6
-            anchors.verticalCenter: parent.verticalCenter
-            width: 11
-            height: 11
-            name: "chevron-down"
-            color: head.color
-            stroke: 2
-            rotation: grp.folded ? -90 : 0
-            Behavior on rotation { NumberAnimation { duration: Motion.standard; easing.type: Ui.material ? Easing.BezierSpline : Easing.OutBack; easing.bezierCurve: Motion.curveEmphasized } }
-        }
-        MouseArea {
-            id: headArea
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: grp.folded = !grp.folded
-        }
+        leftPadding: Ui.material ? 12 : 6
+        text: Ui.material ? grp.title : grp.title.toUpperCase()
+        color: Ui.material ? Qt.alpha(Ui.accent, 0.95) : Theme.subtle
+        font.family: Theme.fontUi
+        font.pixelSize: Ui.material ? 13 : 11
+        font.weight: Ui.material ? Font.Medium : Font.DemiBold
+        font.letterSpacing: Ui.material ? 0.1 : 1.4
     }
 
     Rectangle {
         width: grp.width
-        height: grp.folded ? 0 : body.implicitHeight + (Ui.material ? 20 : 12)
-        visible: height > 0.5
-        clip: true
+        height: body.implicitHeight + (Ui.material ? 20 : 12)
         radius: Ui.rGroup
         color: Ui.material ? Ui.setCard : "transparent"
         gradient: Ui.material ? null : cardGlass
         border.width: Ui.material ? 0 : 1
         border.color: Ui.cardRim
-        opacity: grp.folded ? 0 : (grp.disabled ? 0.4 : 1)
+        opacity: grp.disabled ? 0.4 : 1
         Gradient {
             id: cardGlass
             GradientStop { position: 0; color: Ui.card }
             GradientStop { position: 1; color: Ui.cardBotFill }
         }
         GlassRim { radius: parent.radius; strength: 0.8 }
-        Behavior on opacity { NumberAnimation { duration: Motion.fast } }
         MouseArea {
             anchors.fill: parent
             z: 60
             enabled: grp.disabled
             hoverEnabled: grp.disabled
             acceptedButtons: Qt.AllButtons
-            }
-        Behavior on height { NumberAnimation { duration: Motion.standard; easing.type: Easing.OutCubic } }
+        }
 
         Column {
             id: body
@@ -145,7 +70,7 @@ Column {
     }
 
     Text {
-        visible: (grp.note.length > 0 || (grp.disabled && grp.disabledHint.length > 0)) && !grp.folded
+        visible: grp.note.length > 0 || (grp.disabled && grp.disabledHint.length > 0)
         width: grp.width
         leftPadding: 4
         rightPadding: 4
