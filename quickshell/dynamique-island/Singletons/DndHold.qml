@@ -45,6 +45,12 @@ Singleton {
         if (root.active) root.userDnd = true; else Flags.dnd = true;
         root.armUntil();
     }
+    /** Prochain 8 h 00 (aujourd'hui avant 8 h, sinon demain), en ms. */
+    function nextMorning() {
+        var d = new Date();
+        if (d.getHours() >= 8) d.setDate(d.getDate() + 1);
+        return d.setHours(8, 0, 0, 0);
+    }
     function stopUser() {
         Flags.dndUntil = 0;
         if (root.active) root.userDnd = false; else Flags.dnd = false;
