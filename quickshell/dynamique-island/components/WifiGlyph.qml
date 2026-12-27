@@ -47,12 +47,40 @@ Item {
         ? root.height / 2 - (arcs.boundingRect.y + arcs.boundingRect.height / 2) * root.u
         : (root.height - 24 * root.u) / 2
 
-    /** Style Material : icône Wi-Fi Material (3, 2, 1 barres ou barré) à la place des arcs. */
+    /** Style Material : icône Wi-Fi Material à la place des arcs, barres éteintes estompées comme sur Android ; barrée si le Wi-Fi est coupé. */
     GlyphIcon {
         anchors.fill: parent
-        visible: Ui.material
-        name: !root.on ? "wifi-off" : (root.litCount >= 3 ? "wifi" : (root.litCount === 2 ? "wifi-2" : "wifi-1"))
-        color: root.litCount > 0 ? root.litColor : root.offColor
+        visible: Ui.material && !root.on
+        name: "wifi-off"
+        color: root.offColor
+    }
+    Shape {
+        id: bars
+        visible: Ui.material && root.on
+        width: 24
+        height: 24
+        scale: root.u
+        transformOrigin: Item.TopLeft
+        x: root.width / 2 - (bars.boundingRect.x + bars.boundingRect.width / 2) * root.u
+        y: root.height / 2 - (bars.boundingRect.y + bars.boundingRect.height / 2) * root.u
+        antialiasing: true
+        preferredRendererType: Shape.CurveRenderer
+
+        ShapePath {
+            strokeColor: "transparent"
+            fillColor: root.litCount >= 1 ? root.litColor : root.offColor
+            PathSvg { path: "M9.82 17.82l1.47 1.47c.39.39 1.02.39 1.41 0l1.47-1.47c.47-.47.37-1.28-.23-1.59a4.28 4.28 0 0 0-3.91 0c-.57.31-.68 1.12-.21 1.59z" }
+        }
+        ShapePath {
+            strokeColor: "transparent"
+            fillColor: root.litCount >= 2 ? root.litColor : root.offColor
+            PathSvg { path: "M6.09 14.09c.49.49 1.26.54 1.83.13a7.064 7.064 0 0 1 8.16 0c.57.4 1.34.36 1.83-.13l.01-.01c.6-.6.56-1.62-.13-2.11-3.44-2.49-8.13-2.49-11.58 0-.69.5-.73 1.51-.12 2.12z" }
+        }
+        ShapePath {
+            strokeColor: "transparent"
+            fillColor: root.litCount >= 3 ? root.litColor : root.offColor
+            PathSvg { path: "M2.06 10.06c.51.51 1.32.56 1.87.1 4.67-3.84 11.45-3.84 16.13-.01.56.46 1.38.42 1.89-.09.59-.59.55-1.57-.1-2.1-5.71-4.67-13.97-4.67-19.69 0-.65.52-.7 1.5-.1 2.1z" }
+        }
     }
 
     Shape {
