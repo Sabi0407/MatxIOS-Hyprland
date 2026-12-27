@@ -78,7 +78,7 @@ Column {
     // ══ DÉMARRAGE ════════════════════════════════════════════════════════
 
     ReglagesGroupe {
-        visible: page.tab === "demarrage"
+        shown: page.tab === "demarrage"
         title: "Au démarrage"
         note: "Pris en compte à la prochaine ouverture de session. Les services du système (île, veille, réseau…) ne sont pas listés ici."
 
@@ -116,7 +116,7 @@ Column {
         }
         SettingsRow {
             name: "Ajouter une appli"
-            status: picker.open ? "Cherche parmi tes applis installées" : "N'importe quelle appli du lanceur"
+            status: picker.open ? "Cherche parmi tes applis installées" : ""
             icon: "plus"
             last: !picker.open
             ReglagesBouton {
@@ -206,7 +206,7 @@ Column {
     // ══ PAR DÉFAUT ═══════════════════════════════════════════════════════
 
     ReglagesGroupe {
-        visible: page.tab === "defaut"
+        shown: page.tab === "defaut"
         title: "Ouvrir avec"
 
         SettingsRow {
