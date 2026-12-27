@@ -52,7 +52,7 @@ Column {
     // ══ VILLE ET ALERTES ═════════════════════════════════════════════════════
 
     ReglagesGroupe {
-        visible: page.tab === "ville"
+        shown: page.tab === "ville"
         title: "Ville"
 
         SettingsRow {
@@ -81,7 +81,6 @@ Column {
         }
         SettingsRow {
             info: "Sans ville choisie, la météo suit ta position approximative."
-            flag: "weatherFollowMe"
             visible: Flags.weatherCity.length === 0
             name: "Suivre mes déplacements"
             icon: "map-pin"
@@ -91,19 +90,17 @@ Column {
     }
 
     ReglagesGroupe {
-        visible: page.tab === "ville"
+        shown: page.tab === "ville"
         title: "Alertes"
 
         SettingsRow {
             info: "Prévient quand la pluie approche."
-            flag: "rainAlerts"
             name: "Notifications de pluie"
             icon: "bell"
             LinkToggle { on: Flags.rainAlerts; onToggled: Flags.rainAlerts = !Flags.rainAlerts }
         }
         SettingsRow {
             info: "Combien de minutes à l'avance être prévenu."
-            flag: "weatherRainAlertMin"
             name: "Prévenir avant la pluie"
             icon: "clock"
             last: true
@@ -119,28 +116,24 @@ Column {
     // ══ DANS L'ÎLE ═══════════════════════════════════════════════════════════
 
     ReglagesGroupe {
-        visible: page.tab === "ilemeteo"
+        shown: page.tab === "ilemeteo"
         title: "Unités"
-        folded: true
+        adv: true
 
         SettingsRow {
-            flag: "weatherTempUnit"
             name: "Température"
             icon: "thermometer"
-            SettingsSeg {
-plain: true
+            ReglagesSelect {
                 options: [{ label: "°C", value: "C" }, { label: "°F", value: "F" }]
                 value: Flags.weatherTempUnit
                 onPicked: (v) => Flags.weatherTempUnit = v
             }
         }
         SettingsRow {
-            flag: "weatherWindUnit"
             name: "Vent"
             icon: "wind"
             last: true
-            SettingsSeg {
-plain: true
+            ReglagesSelect {
                 options: [{ label: "km/h", value: "kmh" }, { label: "m/s", value: "ms" }, { label: "mph", value: "mph" }]
                 value: Flags.weatherWindUnit
                 onPicked: (v) => Flags.weatherWindUnit = v
@@ -150,9 +143,8 @@ plain: true
 
     ReglagesGroupe {
         adv: true
-        visible: page.tab === "ville"
+        shown: page.tab === "ville"
         title: "Villes suivies"
-        folded: true
 
         SettingsRow {
             name: (Weather.city || "Ta ville")
