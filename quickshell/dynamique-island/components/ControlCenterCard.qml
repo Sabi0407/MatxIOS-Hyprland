@@ -29,14 +29,15 @@ Rectangle {
     readonly property var subLoaderRef: subLoader
     readonly property var wifiCardHoverRef: wifiCardHover
     readonly property var extendDisplayProcRef: extendDisplayProc
-    /** Une sous-vue peut demander plus large que la carte (moniteur
-     *  système, alimentation) : la carte s'élargit alors vers la droite,
-     *  jamais moins que sa largeur de base. */
-    readonly property real subViewW: pill.wifiCardView === "sysmon" ? pill.sysmonW
-        : (pill.wifiCardView === "power" ? pill.powerW
-        : (pill.subSettingsLike ? pill.settingsW : 0))
+    /** Une sous-vue peut demander plus large que la carte (alimentation) :
+     *  la carte s'élargit alors vers la droite, jamais moins que sa
+     *  largeur de base. */
+    readonly property real subViewW: pill.wifiCardView === "power" ? pill.powerW : (pill.wifiCardView === "homepage" ? 380 * pill.s : 0)
+    /** Une page au dessin de Super+Y (`titled`) a ses propres marges, comme au centre de l'île ; les autres gardent celles de la carte. */
+    readonly property bool subTitled: subLoader.item !== null && subLoader.item.titled
+    readonly property real subInset: subTitled ? 0 : 12 * pill.s
     width: Math.max(320 * pill.s, subViewW)
-    height: (pill.wifiCardView === "" ? cardContent.implicitHeight : subHost.implicitHeight) + 24 * pill.s
+    height: pill.wifiCardView === "" ? cardContent.implicitHeight + 24 * pill.s : subHost.implicitHeight + 2 * subInset
     Behavior on width { NumberAnimation { duration: Motion.fast; easing.type: Motion.easeStandard } }
     /** Duration à 0 pendant Notifs.clearing (voir le bloc "Tout effacer"
      *  plus bas) : sans ça, la carte suivait chaque rétrécissement de sa
@@ -167,19 +168,17 @@ Rectangle {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        anchors.margins: 12 * pill.s
+        anchors.margins: wifiCard.subInset
         visible: pill.wifiCardView !== ""
         implicitHeight: (subBack.visible ? subBack.height + 6 * pill.s : 0) + subLoader.height
 
-        /** Ligne de retour maison pour les vues d'état (wifi, bluetooth,
-         *  système, batterie, alimentation) qui n'ont pas d'en-tête de
-         *  navigation ; les surfaces de réglages ont déjà le leur
-         *  (SettingsHeader + bande cliquable ci-dessous), on le masque. */
+        /** Ligne de retour de l'alimentation, seule vue sans titre. Les pages `titled` portent la flèche dans leur titre, celles de réglages
+         *  dans leur bande d'en-tête (ci-dessous). */
         Item {
             id: subBack
             width: parent.width
             height: 22 * pill.s
-            visible: !(subLoader.item !== null && typeof subLoader.item.backSurface === "string")
+            visible: !wifiCard.subTitled
             transform: PressScale { item: subBack; depth: 0.04; pressed: subBackArea.pressed }
 
             Row {
@@ -197,18 +196,7 @@ Rectangle {
                 }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: {
-                        switch (pill.wifiCardView) {
-                        case "wifi": return "Wi-Fi";
-                        case "bt": return "Bluetooth";
-                        case "sysmon": return "Système";
-                        case "battery": return "Batterie";
-                        case "power": return "Alimentation";
-                        case "hyprsunset": return "Filtre de nuit";
-                        case "dnd": return "Ne pas déranger";
-                        default: return "Réglages";
-                        }
-                    }
+                    text: pill.wifiCardView === "power" ? "Alimentation" : "Retour"
                     color: subBackArea.containsMouse ? Theme.cream : Theme.subtle
                     font.family: Theme.font
                     font.pixelSize: 10.5 * pill.s
@@ -232,7 +220,13 @@ Rectangle {
             opacity: enterP
             scale: 0.94 + 0.06 * enterP
             transformOrigin: Item.Top
-            onItemChanged: if (item) enterAnim.restart()
+            onItemChanged: {
+                if (!item)
+                    return;
+                item.inCard = true;
+                item.requestBack.connect(function () { pill.subViewBack(); });
+                enterAnim.restart();
+            }
             NumberAnimation {
                 id: enterAnim
                 target: subLoader
@@ -275,20 +269,6 @@ Rectangle {
             }
         }
 
-        /** Bande d'en-tête d'une surface de réglages : un clic n'importe
-         *  où dessus revient en arrière, exactement comme la bande haute
-         *  du pill pour ces mêmes surfaces au centre (SettingsHeader est
-         *  purement visuel, le clic se gère à ce niveau). */
-        MouseArea {
-            anchors.left: subLoader.left
-            anchors.right: subLoader.right
-            anchors.top: subLoader.top
-            height: subLoader.item ? (subLoader.item.mTop + 22) * subLoader.item.s : 0
-            visible: subLoader.item !== null && typeof subLoader.item.backSurface === "string"
-            cursorShape: Qt.PointingHandCursor
-            onClicked: pill.subViewBack()
-        }
-
         /**
          * `open` part à faux puis passe à vrai une fois l'objet construit :
          * les surfaces font leur travail d'ouverture dans onActiveChanged
@@ -305,9 +285,9 @@ Rectangle {
         Component { id: subHyprsunset; HyprsunsetSurface { s: pill.s; open: false; morphCloseness: 1; Component.onCompleted: open = true; onRequestClose: pill.setWifiCardView("") } }
         Component { id: subDnd; DndSurface { s: pill.s; open: false; morphCloseness: 1; Component.onCompleted: open = true; onRequestClose: pill.setWifiCardView("") } }
         Component { id: subPower; Power { s: pill.s; open: false; morphCloseness: 1; Component.onCompleted: open = true; onRequestClose: pill.setWifiCardView("") } }
-        Component { id: subUpdate; UpdateSurface { s: pill.s * pill.settingsScale; open: false; morphCloseness: 1; Component.onCompleted: open = true; onRequestClose: pill.setWifiCardView(""); onRequestSurface: (name) => pill.subNavigate(name) } }
-        Component { id: subHomepage; HomepageSurface { s: pill.s * pill.settingsScale; open: false; morphCloseness: 1; Component.onCompleted: open = true; onRequestClose: pill.setWifiCardView(""); onRequestSurface: (name) => pill.subNavigate(name) } }
-        Component { id: subNetTest; NetTest { s: pill.s * pill.settingsScale; open: false; morphCloseness: 1; Component.onCompleted: open = true; onRequestClose: pill.setWifiCardView(""); onRequestSurface: (name) => pill.subNavigate(name) } }
+        Component { id: subUpdate; UpdateSurface { s: pill.s; open: false; morphCloseness: 1; Component.onCompleted: open = true; onRequestClose: pill.setWifiCardView("") } }
+        Component { id: subHomepage; HomepageSurface { s: pill.s; open: false; morphCloseness: 1; Component.onCompleted: open = true; onRequestClose: pill.setWifiCardView("") } }
+        Component { id: subNetTest; NetTest { s: pill.s; open: false; morphCloseness: 1; Component.onCompleted: open = true; onRequestClose: pill.setWifiCardView("") } }
     }
 
     Column {
