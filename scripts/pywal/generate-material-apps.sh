@@ -4,6 +4,7 @@
 #   ~/.config/btop/themes/material.theme   (btop.conf : color_theme = "material")
 #   ~/.config/yazi/theme.toml
 #   ~/.config/zathura/colors                (inclus par zathurarc)
+#   ~/.cache/dynamique-island/p10k-material.zsh et fastfetch-palette   (terminal)
 set -euo pipefail
 
 PILL="$HOME/.cache/dynamique-island/colors.json"
@@ -185,38 +186,57 @@ sed -i '/^# *include colors$/d' "$HOME/.config/zathura/zathurarc" 2>/dev/null ||
 grep -q '^include colors' "$HOME/.config/zathura/zathurarc" 2>/dev/null || echo 'include colors' >> "$HOME/.config/zathura/zathurarc"
 
 # ── prompt zsh (powerlevel10k, pastilles) ───────────────────────────────
-# Lu par ~/.p10k-pills.zsh (style « verre » du terminal) : pastilles arrondies séparées d'un espace, couleurs de l'île.
+# Lu par ~/.config/aliases/prompt-pastilles.zsh (style « verre » du terminal) : pastilles arrondies séparées d'un espace, couleurs de l'île.
 # Le texte sur l'accent est choisi selon la luminance (toujours lisible), jamais une couleur ANSI du terminal.
 P10K="$HOME/.cache/dynamique-island/p10k-material.zsh"
 lum() { python3 -c 'import sys;h=sys.argv[1].lstrip("#");r,g,b=(int(h[i:i+2],16) for i in (0,2,4));print(int((r*299+g*587+b*114)/1000))' "$1"; }
 if [[ "$(lum "$primary")" -gt 140 ]]; then on_primary="$surface"; else on_primary="#ffffff"; fi
 CAP_L=$'\xee\x82\xb6'; CAP_R=$'\xee\x82\xb4'
-pill() { # pill <fond> <texte> : enveloppe le contenu P9K_CONTENT dans une pastille arrondie
-    printf '%%F{%s}%s%%K{%s}%%F{%s} ${P9K_CONTENT}%%K{%s}%%F{%s} %%k%%F{%s}%s%%f' "$1" "$CAP_L" "$1" "$2" "$1" "$2" "$1" "$CAP_R"
+pill() { # pill <fond> <texte> [préfixe] : enveloppe le contenu P9K_CONTENT dans une pastille arrondie
+    printf '%%F{%s}%s%%K{%s}%%F{%s} %s${P9K_CONTENT}%%K{%s}%%F{%s} %%k%%F{%s}%s%%f' "$1" "$CAP_L" "$1" "$2" "${3:-}" "$1" "$2" "$1" "$CAP_R"
 }
 mkdir -p "$(dirname "$P10K")"
 {
     echo "# Généré par generate-material-apps.sh (palette matugen) — ne pas éditer."
-    echo "typeset -g POWERLEVEL9K_LEFT_SEGMENT_SEPARATOR=''"
+    echo "typeset -g POWERLEVEL9K_LEFT_SEGMENT_SEPARATOR=' '"
     echo "typeset -g POWERLEVEL9K_LEFT_SUBSEGMENT_SEPARATOR=' '"
     echo "typeset -g POWERLEVEL9K_LEFT_PROMPT_FIRST_SEGMENT_START_SYMBOL=''"
     echo "typeset -g POWERLEVEL9K_LEFT_PROMPT_LAST_SEGMENT_END_SYMBOL=' '"
-    echo "typeset -g POWERLEVEL9K_{CONTEXT_{DEFAULT,SUDO,ROOT,REMOTE,REMOTE_SUDO},DIR,VCS}_BACKGROUND="
+    echo "typeset -g POWERLEVEL9K_{CONTEXT_{DEFAULT,SUDO,ROOT,REMOTE,REMOTE_SUDO},VCS}_BACKGROUND="
     echo "typeset -g POWERLEVEL9K_CONTEXT_{DEFAULT,SUDO,ROOT,REMOTE,REMOTE_SUDO}_FOREGROUND='$on_primary'"
     echo "typeset -g POWERLEVEL9K_CONTEXT_{DEFAULT,SUDO,ROOT,REMOTE,REMOTE_SUDO}_CONTENT_EXPANSION='$(pill "$primary" "$on_primary")'"
     echo "typeset -g POWERLEVEL9K_DIR_FOREGROUND='$fg'"
     echo "typeset -g POWERLEVEL9K_DIR_SHORTENED_FOREGROUND='$subtle'"
     echo "typeset -g POWERLEVEL9K_DIR_ANCHOR_FOREGROUND='$primary'"
     echo "typeset -g POWERLEVEL9K_DIR_ANCHOR_BOLD=true"
-    echo "typeset -g POWERLEVEL9K_DIR_CONTENT_EXPANSION='$(pill "$highest" "$fg")'"
-    echo "typeset -g POWERLEVEL9K_VCS_CONTENT_EXPANSION='\${\$((my_git_formatter(1)))+%F{$highest}${CAP_L}%K{$highest} \${my_git_format}%K{$highest} %k%F{$highest}${CAP_R}%f}'"
-    echo "typeset -g POWERLEVEL9K_VCS_LOADING_CONTENT_EXPANSION='\${\$((my_git_formatter(0)))+%F{$highest}${CAP_L}%K{$highest} \${my_git_format}%K{$highest} %k%F{$highest}${CAP_R}%f}'"
+    # Dossier : le fond est donné au segment lui-même, car p10k le repeint à chaque niveau du chemin quand il le raccourcit.
+    # Le séparateur qui précède prendrait ce fond : retiré, la pastille commence par « %k » + espace. Elle porte aussi le cadenas des dossiers protégés.
+    dir_pill="$(pill "$highest" "$fg" '${P9K_VISUAL_IDENTIFIER:+$P9K_VISUAL_IDENTIFIER }')"
+    echo "typeset -g POWERLEVEL9K_DIR_BACKGROUND='$highest'"
+    echo "typeset -g POWERLEVEL9K_CONTEXT_LEFT_SEGMENT_SEPARATOR="
+    echo "typeset -g POWERLEVEL9K_DIR_VISUAL_IDENTIFIER_EXPANSION="
+    echo "typeset -g POWERLEVEL9K_DIR_CONTENT_EXPANSION='%k $dir_pill'"
+    # Dans \${…+…}, l'accolade fermante d'une couleur doit être échappée, sinon elle termine l'expression.
+    git_pill="%F{$highest\\}${CAP_L}%K{$highest\\} \${my_git_format}%K{$highest\\} %k%F{$highest\\}${CAP_R}%f"
+    echo "typeset -g POWERLEVEL9K_VCS_CONTENT_EXPANSION='\${\$((my_git_formatter(1)))+$git_pill}'"
+    echo "typeset -g POWERLEVEL9K_VCS_LOADING_CONTENT_EXPANSION='\${\$((my_git_formatter(0)))+$git_pill}'"
     echo "typeset -g POWERLEVEL9K_PROMPT_CHAR_OK_{VIINS,VICMD,VIVIS,VIOWR}_FOREGROUND='$primary'"
     echo "typeset -g POWERLEVEL9K_PROMPT_CHAR_ERROR_{VIINS,VICMD,VIVIS,VIOWR}_FOREGROUND='#e5645a'"
-    echo "typeset -g POWERLEVEL9K_STATUS_ERROR_FOREGROUND='#e5645a'"
-    echo "typeset -g POWERLEVEL9K_STATUS_ERROR_SIGNAL_FOREGROUND='#e5645a'"
-    echo "typeset -g POWERLEVEL9K_STATUS_ERROR_PIPE_FOREGROUND='#e5645a'"
+    # À droite : pastille rouge pour une erreur, grise pour une commande interrompue (Ctrl+C).
+    echo "typeset -g POWERLEVEL9K_STATUS_ERROR{,_PIPE,_SIGNAL}_VISUAL_IDENTIFIER_EXPANSION="
+    echo "typeset -g POWERLEVEL9K_STATUS_ERROR{,_PIPE}_CONTENT_EXPANSION='$(pill '#e5645a' "$surface" $'\uf00d ')'"
+    echo "typeset -g POWERLEVEL9K_STATUS_ERROR_SIGNAL_CONTENT_EXPANSION='$(pill "$highest" "$subtle")'"
     echo "typeset -g POWERLEVEL9K_COMMAND_EXECUTION_TIME_FOREGROUND='$subtle'"
     echo "typeset -g POWERLEVEL9K_BACKGROUND_JOBS_FOREGROUND='$primary'"
 } > "$P10K"
-echo "[material-apps] btop, yazi, zathura, prompt zsh mis à jour."
+
+# ── fastfetch ───────────────────────────────────────────────────────────
+# Les 8 ronds du bas : la palette de l'île, du plus soutenu au plus discret.
+{
+    for k in primary_container source_color primary secondary cream tertiary subtle faint; do
+        v="$(c "$k" "$primary")"
+        printf '\033[38;2;%d;%d;%dm● ' "$((16#${v:1:2}))" "$((16#${v:3:2}))" "$((16#${v:5:2}))"
+    done
+    printf '\033[0m'
+} > "$HOME/.cache/dynamique-island/fastfetch-palette"
+echo "[material-apps] btop, yazi, zathura, prompt zsh, fastfetch mis à jour."
