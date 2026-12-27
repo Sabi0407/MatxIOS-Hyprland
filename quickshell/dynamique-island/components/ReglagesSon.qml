@@ -80,6 +80,7 @@ Column {
 
     // ── SORTIE ─────────────────────────────────────────────────────────
     ReglagesGroupe {
+        shown: page.tab !== "test"
         title: "Sortie"
 
         SettingsRow {
@@ -106,13 +107,10 @@ Column {
 
         SettingsRow {
             info: "Où s'affiche le volume quand tu le changes : dans l'île ou en curseur vertical à gauche."
-            flag: "osdPlace"
             name: "Indicateur de volume"
-            status: "Volume, micro et luminosité"
             icon: "gauge"
             last: true
-            SettingsSeg {
-                plain: true
+            ReglagesSelect {
                 options: [{ label: "Dans l'île", value: "ile" }, { label: "Vertical", value: "vertical" }]
                 value: Flags.osdPlace
                 onPicked: (v) => Flags.osdPlace = v
@@ -122,6 +120,7 @@ Column {
 
     // ── MICRO ──────────────────────────────────────────────────────────
     ReglagesGroupe {
+        shown: page.tab !== "test"
         title: "Micro"
 
         SettingsRow {
@@ -131,31 +130,6 @@ Column {
             LinkToggle {
                 on: page.micOn
                 onToggled: page.setMic(!page.micOn)
-            }
-        }
-        SettingsRow {
-            info: "Enregistre quelques secondes puis les rejoue, pour vérifier le micro du PC."
-            name: "Tester le micro du PC"
-            status: Casque.auditPhase === "pc" ? "Silence 2 s, puis parle quand « PARLE » s'affiche"
-                : Casque.auditPc.length ? "Résultat : " + Casque.auditPc : "Micro intégré · silence, puis parle 4 s"
-            icon: "mic"
-            ReglagesBouton {
-                label: Casque.auditPhase.length ? "…" : "Tester"
-                enabled: Casque.auditPhase.length === 0 && Casque.testPhase.length === 0
-                onClicked: Casque.audit("pc")
-            }
-        }
-        SettingsRow {
-            info: "Enregistre quelques secondes puis les rejoue, pour vérifier le micro du casque."
-            name: "Tester le micro du casque"
-            status: !Casque.plugged ? "Aucun casque dans la prise du PC"
-                : Casque.auditPhase === "casque" ? "Silence 2 s, puis parle quand « PARLE » s'affiche"
-                : Casque.auditCasque.length ? "Résultat : " + Casque.auditCasque : "Micro du casque · silence, puis parle 4 s"
-            icon: "headphones"
-            ReglagesBouton {
-                label: Casque.auditPhase.length ? "…" : "Tester"
-                enabled: Casque.auditPhase.length === 0 && Casque.testPhase.length === 0 && Casque.plugged
-                onClicked: Casque.audit("casque")
             }
         }
         SettingsRow {
@@ -173,20 +147,49 @@ Column {
             }
         }
     }
+    ReglagesGroupe {
+        shown: page.tab === "test"
+        title: "Tester le micro"
+        SettingsRow {
+            info: "Enregistre quelques secondes puis les rejoue, pour vérifier le micro du PC."
+            name: "Tester le micro du PC"
+            status: Casque.auditPhase === "pc" ? "Silence 2 s, puis parle quand « PARLE » s'affiche"
+                : Casque.auditPc.length ? "Résultat : " + Casque.auditPc : "Micro intégré · silence, puis parle 4 s"
+            icon: "mic"
+            ReglagesBouton {
+                label: Casque.auditPhase.length ? "…" : "Tester"
+                enabled: Casque.auditPhase.length === 0 && Casque.testPhase.length === 0
+                onClicked: Casque.audit("pc")
+            }
+        }
+        SettingsRow {
+            info: "Enregistre quelques secondes puis les rejoue, pour vérifier le micro du casque."
+            name: "Tester le micro du casque"
+            last: true
+            status: !Casque.plugged ? "Aucun casque dans la prise du PC"
+                : Casque.auditPhase === "casque" ? "Silence 2 s, puis parle quand « PARLE » s'affiche"
+                : Casque.auditCasque.length ? "Résultat : " + Casque.auditCasque : "Micro du casque · silence, puis parle 4 s"
+            icon: "headphones"
+            ReglagesBouton {
+                label: Casque.auditPhase.length ? "…" : "Tester"
+                enabled: Casque.auditPhase.length === 0 && Casque.testPhase.length === 0 && Casque.plugged
+                onClicked: Casque.audit("casque")
+            }
+        }
+    }
 
     // ── AUTRES SORTIES (avancé) ─────────────────────────────────────────
     ReglagesGroupe {
+        shown: page.tab !== "test"
         adv: true
         title: "Options de sortie"
-        folded: true
 
         SettingsRow {
             info: "Permet de monter le volume au-delà de 100 %."
             name: "Volume maximum"
             icon: "gauge"
             last: page.otherSinks.length === 0
-            SettingsSeg {
-plain: true
+            ReglagesSelect {
                 options: [{ label: "100 %", value: 100 }, { label: "150 %", value: 150 }]
                 value: Flags.soundMaxVolume
                 onPicked: (v) => page.setMax(v)
@@ -211,9 +214,9 @@ plain: true
 
     // ── RÉGLAGES DU MICRO (avancé) ──────────────────────────────────────
     ReglagesGroupe {
+        shown: page.tab !== "test"
         adv: true
         title: "Réglages du micro"
-        folded: true
 
         SettingsRow {
             name: "Volume"
@@ -238,7 +241,7 @@ plain: true
         SettingsRow {
             info: "Renvoie le micro du PC dans le casque en direct, pour t'entendre."
             name: "Écouter le micro du PC"
-            status: Casque.testPhase === "rec" ? "Parlez… 5 s" : Casque.testPhase === "play" ? "Réécoute" : "Enregistre 5 s puis les rejoue"
+            status: Casque.testPhase === "rec" ? "Parlez… 5 s" : Casque.testPhase === "play" ? "Réécoute" : ""
             icon: "mic"
             ReglagesBouton {
                 label: Casque.testPhase.length ? "…" : "Écouter"
@@ -249,7 +252,7 @@ plain: true
         SettingsRow {
             info: "Renvoie le micro du casque dans le casque en direct, pour t'entendre."
             name: "Écouter le micro du casque"
-            status: !Casque.plugged ? "Aucun casque dans la prise du PC" : !Casque.mic ? "Ce casque n'a pas de micro" : Casque.testPhase === "rec" ? "Parlez… 5 s" : Casque.testPhase === "play" ? "Réécoute" : "Enregistre 5 s puis les rejoue"
+            status: !Casque.plugged ? "Aucun casque dans la prise du PC" : !Casque.mic ? "Ce casque n'a pas de micro" : Casque.testPhase === "rec" ? "Parlez… 5 s" : Casque.testPhase === "play" ? "Réécoute" : ""
             icon: "headphones"
             last: page.otherSources.length === 0
             ReglagesBouton {
@@ -278,9 +281,8 @@ plain: true
     // ── APPLIS (seulement quand une appli joue du son) ─────────────────
     ReglagesGroupe {
         adv: true
-        visible: page.apps.length > 0
+        shown: page.tab !== "test" && (page.apps.length > 0)
         title: "Applis"
-        folded: true
 
         Repeater {
             model: page.apps
@@ -313,13 +315,12 @@ plain: true
 
     // ── SONS DU SYSTÈME ────────────────────────────────────────────────
     ReglagesGroupe {
+        shown: page.tab !== "test"
         adv: true
         title: "Sons du système"
-        folded: true
 
         SettingsRow {
             info: "Volume des petits sons de l'île (notifications, branchements)."
-            flag: "soundLevel"
             name: "Volume des sons"
             icon: "speaker"
             ReglagesSlider {
@@ -337,12 +338,12 @@ plain: true
 
     // ── BRANCHEMENTS ───────────────────────────────────────────────────
     ReglagesGroupe {
+        shown: page.tab !== "test"
         title: "Branchements"
 
         SettingsRow {
-            flag: "plugReact"
             name: "Annoncer dans l'île"
-            status: "Chargeur, casque et périphériques USB"
+            info: "Chargeur, casque et périphériques USB : une annonce dans l'île quand tu les branches."
             icon: "usb"
             last: true
             LinkToggle {
