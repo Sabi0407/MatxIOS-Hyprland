@@ -186,7 +186,7 @@ Column {
         delegate: ReglagesGroupe {
             id: grp
             required property string modelData
-            visible: page.listMode
+            shown: page.listMode
             title: grp.modelData
 
             Repeater {
