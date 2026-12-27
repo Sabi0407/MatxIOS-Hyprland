@@ -12,7 +12,7 @@ import os, re, sys
 SURS = {
     # purs (aucun processus, aucune écriture) — vérifiés le 23/12/2026
     "Activity", "AudioApps", "Beat", "CcLayout", "Config", "DndHold", "DockPins", "Dyn", "KbdBacklight", "LauncherCtl",
-    "LockKeys", "MaterialGlyphs", "MicUse", "Modes", "Motion", "NetSpeed", "OsdMsg", "Presentation", "SettingsHint",
+    "LockKeys", "MaterialGlyphs", "MicUse", "Modes", "Motion", "NetSpeed", "OsdMsg", "Presentation",
     "Surfaces", "Theme", "WindowActivity",
     # actifs seulement sur action (réglages au clic), lecture seule sinon ; Flags écrit dans la copie d'état du banc
     "Flags", "Ui", "Walls",
