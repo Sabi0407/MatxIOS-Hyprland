@@ -319,6 +319,7 @@ export PATH="$PATH:/home/your-user/.lmstudio/bin"
 alias qwen='ollama run --think=false huihui_ai/qwen3-abliterated:8b'
 
 alias classer='/home/your-user/.config/Scripts/media/classer.py'
+alias range='/home/your-user/.config/Scripts/media/classer.py'
 
 # Confidentialité de l'historique : une commande qui commence par un espace n'y entre pas, et celles qui portent un
 # secret en clair (jeton, mot de passe, en-tête d'autorisation) ne sont jamais enregistrées dans ~/.zsh_history.
