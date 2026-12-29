@@ -47,7 +47,9 @@ Rectangle {
         passwordCharacter: "•"
         Keys.onTabPressed: (e) => { if (box.takesTab) box.tabbed(); else e.accepted = false; }
         onTextEdited: box.edited()
-        onAccepted: box.accepted()
+        // Entrée s'arrête ici : avec onAccepted, le champ la laisse remonter à la carte, qui validait une seconde fois (PIN envoyé vide).
+        Keys.onReturnPressed: (e) => { if (!e.isAutoRepeat) box.accepted(); }
+        Keys.onEnterPressed: (e) => { if (!e.isAutoRepeat) box.accepted(); }
     }
     Row {
         id: slot
