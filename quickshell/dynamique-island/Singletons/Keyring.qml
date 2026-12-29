@@ -94,9 +94,10 @@ Singleton {
         writer.running = true;
         root.active = false;
     }
-    function submit(pw, choice) { root.reply(true, pw, choice); }
-    function confirm(yes, choice) { root.reply(yes, "", choice); }
-    function cancel() { root.reply(false, "", false); }
+    // Une seule réponse par demande : une seconde, partie avant la fin de l'écriture, viderait la première.
+    function submit(pw, choice) { if (root.active) root.reply(true, pw, choice); }
+    function confirm(yes, choice) { if (root.active) root.reply(yes, "", choice); }
+    function cancel() { if (root.active) root.reply(false, "", false); }
 
     Process {
         id: writer
